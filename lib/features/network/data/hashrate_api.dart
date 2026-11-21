@@ -8,8 +8,8 @@ import '../domain/hashrate_snapshot.dart';
 /// The one mempool.space endpoint the hashrate statement reads.
 ///
 /// No new host: mempool.space is already an outbound host in ADR-0002.
-/// The path is the one-month window, not the `3d` ADR-0005 listed before
-/// #116: three days carry too few points for a weekly trend.
+/// The one-month window, because the weekly trend needs fifteen daily
+/// points (ADR-0005).
 ///
 /// Takes the clock rather than reading it, as `DifficultyApi` does: the
 /// response's timestamps are day boundaries, so the moment the reading

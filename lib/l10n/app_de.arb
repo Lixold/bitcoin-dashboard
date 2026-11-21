@@ -495,7 +495,7 @@
   "hashrateTrendHeld": "Gehalten",
   "hashrateTrendFell": "Gesunken",
   "hashrateTrendFellSharply": "Stark gesunken",
-  "hashrateBadge": "{change} % in 7 Tagen",
+  "hashrateBadge": "{change} % ggü. Vorwoche",
   "@hashrateBadge": {"placeholders": {"change": {"type": "String"}}},
   "hashrateInfoTrigger": "Was ist die Hashrate?",
   "hashrateInfoTitle": "Hashrate",

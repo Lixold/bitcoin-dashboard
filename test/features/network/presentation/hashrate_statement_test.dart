@@ -107,7 +107,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rose'), findsOneWidget);
-      expect(find.text('+8.5 % IN 7 DAYS'), findsOneWidget);
+      expect(find.text('+8.5 % VS. PRIOR WEEK'), findsOneWidget);
       expect(find.text('CURRENT READING'), findsOneWidget);
       expect(find.text('1,061'), findsOneWidget);
       expect(
@@ -169,7 +169,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Held'), findsOneWidget);
-      expect(find.text('−1.2 % IN 7 DAYS'), findsOneWidget);
+      expect(find.text('−1.2 % VS. PRIOR WEEK'), findsOneWidget);
       expect(
         _insight(tester),
         'Over the last week the network hashrate held its level (−1.2 %), '
@@ -208,7 +208,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Fell sharply'), findsOneWidget);
-      expect(find.text('−10.0 % IN 7 DAYS'), findsOneWidget);
+      expect(find.text('−10.0 % VS. PRIOR WEEK'), findsOneWidget);
       expect(
         _insight(tester),
         endsWith('A weekly fall of this size is unusual.'),
@@ -228,7 +228,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Gestiegen'), findsOneWidget);
-      expect(find.text('+8,5 % IN 7 TAGEN'), findsOneWidget);
+      expect(find.text('+8,5 % GGÜ. VORWOCHE'), findsOneWidget);
       expect(find.text('1.061'), findsOneWidget);
       expect(
         _insight(tester),
