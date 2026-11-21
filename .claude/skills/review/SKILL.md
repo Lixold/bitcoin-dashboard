@@ -42,8 +42,9 @@ A finding here blocks the merge regardless of everything else.
   target is not a defect. A claim the target could not support blocks the merge. This
   check fails on its own — a diff that is otherwise clean does not pass it.
 - PR body states the Statement the slice makes and the evidence behind it, closes the
-  issue, and fills *Decisions taken*, *Deviations* and *Follow-ups* ("None" is an answer;
-  an empty section is not).
+  issue, and fills *Decisions taken*, *Deviations*, *Review* and *Follow-ups* ("None" is an
+  answer; an empty section is not). Where *Review* lists a nit as left, the reason is
+  there.
 
 ## 3. Consistency
 

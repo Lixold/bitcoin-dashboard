@@ -53,8 +53,9 @@ ask for the issue to be completed, or open the prerequisite issue (for example t
 slice that produces the missing JSON).
 
 **Status is GitHub's own.** The issue's status on the board moves with GitHub's automation
-when a branch or PR is linked to it and when that PR is merged. Set no label or field for
-it.
+when the PR that closes it is opened (`Closes #<n>`) and when that PR is merged. A branch
+the run pushes is not linked to the issue, so nothing moves before the PR. Set no label or
+field for it.
 
 **Acceptance target.** Decide now, from the split in `CLAUDE.md` §10, whether anything
 in this change is platform-dependent. If it is, the issue names the target its acceptance
@@ -121,7 +122,7 @@ git switch -c slice/<n>-<short-topic> origin/main     # chore/<n>-…, fix/<n>-�
 The branch name from `CLAUDE.md` §6 wins over a branch name the session was started
 with. Never commit to `main`.
 
-## Step 4 — Provider and tests first
+## Step 4 — Provider and tests
 
 Implement the Riverpod provider with explicit loading, error and data states, and state its
 retry cadence or decline one (`CLAUDE.md` §2). Write the tests in the same step:
@@ -129,8 +130,10 @@ retry cadence or decline one (`CLAUDE.md` §2). Write the tests in the same step
 - unit tests for pure logic (parsing, mapping, thresholds, intervals)
 - widget test with `ProviderScope` overrides covering loading, error and data
 
-**Gate.** Tests green before any UI code is written. If you wrote UI first, say so under
-"Deviations".
+**Gate.** The provider's tests are green before the widget test is written, and all tests
+are green before anything is committed. The gate is on the result, not on the order in
+which files are written: the widget may be drafted beside the provider, and that is not a
+deviation to report.
 
 ## Step 5 — UI
 
@@ -189,6 +192,8 @@ nothing has no acceptance target; say so instead of running one.
 Run `.claude/skills/review/SKILL.md` against your own diff, in a sub-agent with a fresh
 context, before anything is pushed. Fix every blocking finding and run Step 7 again. A
 finding found here costs a commit; found after the PR it costs a commit and a CI round.
+Keep the outcome for the PR: the blocking findings and how each was fixed, and every nit
+with what became of it — fixed, opened as a follow-up, or left, and why.
 
 ## Step 10 — Commit, push, PR
 
@@ -204,8 +209,8 @@ gh api repos/Lixold/bitcoin-dashboard/pulls \
 
 The PR body follows `.github/PULL_REQUEST_TEMPLATE.md`, includes `Closes #<n>`, states the
 Statement together with the evidence behind it, and fills **Decisions taken**,
-**Deviations** and **Follow-ups**. The design link goes at the top. Items that cannot apply
-to a chore are marked n/a, not left unchecked.
+**Deviations**, **Review** and **Follow-ups**. The design link goes at the top. Items that
+cannot apply to a chore are marked n/a, not left unchecked.
 
 ## Step 11 — Wait for CI, event-driven
 
@@ -248,7 +253,8 @@ Triggered by the merge event of your PR, or by the maintainer saying it is merge
 2. Open the issues listed under **Follow-ups** in the PR, one topic each, in the structure
    of the matching issue template, with `Follows #<n>` in the body. The merge approved that
    list: open exactly those, no others. A follow-up you thought of after the merge goes
-   into your report, not into the backlog.
+   into your report, not into the backlog. A template field with nothing to say is written
+   as "None" or left out, never kept as an empty heading.
 
 You never merge, never deploy Workers, never change repository settings, and never close
 an issue by anything but a merged PR.
