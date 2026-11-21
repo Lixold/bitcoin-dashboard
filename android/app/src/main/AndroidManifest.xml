@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release builds merge only this manifest. Without the permission here
+         a release APK or AAB has no network access and every section ends in
+         its error state; the debug and profile manifests do not cover it.
+         Guarded by test/core/widgets/android_manifest_hygiene_test.dart. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="bitcoin_dashboard"
         android:name="${applicationName}"
