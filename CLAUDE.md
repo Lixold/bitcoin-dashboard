@@ -67,7 +67,9 @@ retries a failed provider ten times by default and keeps the state on
 out of reach and spends eleven requests getting there. Pass
 `retry: (_, _) => null` to decline, or write the cadence out in the
 provider — never inherit the default silently. The reasoning is in
-[ADR-0004](docs/adr/0004-state-management-riverpod.md).
+[ADR-0004](docs/adr/0004-state-management-riverpod.md);
+`test/core/provider_retry_test.dart` fails on an asynchronous provider
+that declares no `retry:`.
 
 ### Workers
 
