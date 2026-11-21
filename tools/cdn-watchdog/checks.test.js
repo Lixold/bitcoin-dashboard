@@ -19,18 +19,29 @@ import {
   currencyMatrix,
   evaluateAll,
   evaluatePayload,
+  fieldTypes,
   humanAge,
+  jsonType,
   minItems,
   sameLength,
   selfCount,
+  timeAxis,
 } from "./checks.js";
 import {
   DAILY_MAX_AGE,
+  DAY,
   FAST_MAX_AGE,
+  FX_FIELDS,
   FX_SOURCE_MAX_AGE,
+  HISTORY_FIELDS,
   HOUR,
+  MARKET_FIELDS,
   MINUTE,
+  NETWORK_HEALTH_FIELDS,
   PAYLOADS,
+  SERIES_FUTURE_SLACK,
+  SERIES_NEWEST_MAX_AGE,
+  SERIES_OLDEST_SLACK,
 } from "./payloads.js";
 
 const FIXTURES = join(
@@ -259,7 +270,8 @@ describe("selfCount", () => {
   });
 
   it("stays quiet when the payload makes no claim to check", () => {
-    // Absent self-report is a schema question, and that is #42's.
+    // An absent self-report is not a disagreement between header and
+    // body; whether the header must be there is a contract question.
     assert.equal(check({ news: [1, 2], _meta: {} }), null);
   });
 });
@@ -294,6 +306,167 @@ describe("currencyMatrix", () => {
   it("reports a self-rate that is not 1", () => {
     const finding = check({ ...square, USD: { EUR: 0.9, USD: 1.02 } });
     assert.match(finding.detail, /USD\/USD is 1.02/);
+  });
+});
+
+describe("jsonType", () => {
+  it("names the six JSON types and a missing value", () => {
+    assert.equal(jsonType(1.5), "number");
+    assert.equal(jsonType("x"), "string");
+    assert.equal(jsonType(false), "boolean");
+    assert.equal(jsonType([]), "array");
+    assert.equal(jsonType({}), "object");
+    assert.equal(jsonType(null), "null");
+    assert.equal(jsonType(undefined), "missing");
+  });
+});
+
+describe("fieldTypes", () => {
+  const check = fieldTypes([
+    { at: ["ath"], type: "number", nullable: true },
+    { at: ["name"], type: "string" },
+    { at: ["prices"], type: "array", items: { type: "number" } },
+    { at: ["row"], type: "object", values: { type: "number" } },
+    {
+      at: ["pools"],
+      type: "array",
+      items: { type: "object", fields: [{ at: ["share"], type: "number" }] },
+    },
+  ]);
+  const good = {
+    ath: 126080,
+    name: "x",
+    prices: [1, 2.5],
+    row: { USD: 1, EUR: 0.86 },
+    pools: [{ share: 5 }, { share: 2.5 }],
+  };
+
+  it("passes a payload of the expected types", () => {
+    assert.equal(check(good), null);
+  });
+
+  it("allows null and missing only where the spec says nullable", () => {
+    assert.equal(check({ ...good, ath: null }), null);
+    const { ath, ...withoutAth } = good;
+    assert.equal(check(withoutAth), null);
+
+    const finding = check({ ...good, name: null });
+    assert.equal(finding.mode, "malformed");
+    assert.match(finding.detail, /name: expected string, got null/);
+    const { name, ...withoutName } = good;
+    assert.match(check(withoutName).detail, /name: expected string, got missing/);
+  });
+
+  it("reports a string where a number belongs", () => {
+    const finding = check({ ...good, ath: "126080" });
+    assert.equal(finding.mode, "malformed");
+    assert.equal(finding.checkId, "types");
+    assert.match(finding.detail, /ath: expected number, got string/);
+  });
+
+  it("reports an object where a list belongs", () => {
+    const finding = check({ ...good, prices: { 0: 1 } });
+    assert.match(finding.detail, /prices: expected array, got object/);
+  });
+
+  it("folds every bad element of one array into one error with a count", () => {
+    const finding = check({ ...good, prices: [1, "2", "3", 4] });
+    assert.match(finding.detail, /prices\[1\]: expected number, got string \(2 of 4 in prices\)/);
+    assert.doesNotMatch(finding.detail, /prices\[2\]/);
+  });
+
+  it("checks every value of an object and named fields of each element", () => {
+    assert.match(
+      check({ ...good, row: { USD: 1, EUR: null } }).detail,
+      /row\.EUR: expected number, got null/,
+    );
+    assert.match(
+      check({ ...good, pools: [{ share: 5 }, { share: "2.5" }] }).detail,
+      /pools\[1\]\.share: expected number, got string/,
+    );
+  });
+
+  it("names every broken field in one finding", () => {
+    const finding = check({ ...good, ath: "1", name: 2 });
+    assert.match(finding.detail, /ath: .*; name: /);
+  });
+});
+
+describe("timeAxis", () => {
+  const now = new Date("2026-09-13T20:25:00Z");
+  const t = now.getTime();
+  const fetchedAt = new Date(t - 10 * MINUTE).toISOString();
+  const f = Date.parse(fetchedAt);
+  const check = timeAxis(["timestamps"], {
+    range: DAY,
+    anchor: ["fetchedAt"],
+    newestMaxAge: SERIES_NEWEST_MAX_AGE,
+    oldestSlack: SERIES_OLDEST_SLACK,
+    futureSlack: SERIES_FUTURE_SLACK,
+  });
+  const series = (...points) => ({ fetchedAt, timestamps: points });
+
+  it("passes a strictly ascending series inside the window", () => {
+    assert.equal(check(series(f - DAY, f - HOUR, f - 2 * MINUTE), now), null);
+  });
+
+  it("reports a repeated timestamp, not only a step backwards", () => {
+    const repeated = check(series(f - 2 * HOUR, f - MINUTE, f - MINUTE), now);
+    assert.equal(repeated.mode, "malformed");
+    assert.equal(repeated.checkId, "order:timestamps:ascending");
+    assert.match(repeated.detail, /not strictly ascending: \[1\].*\[2\]/);
+
+    const backwards = check(series(f - HOUR, f - 2 * HOUR, f - MINUTE), now);
+    assert.equal(backwards.checkId, "order:timestamps:ascending");
+  });
+
+  it("reports a series that ends in the future, past the clock skew", () => {
+    assert.equal(check(series(f - HOUR, t + SERIES_FUTURE_SLACK), now), null);
+    const finding = check(series(f - HOUR, t + SERIES_FUTURE_SLACK + 1), now);
+    assert.equal(finding.checkId, "order:timestamps:future");
+    assert.match(finding.detail, /in the future/);
+  });
+
+  it("reports a series whose newest point has stopped moving", () => {
+    assert.equal(check(series(f - DAY, f - SERIES_NEWEST_MAX_AGE), now), null);
+    const finding = check(series(f - DAY, f - SERIES_NEWEST_MAX_AGE - 1), now);
+    assert.equal(finding.checkId, "order:timestamps:newest");
+    assert.match(finding.detail, /before fetchedAt.*over the 15 min/);
+  });
+
+  it("reports a series that reaches further back than its range", () => {
+    const floor = f - DAY - SERIES_OLDEST_SLACK;
+    assert.equal(check(series(floor, f - MINUTE), now), null);
+    const finding = check(series(floor - 1, f - MINUTE), now);
+    assert.equal(finding.checkId, "order:timestamps:oldest");
+    assert.match(finding.detail, /further back than the 24\.0 h the file claims/);
+  });
+
+  it("measures the two age bounds against fetchedAt, not against now", () => {
+    // A Worker that stopped two days ago: its series is old against
+    // `now`, and consistent with its own fetchedAt. Freshness reports
+    // that; this check must not report it a second time as malformed.
+    const old = new Date(t - 2 * DAY).toISOString();
+    const o = Date.parse(old);
+    assert.equal(
+      check({ fetchedAt: old, timestamps: [o - DAY, o - 2 * MINUTE] }, now),
+      null,
+    );
+  });
+
+  it("skips the age bounds when fetchedAt is unusable, but not the order", () => {
+    assert.equal(check({ timestamps: [t - 30 * DAY, t - 20 * DAY] }, now), null);
+    assert.equal(
+      check({ fetchedAt: "nope", timestamps: [t - HOUR, t - 2 * HOUR] }, now)
+        .checkId,
+      "order:timestamps:ascending",
+    );
+  });
+
+  it("leaves non-numbers and absent arrays to the other checks", () => {
+    assert.equal(check(series(f - HOUR, "later"), now), null);
+    assert.equal(check(series(), now), null);
+    assert.equal(check({ fetchedAt }, now), null);
   });
 });
 
@@ -428,6 +601,131 @@ describe("the two failure modes the Definition of Done names", () => {
     );
     assert.equal(result.findings.length, 1);
     assert.match(result.findings[0].detail, /has 288 entries.*has 287/);
+  });
+});
+
+describe("the field lists", () => {
+  // A nullable field is waved through when it is missing, so a typo in
+  // its path would turn the check off without failing anything. Every
+  // path has to resolve in the capture.
+  const lists = {
+    market: MARKET_FIELDS,
+    "history-1D": HISTORY_FIELDS,
+    "fx-rates": FX_FIELDS,
+    "network-health": NETWORK_HEALTH_FIELDS,
+  };
+  for (const [key, fields] of Object.entries(lists)) {
+    it(`resolves every path of ${key} in the capture`, () => {
+      const json = capture(key);
+      for (const field of fields) {
+        assert.notEqual(jsonType(at(json, field.at)), "missing", field.at.join("."));
+      }
+    });
+  }
+});
+
+describe("the two checks #42 adds, against the capture", () => {
+  const run = (key, injure) => {
+    const json = capture(key);
+    injure(json);
+    const [result] = evaluateAll(
+      [PAYLOADS.find((p) => p.key === key)],
+      { [key]: { ok: true, json } },
+      CAPTURE_NOW,
+    );
+    return result.findings;
+  };
+
+  it("reports a price that arrives as a string", () => {
+    const findings = run("history-1D", (j) => {
+      j.prices[10] = String(j.prices[10]);
+    });
+    assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
+    assert.match(findings[0].detail, /prices\[10\]: expected number, got string/);
+  });
+
+  it("reports a market figure that arrives as a string", () => {
+    const findings = run("market", (j) => {
+      j.marketCap = String(j.marketCap);
+    });
+    assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
+    assert.match(findings[0].detail, /marketCap: expected number, got string/);
+  });
+
+  it("reports a pool list that arrives as an object", () => {
+    const findings = run("network-health", (j) => {
+      j.miningPools = Object.fromEntries(j.miningPools.map((p) => [p.name, p]));
+    });
+    // The capture's own null count is still there; the new finding joins it.
+    assert.deepEqual(findings.map((f) => f.mode).sort(), ["malformed", "thin", "thin"]);
+    assert.ok(
+      findings.some((f) => /miningPools: expected array, got object/.test(f.detail)),
+    );
+  });
+
+  it("reports an fx rate that arrives as a string", () => {
+    const findings = run("fx-rates", (j) => {
+      j.USD.EUR = String(j.USD.EUR);
+    });
+    assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
+    assert.match(findings[0].detail, /USD\.EUR: expected number, got string/);
+  });
+
+  it("reports a 3M series with two points swapped", () => {
+    // The wraparound defect cron-history fixed: a series that stopped
+    // being monotonic renders as a chart that folds back on itself.
+    const findings = run("history-3M", (j) => {
+      [j.timestamps[100], j.timestamps[101]] = [j.timestamps[101], j.timestamps[100]];
+    });
+    assert.deepEqual(findings.map((f) => f.checkId), ["order:timestamps:ascending"]);
+  });
+
+  it("reports a 1W series that stopped a day ago under a current fetchedAt", () => {
+    const findings = run("history-1W", (j) => {
+      j.timestamps = j.timestamps.map((ts) => ts - DAY);
+    });
+    // fetchedAt is untouched and inside its window: only the time axis
+    // can see that the source stopped extending the series.
+    assert.deepEqual(findings.map((f) => f.checkId), ["order:timestamps:newest"]);
+  });
+
+  it("reports a 1Y series that reaches back further than a year", () => {
+    const findings = run("history-1Y", (j) => {
+      j.timestamps[0] -= 30 * DAY;
+    });
+    assert.deepEqual(findings.map((f) => f.checkId), ["order:timestamps:oldest"]);
+  });
+
+  it("reports a 1D series that lies in the future", () => {
+    const findings = run("history-1D", (j) => {
+      j.timestamps = j.timestamps.map((ts) => ts + 2 * HOUR);
+    });
+    assert.deepEqual(findings.map((f) => f.checkId), ["order:timestamps:future"]);
+  });
+
+  it("reports a history file that is only late as stale, and nothing else", () => {
+    // The commonest outage — the Worker stopped — must read in one mode.
+    const late = new Date(Date.parse("2026-09-13T20:15:11Z") + 6 * HOUR);
+    for (const range of ["1D", "1W", "1M", "3M", "1Y"]) {
+      const key = `history-${range}`;
+      const [result] = evaluateAll(
+        [PAYLOADS.find((p) => p.key === key)],
+        { [key]: { ok: true, json: capture(key) } },
+        late,
+      );
+      assert.deepEqual(result.findings.map((f) => f.mode), ["stale"], key);
+    }
+  });
+
+  it("reports a missing currency list once, as thin", () => {
+    const json = capture("fx-rates");
+    delete json._meta.currencies;
+    const [result] = evaluateAll(
+      [PAYLOADS.find((p) => p.key === "fx-rates")],
+      { "fx-rates": { ok: true, json } },
+      CAPTURE_NOW,
+    );
+    assert.deepEqual(result.findings.map((f) => f.mode), ["thin"]);
   });
 });
 

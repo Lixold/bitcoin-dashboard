@@ -31,6 +31,7 @@ export const CLEAR_FINGERPRINT = "clear";
 const MODE_TITLE = {
   stale: "Failure mode 1 — stale timestamp",
   thin: "Failure mode 2 — fresh timestamp, collapsed content",
+  malformed: "Malformed — content the app cannot read as published",
   unreachable: "Unreachable — the file did not arrive",
 };
 
@@ -42,6 +43,12 @@ const MODE_NOTE = {
     "The Worker ran and wrote successfully — the *upstream* source dried " +
     "up. The timestamp is current, so nothing but this check would have " +
     "noticed. Look at the source, not at the Worker.",
+  malformed:
+    "The file is current and carries content, but not in the shape the " +
+    "app reads: a field changed its JSON type, or a time axis stopped " +
+    "ascending or left the range the file claims. Look at what the " +
+    "upstream source now returns and at how the Worker maps it — the app " +
+    "renders this as a broken or partial chart, not as an error.",
   unreachable:
     "The CDN did not serve the file, or served something that is not the " +
     "JSON it should be. Look at R2 and at the route before looking at the " +
@@ -118,7 +125,7 @@ export function renderReport(results, now, context = {}) {
   }
   lines.push("");
 
-  for (const mode of ["stale", "thin", "unreachable"]) {
+  for (const mode of ["stale", "thin", "malformed", "unreachable"]) {
     const keys = failing
       .filter((r) => r.findings.some((f) => f.mode === mode))
       .map((r) => `\`${r.key}\``);
@@ -185,5 +192,6 @@ export function renderLogLine(results, now) {
 function shortMode(mode) {
   if (mode === "stale") return "stale";
   if (mode === "thin") return "empty";
+  if (mode === "malformed") return "malformed";
   return "unreachable";
 }

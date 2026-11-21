@@ -25,13 +25,16 @@
 import {
   allPresent,
   currencyMatrix,
+  fieldTypes,
   minItems,
   sameLength,
   selfCount,
+  timeAxis,
 } from "./checks.js";
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
 
 // === Freshness thresholds ==================================================
 
@@ -90,6 +93,138 @@ export const DAILY_MAX_AGE = 26 * HOUR;
  */
 export const FX_SOURCE_MAX_AGE = 144 * HOUR;
 
+// === Time-axis window =======================================================
+
+/**
+ * How far the `timestamps` of a `history-*.json` may sit from the range
+ * the file claims, measured against `now`.
+ *
+ * Measured on the capture of 2026-09-13 (`fixtures/cdn-2026-09-13/`),
+ * against each file's own `fetchedAt`:
+ *
+ * | Range | Points | Newest behind fetchedAt | Oldest beyond fetchedAt − range |
+ * |---|---|---|---|
+ * | 1D | 288 | 1.7 min | −0.08 h (inside) |
+ * | 1W | 169 | 2.4 min | +0.25 h |
+ * | 1M | 721 | 2.4 min | +0.25 h |
+ * | 3M | 2161 | 2.4 min | +0.25 h |
+ * | 1Y | 366 | 2.4 min | −3.75 h (inside; daily points start at midnight) |
+ *
+ * All five ascend strictly. The margins over that measurement:
+ *
+ *   - newest point at most 15 min behind `fetchedAt` — six times the
+ *     2.4 min measured. This is the check a fresh `fetchedAt` cannot
+ *     replace: a Worker that writes a current timestamp over a series its
+ *     source stopped extending.
+ *   - oldest point at most 1 h further back than `fetchedAt − range` —
+ *     four times the 0.25 h measured.
+ *   - no point more than 5 min ahead of `now` — the newest point always
+ *     sat before `fetchedAt`, so anything in the future is wrong; the
+ *     5 min only absorbs clock skew between the runner and the source.
+ *
+ * The first two are measured against `fetchedAt`, not `now`, so that a
+ * Worker that merely stopped reads as stale and nothing else; freshness
+ * keeps `fetchedAt` within 45 min of `now`, so for a file that passes it
+ * they hold against `now` as well (`timeAxis` in checks.js says why).
+ */
+export const SERIES_NEWEST_MAX_AGE = 15 * MINUTE;
+export const SERIES_OLDEST_SLACK = HOUR;
+export const SERIES_FUTURE_SLACK = 5 * MINUTE;
+
+/** The span each history file claims — `RANGE_TO_DAYS` in cron-history. */
+export const HISTORY_RANGES = {
+  "1D": 1 * DAY,
+  "1W": 7 * DAY,
+  "1M": 30 * DAY,
+  "3M": 90 * DAY,
+  "1Y": 365 * DAY,
+};
+
+// === Field types ===========================================================
+//
+// What the app reads from each payload, and as which JSON type. Each list
+// is read from the Dart model that parses the file, named above it;
+// `nullable` is set exactly where that model's read is nullable (`as T?`)
+// and a `null` is a state it renders. A field the app does not read is
+// not listed: a type check on it would be a contract nobody relies on.
+//
+// The timestamps the freshness rules already read (`fetchedAt`,
+// `_meta.fetchedAt`, `_meta.date`) are not repeated here — a non-string
+// there is reported by `checkFreshness` as "not a timestamp", and a
+// second finding for the same value would only double the row.
+
+/** `lib/features/price/domain/market_snapshot.dart` — `MarketSnapshot.fromJson`. */
+export const MARKET_FIELDS = [
+  { at: ["currency"], type: "string", nullable: true },
+  { at: ["ath"], type: "number", nullable: true },
+  { at: ["athDate"], type: "string", nullable: true },
+  { at: ["btcDominance"], type: "number", nullable: true },
+  { at: ["marketCap"], type: "number", nullable: true },
+];
+
+/**
+ * `lib/features/price/domain/price_history.dart` — `PriceHistory.fromJson`.
+ *
+ * The model skips a pair whose element is not a number rather than
+ * throwing, so a wrong element type does not crash the app — it silently
+ * drops points from the chart, which is why it is a finding.
+ */
+export const HISTORY_FIELDS = [
+  { at: ["timestamps"], type: "array", nullable: true, items: { type: "number" } },
+  { at: ["prices"], type: "array", nullable: true, items: { type: "number" } },
+];
+
+/**
+ * `lib/core/fx/fx_rates.dart` — `FxRates.fromJson`. The app reads one row
+ * of the matrix, `sourceCurrency` (`USD`), and the announced list.
+ */
+export const FX_FIELDS = [
+  { at: ["_meta"], type: "object" },
+  // Nullable: without the list the model falls back to the row's own
+  // codes. That the list is absent is `currencyMatrix`'s finding.
+  {
+    at: ["_meta", "currencies"],
+    type: "array",
+    nullable: true,
+    items: { type: "string" },
+  },
+  // Not nullable, although the model survives its absence: without the
+  // USD row it has no rate to convert with, so every non-USD amount on
+  // the price screen falls away.
+  { at: ["USD"], type: "object", values: { type: "number" } },
+];
+
+/**
+ * `lib/features/network/domain/network_health_snapshot.dart`
+ * (`NetworkHealthSnapshot.fromJson`), `node_count.dart` (`NodeCount.from`)
+ * and `mining_pool.dart` (`MiningPool.fromJson`).
+ *
+ * `fullNodes.count` is nullable here and required by `allPresent` below,
+ * and that is not a contradiction: the model reads a `null` count without
+ * failing (the statement falls away), so its *type* is fine; that half the
+ * screen then has nothing to render is the volume question.
+ */
+export const NETWORK_HEALTH_FIELDS = [
+  { at: ["_meta"], type: "object" },
+  { at: ["_meta", "sources"], type: "array", nullable: true, items: { type: "string" } },
+  { at: ["fullNodes"], type: "object", nullable: true },
+  { at: ["fullNodes", "count"], type: "number", nullable: true },
+  { at: ["fullNodes", "percentChange24h"], type: "number", nullable: true },
+  { at: ["fullNodes", "trend"], type: "string", nullable: true },
+  { at: ["aggregatedHealth"], type: "string", nullable: true },
+  {
+    at: ["miningPools"],
+    type: "array",
+    items: {
+      type: "object",
+      fields: [
+        { at: ["name"], type: "string" },
+        { at: ["hashratePercent"], type: "number" },
+      ],
+    },
+  },
+];
+
 // === The table =============================================================
 
 /**
@@ -97,6 +232,15 @@ export const FX_SOURCE_MAX_AGE = 144 * HOUR;
  * room for normal variation; the `history-*` densities have been stable
  * since the 2026-08-30 reading in #43. They are floors, not equality
  * checks — ADR-0005 does not guarantee the counts constant.
+ *
+ * `volume` is the list of content checks, not only of floors: the type
+ * and time-axis checks from #42 sit in it too, because a row is the one
+ * place a payload's rules are read.
+ *
+ * `news-*.json` carries no type check. No Dart model reads it yet, so
+ * there is no field list to take from the app; one written from the
+ * Worker instead would check the producer against itself. It gets one in
+ * the slice that adds the model.
  */
 export const PAYLOADS = [
   {
@@ -106,7 +250,10 @@ export const PAYLOADS = [
     // No array to count. The four scalars the price screen reports are
     // the volume signal: CoinGecko answering with nulls is this file's
     // version of collapsing.
-    volume: [allPresent([["marketCap"], ["volume24h"], ["ath"], ["athDate"]])],
+    volume: [
+      allPresent([["marketCap"], ["volume24h"], ["ath"], ["athDate"]]),
+      fieldTypes(MARKET_FIELDS),
+    ],
   },
   ...historyRow("1D", 200),
   ...historyRow("1W", 120),
@@ -128,7 +275,7 @@ export const PAYLOADS = [
     // The matrix check also holds `_meta.currencies` against the rows
     // that are actually in the file, so the header-vs-body consistency
     // `selfCount` gives the news files is covered here too.
-    volume: [currencyMatrix(25)],
+    volume: [currencyMatrix(25), fieldTypes(FX_FIELDS)],
   },
   ...newsRow("en"),
   ...newsRow("de"),
@@ -146,6 +293,7 @@ export const PAYLOADS = [
       // reading, not a collapse. A null *count* is the collapse — half the
       // network section has nothing to render.
       allPresent([["fullNodes", "count"]]),
+      fieldTypes(NETWORK_HEALTH_FIELDS),
     ],
   },
 ];
@@ -164,6 +312,14 @@ function historyRow(range, floor) {
         // asks for it by name.
         sameLength(["timestamps"], ["prices"]),
         minItems(["timestamps"], floor),
+        fieldTypes(HISTORY_FIELDS),
+        timeAxis(["timestamps"], {
+          range: HISTORY_RANGES[range],
+          anchor: ["fetchedAt"],
+          newestMaxAge: SERIES_NEWEST_MAX_AGE,
+          oldestSlack: SERIES_OLDEST_SLACK,
+          futureSlack: SERIES_FUTURE_SLACK,
+        }),
       ],
     },
   ];
