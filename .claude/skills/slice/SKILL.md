@@ -88,8 +88,9 @@ If the issue links a design, use it. If it is labelled `needs-design`, create it
 
 **The input to a slice design is a thesis, not an existing screen.** Brief it as thesis,
 statement, evidence, states, components, and what is out of scope. A design briefed from an
-existing layout reproduces that layout's omissions. Build it on the design-system artifact
-(Artifact tool, type Design), light and dark, with loading, data and error. Design only
+existing layout reproduces that layout's omissions. Build it on the design system named
+"Bitcoin Dashboard" (Artifact tool, type Design; the listing marks no default, so take it
+by name), light and dark, with loading, data and error. Design only
 this slice, not the whole screen on spec. If the slice needs a component the design system
 does not cover, extend the design first, then implement.
 
@@ -190,8 +191,10 @@ nothing has no acceptance target; say so instead of running one.
 ## Step 9 — Review before the PR
 
 Run `.claude/skills/review/SKILL.md` against your own diff, in a sub-agent with a fresh
-context, before anything is pushed. Fix every blocking finding and run Step 7 again. A
-finding found here costs a commit; found after the PR it costs a commit and a CI round.
+context, before the PR is opened. Commit and push the branch whenever the session asks for
+it: a push alone starts no CI, which runs on the PR (`.github/workflows/ci.yml`). Fix every
+blocking finding and run Step 7 again. A finding found here costs a commit; found after the
+PR it costs a commit and a CI round.
 Keep the outcome for the PR: the blocking findings and how each was fixed, and every nit
 with what became of it — fixed, opened as a follow-up, or left, and why.
 
