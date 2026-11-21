@@ -2,11 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Hygiene for the macOS sandbox entitlements (#126).
-///
-/// A repository-hygiene check with no `lib/` counterpart (CLAUDE.md §3).
-/// No existing check covers the platform projects for it to sit beside, so
-/// it lives under `test/macos/`, named after the project it reads.
+/// Platform-project hygiene for the macOS sandbox entitlements (#126),
+/// beside `android_manifest_hygiene_test.dart` rather than at a mirrored
+/// path — CLAUDE.md §3.
 ///
 /// With `com.apple.security.app-sandbox` on, every outgoing connection is
 /// denied unless `com.apple.security.network.client` is granted. Nothing in
