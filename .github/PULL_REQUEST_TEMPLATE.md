@@ -29,6 +29,12 @@ can overturn any of them in review. "None" is an answer. -->
 
 <!-- Where the run left the slice skill or the issue, and why. "None" is an answer. -->
 
+## Review
+
+<!-- The pre-PR review (slice skill, Step 9): the blocking findings and how each was fixed,
+and every nit with what became of it — fixed, opened as a follow-up, or left, and why.
+"None" is an answer. -->
+
 ## Follow-ups
 
 <!-- Issues to open after the merge, one line each: title, type, why. The merge approves
