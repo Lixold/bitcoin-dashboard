@@ -235,10 +235,18 @@ absent, so the screen hangs that hint on `fullNodes.percentChange24h`.
 GET https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT
 GET https://mempool.space/api/mempool
 GET https://mempool.space/api/v1/fees/recommended
-GET https://mempool.space/api/v1/mining/hashrate/3d
+GET https://mempool.space/api/v1/mining/hashrate/1m
 GET https://mempool.space/api/v1/difficulty-adjustment
 GET https://api.alternative.me/fng/?limit=30
 ```
+
+The hashrate window is one month, not three days (#116): the weekly trend
+compares the mean of the last seven complete days with the seven before, so
+it needs fifteen daily points, and three days carry four. Every hashrate in
+that response is around 1e21 H/s, beyond a signed 64-bit integer, and the
+same field arrives as a digit-only integer literal on some days and as an
+exponent float on others; the client reads each as a number and converts it
+to a double, never to an integer.
 
 The app converts client-side: `price_local = price_usd ×
 fx_rates["USD"][selected_currency]`. One document serves every currency, so

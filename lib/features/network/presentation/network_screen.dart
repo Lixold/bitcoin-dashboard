@@ -15,6 +15,7 @@ import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../navigation/domain/nav_section.dart';
 import '../data/difficulty_provider.dart';
+import '../data/hashrate_provider.dart';
 import '../data/mempool_provider.dart';
 import '../data/network_health_provider.dart';
 import '../domain/mining_pool.dart';
@@ -22,18 +23,22 @@ import '../domain/network_health_snapshot.dart';
 import '../domain/node_count.dart';
 import '../domain/pool_concentration.dart';
 import 'difficulty_statement.dart';
+import 'hashrate_statement.dart';
 import 'mempool_statement.dart';
 import 'node_count_format.dart';
 import 'pool_share_list.dart';
 import 'share_format.dart';
 
-/// Network section — four statements: how many full nodes carry the
-/// network, how concentrated mining is, how full the mempool is, and when
-/// the difficulty next adjusts and which way.
+/// Network section — five statements: how many full nodes carry the
+/// network, how concentrated mining is, how full the mempool is, which way
+/// the hashrate went over the last week, and when the difficulty next
+/// adjusts and which way.
 ///
-/// The mempool and difficulty statements below the first two read their
-/// own sources on their own cadences (#112, #46). The hashrate is its own
-/// slice (#116) and is not stubbed here.
+/// The mempool, hashrate and difficulty statements below the first two
+/// read their own sources on their own cadences (#112, #116, #46). The
+/// hashrate sits directly above the difficulty because it is what moves
+/// it: a week of rising hashrate is the reason the next adjustment goes
+/// up.
 ///
 /// **Age, error and loading belong to the section, not to a statement.**
 /// Both statements read the same document through the same fetch and the
@@ -52,6 +57,7 @@ class NetworkScreen extends ConsumerWidget {
           ref
             ..invalidate(networkHealthProvider)
             ..invalidate(mempoolProvider)
+            ..invalidate(hashrateProvider)
             ..invalidate(difficultyProvider);
         },
         child: LayoutBuilder(
@@ -90,6 +96,10 @@ class NetworkScreen extends ConsumerWidget {
                       // loads and fails on its own (#112).
                       const SizedBox(height: AppSpacing.s7),
                       const MempoolStatement(),
+                      // Its own states: mempool.space, the one-month
+                      // hashrate window, every five minutes (#116).
+                      const SizedBox(height: AppSpacing.s7),
+                      const HashrateStatement(),
                       // Its own states too: mempool.space again, but a
                       // different endpoint on a five-minute cadence (#46).
                       const SizedBox(height: AppSpacing.s7),
