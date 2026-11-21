@@ -1,7 +1,7 @@
 # ADR-0004 — Riverpod for state management
 
 - **Date:** 2026-05-06
-- **Status:** Accepted (amended 2026-09-06 with the retry policy)
+- **Status:** Accepted (amended 2026-09-06 with the retry policy, 2026-11-21 for stream providers)
 - **Decider:** Lixold
 
 ## Context
@@ -84,9 +84,20 @@ one that surfaced it:
 
 Where a provider does want retries, they are written out and justified
 in the provider, the way `priceLiveProvider` writes its own 60 s → 5 min
-backoff — that one is unaffected by the default because it reports
-failures into a `StreamController` rather than throwing out of the
-provider body, so it never enters the framework's retry path.
+backoff. That provider declines the framework's retry as well (#135).
+An earlier revision of this record held that it did not need to, because
+it reports failures into a `StreamController` rather than throwing out of
+the provider body. That was wrong: an error the stream emits enters the
+same retry path, so the default rebuilt the provider ten times — from
+200 ms after the failure, doubling to the 6.4 s cap — and each rebuild
+restarted its timer loop and fired a fresh request: eleven requests
+inside the first minute of an outage, where the backoff allows two. A provider that owns its cadence declines the default so that its
+cadence is the only one.
+
+The rule is enforced by `test/core/provider_retry_test.dart`, which fails
+when an asynchronous provider under `lib/` — `FutureProvider`,
+`StreamProvider`, `AsyncNotifierProvider`, `StreamNotifierProvider` —
+is declared without `retry:`.
 
 `networkHealthProvider` is the first `FutureProvider` in the app and
 declines retries: its fallback is the cache, and a reader who is offline

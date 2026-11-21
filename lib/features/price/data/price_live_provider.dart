@@ -41,6 +41,16 @@ Duration nextInterval(int failureStreak) {
   return candidate > _maxInterval ? _maxInterval : candidate;
 }
 
+/// Declines Riverpod's retry: this provider owns its cadence.
+///
+/// An error the stream emits is a reading, not a failed build — the
+/// timer loop in [priceLiveProvider] already schedules the next attempt
+/// at [nextInterval]. Riverpod's default retry would rebuild the provider
+/// ten times — 200 ms after the error, doubling up to 6.4 s — restarting
+/// that loop and firing a fresh request each time: eleven requests in the
+/// first minute of an outage where the backoff allows two (#135).
+Duration? _ownCadence(int retryCount, Object error) => null;
+
 final priceLiveProvider = StreamProvider.autoDispose<PriceTick>((ref) {
   final api = ref.watch(binanceApiProvider);
   final controller = StreamController<PriceTick>();
@@ -75,4 +85,4 @@ final priceLiveProvider = StreamProvider.autoDispose<PriceTick>((ref) {
   });
 
   return controller.stream;
-});
+}, retry: _ownCadence);
