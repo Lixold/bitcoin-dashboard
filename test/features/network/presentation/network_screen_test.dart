@@ -1,9 +1,11 @@
 import 'package:bitcoin_dashboard/core/widgets/progress_meter.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/network/data/difficulty_provider.dart';
+import 'package:bitcoin_dashboard/features/network/data/hashrate_provider.dart';
 import 'package:bitcoin_dashboard/features/network/data/mempool_provider.dart';
 import 'package:bitcoin_dashboard/features/network/data/network_health_provider.dart';
 import 'package:bitcoin_dashboard/features/network/domain/difficulty_snapshot.dart';
+import 'package:bitcoin_dashboard/features/network/domain/hashrate_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/mempool_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/mining_pool.dart';
 import 'package:bitcoin_dashboard/features/network/domain/network_health_snapshot.dart';
@@ -189,6 +191,58 @@ void main() {
       expect(find.text('Network data unavailable'), findsOneWidget);
       expect(find.text('DIFFICULTY ADJUSTMENT'), findsOneWidget);
       expect(find.text('Harder'), findsOneWidget);
+    });
+
+    testWidgets('leaves the hashrate statement standing on its own', (
+      tester,
+    ) async {
+      // It reads its own mempool.space endpoint on its own cadence, so the
+      // section's failure is not its failure (#116).
+      await _pumpNetwork(
+        tester,
+        networkHealthProvider.overrideWith(
+          asyncError(Exception('unreachable')),
+        ),
+        extra: [
+          hashrateProvider.overrideWith(
+            asyncData(
+              HashrateSnapshot(
+                currentHashrate: 1.061e21,
+                lastWeekAverage: 1.009e21,
+                previousWeekAverage: 0.930e21,
+                lastWeekStart: DateTime.utc(2026, 11, 14),
+                lastWeekEnd: DateTime.utc(2026, 11, 20),
+                previousWeekStart: DateTime.utc(2026, 11, 7),
+                previousWeekEnd: DateTime.utc(2026, 11, 13),
+                observedAt: _now,
+              ),
+            ),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Network data unavailable'), findsOneWidget);
+      expect(find.text('HASHRATE'), findsOneWidget);
+      expect(find.text('Rose'), findsOneWidget);
+    });
+
+    testWidgets('puts the hashrate directly above the difficulty it moves', (
+      tester,
+    ) async {
+      await _pumpNetwork(
+        tester,
+        networkHealthProvider.overrideWith(
+          asyncError(Exception('unreachable')),
+        ),
+      );
+      await tester.pump();
+
+      final hashrate = tester.getTopLeft(find.text('HASHRATE'));
+      final difficulty = tester.getTopLeft(find.text('DIFFICULTY ADJUSTMENT'));
+      final mempool = tester.getTopLeft(find.text('MEMPOOL AND FEES'));
+      expect(hashrate.dy, greaterThan(mempool.dy));
+      expect(difficulty.dy, greaterThan(hashrate.dy));
     });
 
     testWidgets('shows no figures it cannot back', (tester) async {
