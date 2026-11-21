@@ -9,9 +9,10 @@ import 'dart:io';
 /// A capture carries the moment it was taken in `_meta.fetchedAt`, which
 /// only stays meaningful next to a frozen clock: see `pumpApp(now:)`.
 ///
-/// **Nothing here validates a fixture against the payload contract.** That
-/// is issue #42, and this directory is the place it will point at — it
-/// adds the schema check, this loader stays as it is.
+/// **Nothing here validates a fixture against the payload contract.** The
+/// CDN watchdog checks the JSON types of what the CDN serves now
+/// (`tools/cdn-watchdog/`); it does not read these captures, and this
+/// loader does not check them either.
 ///
 /// The path is relative because `flutter test` runs from the package root.
 Map<String, dynamic> loadJsonFixture(String name) {

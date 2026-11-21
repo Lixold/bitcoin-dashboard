@@ -337,8 +337,10 @@ them is its own issue.
 
 `CDN Watchdog` runs hourly from Actions and is the one scheduled workflow
 that is not CI. It reads the published payloads, checks each against the
-cadence and the volume floor declared for it, and opens **one** issue when
-either goes wrong. It is not on Cloudflare on purpose: a watchdog that
+cadence and the volume floor declared for it, the JSON type of every field
+the app reads, and — for the history series — that the timestamps ascend
+and lie inside the range the file claims, and opens **one** issue when any
+of that goes wrong. It is not on Cloudflare on purpose: a watchdog that
 lives in the infrastructure it watches goes quiet exactly when that
 infrastructure is the problem. ADR-0003's finding that Actions `schedule:`
 fires unreliably stands and does not overturn that — a missed producer run
@@ -347,8 +349,11 @@ timestamp still carries.
 
 - **`tools/cdn-watchdog/payloads.js` is the canonical list of published
   payloads.** A new Worker output is unwatched until it has a row there:
-  where its timestamp sits, how old it may get, and what volume proves it
-  is not empty. Add the row in the PR that adds the output.
+  where its timestamp sits, how old it may get, what volume proves it
+  is not empty, and the types of the fields the app reads from it. Add the
+  row in the PR that adds the output; a field list is taken from the Dart
+  model that parses the file, so a payload the app does not read yet gets
+  its type check in the slice that adds the model.
 - The watchdog only ever opens an issue. No mail, no push, no chat, and it
   never closes what it opened — recovery is a comment, because someone
   should look at why it broke.
@@ -417,8 +422,9 @@ remember them:
   instead makes the assertion drift with the day the suite runs on.
 - **A fixture is a capture, not an invention.** Files under
   `test/support/fixtures/` are what the CDN actually served, values
-  untouched. Nothing validates them against the payload contract yet —
-  that is issue #42.
+  untouched. Nothing validates them against the payload contract: the
+  watchdog's type check (`tools/cdn-watchdog/`) judges what the CDN
+  serves now, not these captures.
 
 **Not every widget test belongs on the harness.** `statement_test`,
 `segmented_control_test`, `brand_icon_test`, `settings_section_test` and

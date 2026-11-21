@@ -98,18 +98,31 @@ describe("renderReport", () => {
     failing("fx-rates", [
       { mode: "unreachable", checkId: "fetch", detail: "HTTP 502" },
     ]),
+    failing("history-3M", [
+      {
+        mode: "malformed",
+        checkId: "order:timestamps:ascending",
+        detail: "timestamps is not strictly ascending",
+      },
+    ]),
     clean("history-1D"),
   ];
   const body = renderReport(results, NOW);
 
   it("counts the failures against the whole table", () => {
-    assert.match(body, /3 of 4 published payloads failed/);
+    assert.match(body, /4 of 5 published payloads failed/);
   });
 
   it("names both failure modes the issue asks about, and keeps them apart", () => {
     assert.match(body, /Failure mode 1 — stale timestamp/);
     assert.match(body, /Failure mode 2 — fresh timestamp, collapsed content/);
     assert.match(body, /Unreachable — the file did not arrive/);
+  });
+
+  it("gives a malformed payload its own section and note", () => {
+    assert.match(body, /Malformed — content the app cannot read as published/);
+    assert.match(body, /Affects `history-3M`\./);
+    assert.match(body, /\| `data\/history-3M\.json` \| malformed \|/);
   });
 
   it("says where to look for each mode", () => {
@@ -147,6 +160,14 @@ describe("renderRecovery", () => {
 describe("renderLogLine", () => {
   it("is one quiet line when everything passes", () => {
     assert.match(renderLogLine([clean("market")], NOW), /all 1 payloads pass/);
+  });
+
+  it("names a malformed payload in the log line", () => {
+    const line = renderLogLine(
+      [failing("history-1D", [{ mode: "malformed", checkId: "types", detail: "x" }])],
+      NOW,
+    );
+    assert.match(line, /history-1D\(malformed\)/);
   });
 
   it("names the failing payloads and their modes", () => {

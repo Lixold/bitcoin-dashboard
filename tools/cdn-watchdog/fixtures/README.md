@@ -13,8 +13,13 @@ for f in market history-1D history-1W history-1M history-3M history-1Y \
 done
 ```
 
-Nine of the ten pass every threshold in `../payloads.js`. `network-health.json`
+Nine of the ten pass every check in `../payloads.js` — freshness, volume,
+field types and the history time axis. `network-health.json`
 does not, and that is why it was kept: it carries a `_meta.fetchedAt` well
 inside its 26-hour window and a `fullNodes.count` of `null` — #29's
 breakage, fixed in #101 but not yet deployed when the capture was taken.
 It is the only real specimen of #43's second failure mode in the set.
+The type and time-axis checks (#42) leave its report unchanged: its fields
+carry the types the app reads, and a `null` count is a type the model
+allows — that half the screen has nothing to render stays the volume
+check's finding.

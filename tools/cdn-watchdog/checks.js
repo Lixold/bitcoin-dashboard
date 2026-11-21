@@ -6,15 +6,18 @@
 // failure modes testable against a fixture instead of against the live
 // CDN.
 //
-// A finding is `{ mode, checkId, detail }`. `mode` is one of the three
+// A finding is `{ mode, checkId, detail }`. `mode` is one of the four
 // the report speaks in:
 //
 //   "stale"       #43's failure mode 1 — the timestamp fell behind.
 //   "thin"        #43's failure mode 2 — the timestamp is current and the
 //                 content collapsed anyway.
-//   "unreachable" Neither: the file did not arrive, or did not parse.
-//                 Kept apart because it asks for a different look — at
-//                 the CDN, not at the Worker.
+//   "malformed"   #42 — the content is there, but not in the shape the
+//                 app reads: a field changed type, or a time axis is out
+//                 of order or outside the range the file claims.
+//   "unreachable" None of those: the file did not arrive, or did not
+//                 parse. Kept apart because it asks for a different look
+//                 — at the CDN, not at the Worker.
 
 /** Walk a path like `["_meta", "fetchedAt"]`; `undefined` if any hop misses. */
 export function at(payload, path) {
@@ -164,8 +167,8 @@ export function allPresent(paths) {
  *
  * A mismatch is neither staleness nor thinness in the ordinary sense —
  * the producer wrote a header and a body that disagree. Two comparisons,
- * and it catches a corruption that neither the floor above nor the schema
- * test in #42 would see.
+ * and it catches a corruption that neither the floor above nor the type
+ * check below would see: both halves can be well-typed and still disagree.
  */
 export function selfCount(arrayPath, declaredPath) {
   return (payload) => {
@@ -244,6 +247,207 @@ function thin(checkId, detail) {
   return { mode: "thin", checkId, detail };
 }
 
+// === Shape check builders ==================================================
+//
+// Same contract as the volume builders, plus `now` as a second argument
+// for the one that needs it. They report in the fourth mode, "malformed":
+// the file arrived on time and with content, and the app still cannot use
+// it as published.
+
+/**
+ * The JSON type of a parsed value, in the words a field spec uses.
+ *
+ * `undefined` reads as "missing" and is treated like `null` wherever a
+ * spec allows null — a Dart `json['x'] as num?` reads both the same way.
+ */
+export function jsonType(value) {
+  if (value === undefined) return "missing";
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  return typeof value; // "number" | "string" | "boolean" | "object"
+}
+
+/**
+ * Every field the app reads holds the JSON type its Dart model expects.
+ *
+ * `specs` is a list of field specs:
+ *
+ *   { at: ["ath"], type: "number", nullable: true }
+ *   { at: ["timestamps"], type: "array", nullable: true, items: { type: "number" } }
+ *   { at: ["USD"], type: "object", values: { type: "number" } }
+ *   { at: ["miningPools"], type: "array",
+ *     items: { type: "object", fields: [{ at: ["name"], type: "string" }] } }
+ *
+ * `nullable` is true exactly where the model gives `null` a meaning; the
+ * default is false. `items` describes every element of an array,
+ * `values` every value of an object, `fields` named members of an
+ * object. One finding per payload, naming every field that is off, so
+ * the report row stays one row however many fields broke.
+ */
+export function fieldTypes(specs) {
+  return (payload) => {
+    const errors = [];
+    for (const spec of specs) {
+      collectTypeErrors(at(payload, spec.at), spec, show(spec.at), errors);
+    }
+    if (errors.length === 0) return null;
+    return malformed("types", errors.join("; "));
+  };
+}
+
+function collectTypeErrors(value, spec, label, errors) {
+  const actual = jsonType(value);
+  if (actual === "missing" || actual === "null") {
+    if (!spec.nullable) errors.push(`${label}: expected ${spec.type}, got ${actual}`);
+    return;
+  }
+  if (actual !== spec.type) {
+    errors.push(`${label}: expected ${spec.type}, got ${actual}`);
+    return;
+  }
+  if (spec.items) {
+    collectMemberErrors(
+      value.map((item, i) => [`${label}[${i}]`, item]),
+      spec.items,
+      label,
+      value.length,
+      errors,
+    );
+  }
+  if (spec.values) {
+    collectMemberErrors(
+      Object.entries(value).map(([k, v]) => [`${label}.${k}`, v]),
+      spec.values,
+      label,
+      Object.keys(value).length,
+      errors,
+    );
+  }
+  if (spec.fields) {
+    for (const field of spec.fields) {
+      collectTypeErrors(
+        at(value, field.at),
+        field,
+        `${label}.${show(field.at)}`,
+        errors,
+      );
+    }
+  }
+}
+
+/**
+ * The members of an array or object against one spec, folded into a
+ * single error: a producer that starts writing prices as strings breaks
+ * all 288 of them, and the report needs the first and the count, not 288
+ * lines.
+ */
+function collectMemberErrors(members, spec, label, total, errors) {
+  const bad = [];
+  for (const [memberLabel, member] of members) {
+    const own = [];
+    collectTypeErrors(member, spec, memberLabel, own);
+    if (own.length > 0) bad.push(own[0]);
+  }
+  if (bad.length === 0) return;
+  errors.push(
+    bad.length === 1
+      ? bad[0]
+      : `${bad[0]} (${bad.length} of ${total} in ${label})`,
+  );
+}
+
+/**
+ * A timestamp array — epoch milliseconds — is strictly ascending and lies
+ * inside the window the file's range claims.
+ *
+ * `window` declares the window: `range` is the span the file claims;
+ * `anchor` the path of the moment the producer read its source
+ * (`fetchedAt`); `newestMaxAge` how far behind that moment the last point
+ * may sit; `oldestSlack` how much further back than `anchor - range` the
+ * first point may sit; `futureSlack` how far ahead of `now` any point may
+ * sit. The values and the measurements behind them are in payloads.js.
+ *
+ * **The two "too old" bounds are measured against the anchor, the future
+ * bound against `now`.** Measured against `now`, a Worker that merely
+ * stopped would also read as malformed within the hour — the commonest
+ * outage reported twice, the second time pointing at the wrong place.
+ * Against the anchor, this check speaks only where freshness cannot: a
+ * current `fetchedAt` over a series that stopped moving. Freshness holds
+ * the anchor within its own window of `now`, so for a file that passes
+ * freshness both bounds are bounds against `now` too. A missing or
+ * unparseable anchor skips them; freshness already reports it.
+ *
+ * Reports the first of four failures it finds, in this order: not
+ * ascending, in the future, newest point too old, oldest point too old.
+ * Elements that are not numbers are the type check's to report; this
+ * check steps back from an array that has any, rather than reading a
+ * string as a moment.
+ */
+export function timeAxis(path, window) {
+  const label = show(path);
+  return (payload, now) => {
+    const series = at(payload, path);
+    if (!Array.isArray(series) || series.length === 0) return null;
+    if (!series.every((t) => typeof t === "number" && Number.isFinite(t))) {
+      return null;
+    }
+
+    for (let i = 1; i < series.length; i += 1) {
+      if (series[i] <= series[i - 1]) {
+        return malformed(
+          `order:${label}:ascending`,
+          `${label} is not strictly ascending: [${i - 1}] ` +
+            `${iso(series[i - 1])}, [${i}] ${iso(series[i])}`,
+        );
+      }
+    }
+
+    const nowMs = now.getTime();
+    const oldest = series[0];
+    const newest = series[series.length - 1];
+
+    if (newest > nowMs + window.futureSlack) {
+      return malformed(
+        `order:${label}:future`,
+        `${label} ends ${humanAge(newest - nowMs)} in the future ` +
+          `(${iso(newest)}), more than the ${humanAge(window.futureSlack)} ` +
+          `clock skew allowed`,
+      );
+    }
+
+    const anchorValue = at(payload, window.anchor);
+    const anchorMs =
+      typeof anchorValue === "string" ? Date.parse(anchorValue) : Number.NaN;
+    if (Number.isNaN(anchorMs)) return null;
+    const anchorLabel = show(window.anchor);
+
+    if (anchorMs - newest > window.newestMaxAge) {
+      return malformed(
+        `order:${label}:newest`,
+        `${label} ends ${humanAge(anchorMs - newest)} before ${anchorLabel} ` +
+          `(${iso(newest)}), over the ${humanAge(window.newestMaxAge)} its ` +
+          `newest point may lag`,
+      );
+    }
+    if (oldest < anchorMs - window.range - window.oldestSlack) {
+      return malformed(
+        `order:${label}:oldest`,
+        `${label} starts ${humanAge(anchorMs - oldest)} before ` +
+          `${anchorLabel} (${iso(oldest)}), further back than the ` +
+          `${humanAge(window.range)} the file claims plus ` +
+          `${humanAge(window.oldestSlack)}`,
+      );
+    }
+    return null;
+  };
+}
+
+const iso = (ms) => new Date(ms).toISOString();
+
+function malformed(checkId, detail) {
+  return { mode: "malformed", checkId, detail };
+}
+
 // === Running the table =====================================================
 
 /**
@@ -262,7 +466,7 @@ export function evaluatePayload(config, fetched, now) {
   }
   const findings = checkFreshness(fetched.json, config.freshness, now);
   for (const check of config.volume) {
-    const finding = check(fetched.json);
+    const finding = check(fetched.json, now);
     if (finding) findings.push(finding);
   }
   return findings;
