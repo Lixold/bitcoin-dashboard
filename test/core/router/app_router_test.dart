@@ -1,5 +1,9 @@
 import 'package:bitcoin_dashboard/core/router/app_router.dart';
 import 'package:bitcoin_dashboard/features/navigation/domain/nav_section.dart';
+import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
+import 'package:bitcoin_dashboard/features/network/data/mempool_provider.dart';
+import 'package:bitcoin_dashboard/features/network/data/hashrate_provider.dart';
+import 'package:bitcoin_dashboard/features/network/data/difficulty_provider.dart';
 import 'package:bitcoin_dashboard/features/navigation/presentation/app_navigation.dart';
 import 'package:bitcoin_dashboard/features/network/presentation/network_screen.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
@@ -228,6 +232,72 @@ void main() {
       expect(handled, isTrue);
       expect(find.byType(SettingsScreen), findsNothing);
       expect(router.state.uri.path, NavSection.market.location);
+    });
+  });
+
+  group('hidden sections', () {
+    // Every branch stays mounted (indexedStack), so the section the reader
+    // left still watches its providers. The branch is offstage under a
+    // disabled TickerMode, which is what pauses them (#133). The four
+    // polling providers run their real bodies here, against counting API
+    // clients.
+    testWidgets('switching tabs stops the hidden section polling', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallTablet);
+      final apis = CountingApis();
+      final router = createAppRouter(
+        initialLocation: NavSection.network.location,
+      );
+      addTearDown(router.dispose);
+
+      await pumpRouterApp(
+        tester,
+        router: router,
+        overrides: apis.overrides,
+        live: {
+          priceLiveProvider,
+          mempoolProvider,
+          hashrateProvider,
+          difficultyProvider,
+        },
+      );
+      await tester.pump();
+      expect(apis.calls, (price: 0, mempool: 1, hashrate: 1, difficulty: 1));
+
+      router.go(NavSection.price.location);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(apis.calls.price, 1);
+
+      // Ten minutes on Price: the price polls, the hidden Network section
+      // does not.
+      await tester.pump(const Duration(minutes: 10));
+      await tester.pump();
+      expect(apis.calls.price, greaterThan(5));
+      expect(
+        (apis.calls.mempool, apis.calls.hashrate, apis.calls.difficulty),
+        (1, 1, 1),
+        reason: 'the offstage Network section must not poll',
+      );
+
+      // Back on Network: one refresh each, and now the price is hidden.
+      router.go(NavSection.network.location);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        (apis.calls.mempool, apis.calls.hashrate, apis.calls.difficulty),
+        (2, 2, 2),
+      );
+      final priceCalls = apis.calls.price;
+
+      await tester.pump(const Duration(minutes: 10));
+      await tester.pump();
+      expect(
+        apis.calls.price,
+        priceCalls,
+        reason: 'the offstage Price section must not poll',
+      );
     });
   });
 }

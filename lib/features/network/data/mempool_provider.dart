@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/lifecycle/poll_gate.dart';
 import '../domain/mempool_snapshot.dart';
 import 'mempool_api.dart';
 
@@ -34,9 +35,17 @@ Duration? _neverRetry(int retryCount, Object error) => null;
 /// the next one on the same cadence and the statement recovers by itself
 /// once mempool.space answers again. `autoDispose` cancels it when nothing
 /// watches the statement.
+///
+/// While the statement cannot be seen — its section offstage, the app in
+/// the background — a refresh that comes due waits in a [PollGate] and
+/// runs once the statement is back on screen (#133).
 final mempoolProvider = FutureProvider.autoDispose<MempoolSnapshot>((ref) {
   final api = ref.watch(mempoolApiProvider);
-  final timer = Timer(mempoolRefreshInterval, ref.invalidateSelf);
+  final gate = PollGate(ref);
+  final timer = Timer(
+    mempoolRefreshInterval,
+    () => gate.whenVisible(ref.invalidateSelf),
+  );
   ref.onDispose(timer.cancel);
   return api.fetch();
 }, retry: _neverRetry);
