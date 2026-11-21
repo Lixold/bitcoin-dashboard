@@ -52,10 +52,12 @@ If any of the five is missing, stop. Do not improvise them. Report what is missi
 ask for the issue to be completed, or open the prerequisite issue (for example the Worker
 slice that produces the missing JSON).
 
-**Status is GitHub's own.** The issue's status on the board moves with GitHub's automation
-when the PR that closes it is opened (`Closes #<n>`) and when that PR is merged. A branch
-the run pushes is not linked to the issue, so nothing moves before the PR. Set no label or
-field for it.
+**Status is GitHub's own.** For an issue that is on the project board, its status moves
+with GitHub's automation when the PR that closes it is opened (`Closes #<n>`) and when that
+PR is merged. A branch the run pushes is not linked to the issue, so nothing moves before
+the PR. Whether the issue is on the board is the maintainer's setting (auto-add), not the
+run's: an issue that is not on the board shows no status change. Set no label or field for
+it, and do not add the issue to the board.
 
 **Acceptance target.** Decide now, from the split in `CLAUDE.md` §10, whether anything
 in this change is platform-dependent. If it is, the issue names the target its acceptance

@@ -542,10 +542,12 @@ maintainer reads the PR and merges it. The sequence is `.claude/skills/slice/SKI
   the slice, something only the maintainer can give. Every other open question is decided
   and recorded in the PR, not asked.
 - **Status is GitHub's own.** The run sets no status, label or board field for "in
-  progress": the issue's status moves with GitHub's automation when the PR that closes it
-  is opened and when it is merged; a branch the run pushes is not linked to the issue
-  before that. The one label the run touches is `needs-design`, removed when the design is
-  linked.
+  progress". For an issue that is on the project board, the status moves with GitHub's
+  automation when the PR that closes it is opened and when it is merged; a branch the run
+  pushes is not linked to the issue before that. Which issues are on the board is the
+  maintainer's setting (auto-add), not the run's: an issue that is not on the board shows
+  no status change, and the run does not add it. The one label the run touches is
+  `needs-design`, removed when the design is linked.
 - **Everything the run decided is in the PR:** *Decisions taken*, *Deviations* from the
   skill or the issue, the *Review* outcome, and *Follow-ups* to open after the merge.
 - **The merge is the approval** of the code, the design link and the follow-up list. After
