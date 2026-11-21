@@ -129,6 +129,14 @@ or price is not a finite number is dropped from both, never emitted as
 the range (1D 5 min, 1W/1M/3M 1 h, 1Y 1 d) but is not guaranteed constant —
 the client must not derive a timestamp from an index.
 
+`cron-history` checks each payload before it writes it, and a payload that
+fails is not written, so the previous file stays in place and its
+`fetchedAt` ages instead. A history file holds at least half the points a
+healthy range returns (1D 288, 1W 169, 1M 721, 3M 2161, 1Y 366, measured on
+the CDN) and ascends strictly; `market.json` carries `ath` and `marketCap`
+as numbers. A client may still meet a `null` in any other `market.json`
+field.
+
 Currency conversion happens client-side using `fx-rates.json`.
 
 ### `data/fx-rates.json`
