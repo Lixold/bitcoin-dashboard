@@ -124,7 +124,8 @@ class HashrateRecordSnapshot {
     }
 
     // The current week is one of the windows, so the record is never below
-    // it and a tie keeps the later week: the record is then this week.
+    // it. A tie with this week keeps this week; among earlier weeks of the
+    // same mean, the first to reach it keeps the record.
     var recordAverage = currentAverage;
     var recordEndIndex = currentEndIndex;
     for (var end = hashrateRecordWindowDays - 1; end < currentEndIndex; end++) {

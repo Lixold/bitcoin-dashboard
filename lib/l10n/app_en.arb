@@ -810,5 +810,7 @@
   "hashrateRecordNote": "The record week ended on {recordDay}: the highest average of seven consecutive days since 2009. The current average covers {currentRange}, complete days only.",
   "@hashrateRecordNote": {"description": "Sentence under the two rows: when the record was set and which days the current average covers.", "placeholders": {"recordDay": {"type": "String"}, "currentRange": {"type": "String"}}},
   "hashrateRecordErrorTitle": "Hashrate record not available",
-  "@hashrateRecordErrorTitle": {"description": "Error title. No older reading is shown in its place (#120, decision 7)."}
+  "@hashrateRecordErrorTitle": {"description": "Error title. No older reading is shown in its place (#120, decision 7)."},
+  "hashrateRecordErrorBody": "mempool.space did not respond, or sent a series the record cannot be read from. The other statements on this screen are not affected; no older reading is shown in its place.",
+  "@hashrateRecordErrorBody": {"description": "Error body: the fetch failed or the payload failed the contract checks of #120 (decision 8); what still works; no fallback value."}
 }

@@ -26,7 +26,7 @@ produced by Cloudflare Workers and served via Cloudflare R2 / CDN.
 | Hashrate record (full daily series, `GET /api/v1/mining/hashrate/all`) | mempool.space | 1 h |
 | Fear & Greed Index | alternative.me (`GET /fng/?limit=30`) | 1 h |
 
-All four endpoints are key-less and rate-limit-friendly for client-side
+All these endpoints are key-less and rate-limit-friendly for client-side
 polling. No vendor sees user identity beyond standard request metadata.
 
 The hashrate record (#120) departs from the five-minute line for hashrate:

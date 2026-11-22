@@ -367,7 +367,8 @@ class _RecordLoading extends StatelessWidget {
 
 // -- Error --------------------------------------------------------------------
 
-/// mempool.space did not answer, or answered with something unreadable.
+/// mempool.space did not answer, or sent a series that fails the contract
+/// checks of decision 8.
 class _RecordError extends StatelessWidget {
   const _RecordError({required this.onRetry});
 
@@ -406,7 +407,7 @@ class _RecordError extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s3),
             Text(
-              l10n.hashrateErrorBody,
+              l10n.hashrateRecordErrorBody,
               style: AppTypography.bodyLarge.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
