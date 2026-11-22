@@ -319,3 +319,29 @@ jobs:
 
       - name: Run tests
         run: npm --prefix tools/cdn-watchdog test
+
+  # -------------------------------------------------------------------------
+  # 10. Privacy gate (#39)
+  #     Fails the PR when it breaks a guarantee of CLAUDE.md §1: a network
+  #     host in the Dart or Worker sources that the PRIVACY.md allowlist
+  #     does not name, an analytics / telemetry / crash-reporting / ads
+  #     package in a lock file, or persistence outside the Hive boxes
+  #     PRIVACY.md lists. The tests run first so a gate whose checks have
+  #     stopped biting cannot report a pass. No dependencies, no network.
+  # -------------------------------------------------------------------------
+  privacy-gate:
+    name: Privacy Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Test the gate
+        run: npm --prefix tools/privacy-gate test
+
+      - name: Run the gate
+        run: node tools/privacy-gate/run.js

@@ -36,6 +36,20 @@ that violates them does not get merged:
   [ADR-0002](docs/adr/0002-data-sources-and-apis.md) and listed in the
   host allowlist in [PRIVACY.md](PRIVACY.md). No silent new endpoints.
 
+**The `Privacy Gate` check enforces three of them on every pull
+request** — no tracking dependency, no unlisted host, no persistence
+beyond the listed boxes (`tools/privacy-gate/`, #39). It fails when a Dart or Worker
+source names a host that the `PRIVACY.md` allowlist does not list for that
+component, when `pubspec.lock` or a `package-lock.json` holds an
+analytics, telemetry, crash-reporting or advertising package (a
+blocklist plus a heuristic on package names), or when the app persists
+anything outside the Hive boxes `PRIVACY.md` lists. The gate reads
+`PRIVACY.md`, so the allowlist and the box list are changed there, in the
+same pull request as the code — never by loosening the gate. A package the
+name heuristic flags wrongly goes into `PACKAGE_EXCEPTIONS` in
+`tools/privacy-gate/checks.js` by its exact name, with the reason it is
+safe.
+
 See [SECURITY.md](SECURITY.md) for the threat model that follows from
 these constraints.
 
@@ -128,7 +142,8 @@ bitcoin-dashboard/
 │   ├── cron-network-stats/     # BTC Nodes + mempool.space → network-health.json
 │   └── package.json            # Shared deps + `npm test` for all Workers
 ├── tools/                      # Repository tooling that is not the app
-│   └── cdn-watchdog/           # Scheduled check of the published payloads
+│   ├── cdn-watchdog/           # Scheduled check of the published payloads
+│   └── privacy-gate/           # CI check of the §1 guarantees (Privacy Gate)
 ├── docs/                       # Project documentation, in English (docs/README.md)
 │   ├── adr/                    # Architecture Decision Records (canonical)
 │   ├── product/                # Overview, roadmap, requirements
@@ -293,7 +308,8 @@ it:
 - Tests for the new code exist and pass.
 - `dart format .`, `flutter analyze`, and `flutter test` are clean
   locally; Worker changes additionally pass `npm --prefix workers test`,
-  watchdog changes `npm --prefix tools/cdn-watchdog test`.
+  watchdog changes `npm --prefix tools/cdn-watchdog test`, privacy-gate
+  changes `npm --prefix tools/privacy-gate test`.
 - No new outbound host, dependency, or stored field that is not
   covered by §1 and documented.
 
@@ -304,7 +320,7 @@ it:
 - **Never push directly to `main`.** `main` is protected. Work on a
   branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`, `ci/…`) and open a
   PR.
-- **All 16 required checks must be green before merge.** From
+- **All 17 required checks must be green before merge.** From
   [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
   | # | Check |
@@ -317,6 +333,7 @@ it:
   | 10–14 | Workers Lint — cron-history, cron-fx-rates, cron-network-stats, cron-news-en, cron-news-de |
   | 15 | Workers Tests |
   | 16 | Watchdog Tests |
+  | 17 | Privacy Gate |
 
   The Flutter jobs are chained (`format` → `analyze` → `test`/`build`),
   so an unformatted file skips every downstream job. Run
@@ -378,7 +395,9 @@ dart format .
 flutter analyze
 flutter test
 npm --prefix workers test              # only when workers/ changed
-npm --prefix tools/cdn-watchdog test   # only when tools/ changed
+npm --prefix tools/cdn-watchdog test   # only when tools/cdn-watchdog/ changed
+node tools/privacy-gate/run.js         # always: the §1 guarantees
+npm --prefix tools/privacy-gate test   # only when tools/privacy-gate/ changed
 ```
 
 ---
