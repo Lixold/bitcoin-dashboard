@@ -18,7 +18,7 @@ import 'app_lifecycle.dart';
 ///   branch of `StatefulShellRoute.indexedStack`, which wraps it in a
 ///   disabled `TickerMode`, and a Riverpod 3 `Consumer` under a disabled
 ///   `TickerMode` pauses its subscriptions. Riverpod reports that through
-///   `ref.onCancel` and `ref.onResume`.
+///   `Ref.isPaused` and `ref.onResume`.
 ///
 /// A provider creates one gate in its body and routes its timer through
 /// [whenVisible]. A request that comes due while the gate is closed is
@@ -29,11 +29,7 @@ class PollGate {
   PollGate(this._ref) {
     _ref
       ..listen(appLifecycleProvider, (_, _) => _release())
-      ..onCancel(() => _listenersPaused = true)
-      ..onResume(() {
-        _listenersPaused = false;
-        _release();
-      })
+      ..onResume(_release)
       ..onDispose(() {
         _disposed = true;
         _pending = null;
@@ -41,13 +37,16 @@ class PollGate {
   }
 
   final Ref _ref;
-  var _listenersPaused = false;
   var _disposed = false;
   void Function()? _pending;
 
   /// Whether a request made now would be seen.
+  ///
+  /// `Ref.isPaused` rather than a flag kept from `onCancel`: a gate built
+  /// while its provider is already paused gets no `onCancel`, and would
+  /// otherwise take itself to be open.
   bool get isOpen =>
-      !_listenersPaused && _ref.read(appLifecycleProvider).showsContent;
+      !_ref.isPaused && _ref.read(appLifecycleProvider).showsContent;
 
   /// Runs [request] now if the gate is open; otherwise keeps it — replacing
   /// any request kept before — until the gate opens.

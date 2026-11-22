@@ -145,6 +145,13 @@ came due costs no request. The lifecycle is not turned into a disabled
 the app is `hidden`, so a widget that rebuilt on the lifecycle would not
 rebuild until the app was back in front.
 
+For a `FutureProvider` that refreshes by `invalidateSelf`, Riverpod 3
+already holds the rebuild of a paused element until a listener resumes, so
+on an offstage branch the gate repeats what the framework does. It is kept
+there anyway: the price stream runs its own timer loop, which Riverpod
+cannot hold, and one gate for all four providers means the background case
+and the offstage case are handled the same way everywhere.
+
 ## Provider hierarchy
 
 ```

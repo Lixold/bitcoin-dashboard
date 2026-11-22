@@ -158,4 +158,46 @@ void main() {
       expect(apis.calls, _twice);
     });
   });
+
+  group('a held request', () {
+    testWidgets('a manual retry while one is held costs exactly one fetch', (
+      tester,
+    ) async {
+      reportLifecycle(tester, AppLifecycleState.resumed);
+      await pump(tester);
+      reportLifecycle(tester, AppLifecycleState.paused);
+      await tester.pump(mempoolRefreshInterval);
+
+      // The reader taps retry the moment the app is back: the held refresh
+      // and the retry must not add up to two requests.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(_Probe)),
+      );
+      reportLifecycle(tester, AppLifecycleState.resumed);
+      container.invalidate(mempoolProvider);
+      await tester.pump();
+      await tester.pump();
+      expect(apis.calls.mempool, 2);
+    });
+
+    testWidgets('is dropped when nothing watches the provider any more', (
+      tester,
+    ) async {
+      // A container rather than a widget: Flutter builds no frames while
+      // the app is paused, so unmounting a widget would wait for resume.
+      reportLifecycle(tester, AppLifecycleState.resumed);
+      final container = ProviderContainer(overrides: apis.overrides);
+      addTearDown(container.dispose);
+      final subscription = container.listen(mempoolProvider, (_, _) {});
+      await tester.pump();
+      reportLifecycle(tester, AppLifecycleState.paused);
+      await tester.pump(mempoolRefreshInterval);
+
+      subscription.close();
+      await tester.pump();
+      reportLifecycle(tester, AppLifecycleState.resumed);
+      await tester.pump(mempoolRefreshInterval * 3);
+      expect(apis.calls.mempool, 1);
+    });
+  });
 }

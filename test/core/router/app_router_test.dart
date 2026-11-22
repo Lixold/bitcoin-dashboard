@@ -1,11 +1,11 @@
 import 'package:bitcoin_dashboard/core/router/app_router.dart';
 import 'package:bitcoin_dashboard/features/navigation/domain/nav_section.dart';
-import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
-import 'package:bitcoin_dashboard/features/network/data/mempool_provider.dart';
-import 'package:bitcoin_dashboard/features/network/data/hashrate_provider.dart';
-import 'package:bitcoin_dashboard/features/network/data/difficulty_provider.dart';
 import 'package:bitcoin_dashboard/features/navigation/presentation/app_navigation.dart';
+import 'package:bitcoin_dashboard/features/network/data/difficulty_provider.dart';
+import 'package:bitcoin_dashboard/features/network/data/hashrate_provider.dart';
+import 'package:bitcoin_dashboard/features/network/data/mempool_provider.dart';
 import 'package:bitcoin_dashboard/features/network/presentation/network_screen.dart';
+import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/settings_screen.dart';
 import 'package:bitcoin_dashboard/l10n/generated/app_localizations.dart';
