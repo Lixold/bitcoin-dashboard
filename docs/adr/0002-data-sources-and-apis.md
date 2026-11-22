@@ -23,10 +23,16 @@ produced by Cloudflare Workers and served via Cloudflare R2 / CDN.
 | Live BTC price | Binance public API (`GET /api/v3/ticker/price?symbol=BTCUSDT`) | 60 s |
 | Mempool, fees | mempool.space | 60 s |
 | Hashrate, difficulty, block info | mempool.space | 5 min |
+| Hashrate record (full daily series, `GET /api/v1/mining/hashrate/all`) | mempool.space | 1 h |
 | Fear & Greed Index | alternative.me (`GET /fng/?limit=30`) | 1 h |
 
-All four endpoints are key-less and rate-limit-friendly for client-side
+All these endpoints are key-less and rate-limit-friendly for client-side
 polling. No vendor sees user identity beyond standard request metadata.
+
+The hashrate record (#120) departs from the five-minute line for hashrate:
+it reads the whole series since 2009, about 430 KB, and the record can only
+change at a day boundary, so it is fetched once an hour. The host is the
+same mempool.space; no new outbound host.
 
 ### Published data (Flutter reads the CDN)
 

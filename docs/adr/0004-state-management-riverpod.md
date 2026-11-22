@@ -120,6 +120,12 @@ same five-minute cadence and on the same terms: no cache, no retries, an
 error state in place of the previous reading, and recovery on the next
 scheduled fetch (#116).
 
+`hashrateRecordProvider` reads the whole hashrate series on the same terms
+at an hourly cadence: no cache, no retries, an error state in place of the
+previous reading, recovery on the next scheduled fetch or the reader's retry
+(#120). The hour is the series' own pace: the record and the 7-day mean can
+only move at a day boundary, and the body is about 430 KB.
+
 ## Polling pauses while nobody can see the reading
 
 A polling provider makes no request while its reading cannot be seen, and
@@ -149,7 +155,7 @@ For a `FutureProvider` that refreshes by `invalidateSelf`, Riverpod 3
 already holds the rebuild of a paused element until a listener resumes, so
 on an offstage branch the gate repeats what the framework does. It is kept
 there anyway: the price stream runs its own timer loop, which Riverpod
-cannot hold, and one gate for all four providers means the background case
+cannot hold, and one gate for every polling provider means the background case
 and the offstage case are handled the same way everywhere.
 
 ## Provider hierarchy
@@ -164,6 +170,8 @@ difficultyProvider                mempool.space direct (difficulty adjustment),
                                    5 min polling, no cache, no retries
 hashrateProvider                  mempool.space direct (hashrate, 1-month window),
                                    5 min polling, no cache, no retries
+hashrateRecordProvider            mempool.space direct (hashrate, full series),
+                                   1 h polling, no cache, no retries
 fearGreedProvider                 alternative.me direct, 1 h polling
 
 marketProvider                    CDN market.json, 15 min
