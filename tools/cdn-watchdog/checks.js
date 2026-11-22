@@ -6,7 +6,7 @@
 // failure modes testable against a fixture instead of against the live
 // CDN.
 //
-// A finding is `{ mode, checkId, detail }`. `mode` is one of the four
+// A finding is `{ mode, checkId, detail }`. `mode` is one of the five
 // the report speaks in:
 //
 //   "stale"       #43's failure mode 1 — the timestamp fell behind.
@@ -15,6 +15,9 @@
 //   "malformed"   #42 — the content is there, but not in the shape the
 //                 app reads: a field changed type, or a time axis is out
 //                 of order or outside the range the file claims.
+//   "blocked"     #104 — the edge answered, and refused this caller:
+//                 401, 403 or 429. The file may be perfectly healthy; the
+//                 question is who is allowed to ask, not what is stored.
 //   "unreachable" None of those: the file did not arrive, or did not
 //                 parse. Kept apart because it asks for a different look
 //                 — at the CDN, not at the Worker.
@@ -451,18 +454,29 @@ function malformed(checkId, detail) {
 // === Running the table =====================================================
 
 /**
+ * The HTTP statuses that mean "not allowed to ask" rather than "not
+ * there": an authentication demand, a refusal (a bot challenge or a WAF
+ * rule answers with 403), and a rate limit. #103 spent its first hours
+ * looking at R2 because a 403 from Bot Fight Mode read as "unreachable".
+ */
+export const BLOCKED_STATUSES = Object.freeze([401, 403, 429]);
+
+/**
  * Judge one fetched payload against its configuration row.
  *
  * `fetched` is what the fetch layer produced: either `{ ok: true, json }`
- * or `{ ok: false, reason }`. A file that did not arrive is reported as
- * unreachable and nothing else — running volume checks against a payload
- * that is not there would only bury the one fact that matters.
+ * or `{ ok: false, reason, status? }`, where `status` is the HTTP status
+ * of the last answer, absent when no answer came at all. A refused
+ * request is reported as blocked, any other file that did not arrive as
+ * unreachable, and nothing else — running volume checks against a
+ * payload that is not there would only bury the one fact that matters.
  */
 export function evaluatePayload(config, fetched, now) {
   if (!fetched.ok) {
-    return [
-      { mode: "unreachable", checkId: "fetch", detail: fetched.reason },
-    ];
+    const mode = BLOCKED_STATUSES.includes(fetched.status)
+      ? "blocked"
+      : "unreachable";
+    return [{ mode, checkId: "fetch", detail: fetched.reason }];
   }
   const findings = checkFreshness(fetched.json, config.freshness, now);
   for (const check of config.volume) {
