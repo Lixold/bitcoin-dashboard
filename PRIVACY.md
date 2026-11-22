@@ -50,8 +50,11 @@ deploy) ships to nobody and is not listed.
 
 ### Named, never contacted
 
-Hosts that appear in the sources without anything opening a connection to
-them. They are listed so a scanner can tell them from an unlisted host.
+Hosts that appear in code — a URL literal or a header value — without
+anything opening a connection to them. They are listed so a scanner can
+tell them from an unlisted host. Hosts named only in comments, in
+documentation or in user-facing copy (the ARB files) are neither
+contacted nor code, and are not listed.
 
 <!-- named-only:begin -->
 | Host | Where | Why it appears |
@@ -94,7 +97,7 @@ platform's per-app sandbox:
 | Box | What it holds |
 |---|---|
 | `settings_v1` | Three preferences: language, fiat currency and theme |
-| `cdn_cache_v1` | The last successful copy of each fetched payload, with the time it was fetched, so a failed fetch can still show it |
+| `cdn_cache_v1` | The last successful copy of each CDN payload and of the Fear & Greed index, with the time it was fetched, so a failed fetch can still show it. The live price and the mempool.space reads are not cached |
 
 Neither box is uploaded, synced or backed up by the app. Removing the app
 removes both.
@@ -115,8 +118,9 @@ The privacy gate parses this file, so these rules hold:
   scheme, port, path or wildcard.
 - In the allowlist, the second cell is one component in backticks: `app`,
   or the repository path of a Worker (`workers/cron-…`) or a tool
-  (`tools/…`). In the named-only list it is a comma-separated list of
-  such components.
+  (`tools/…`). In the named-only list it is one or more components, each
+  in its own backticks, separated by `, `; there `workers/_shared` is a
+  component too.
 - The remaining cells are prose and are not parsed.
 
 A new host lands as a row here and as an entry in
