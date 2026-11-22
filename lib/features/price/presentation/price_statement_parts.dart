@@ -157,8 +157,12 @@ class PriceNoticePill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (showAlert) ...[
-              BrandIcon(UiGlyph.alert, size: 16, color: warning),
-              const SizedBox(width: 10),
+              BrandIcon(
+                UiGlyph.alert,
+                size: AppSizes.pillGlyph,
+                color: warning,
+              ),
+              const SizedBox(width: AppSpacing.pillGlyphGap),
             ],
             Flexible(
               child: Text(

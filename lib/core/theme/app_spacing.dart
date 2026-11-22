@@ -15,6 +15,11 @@ class AppSpacing {
   static const double cardRadius = 12;
   static const double pillRadius = 32;
 
+  /// The gap between a status pill's glyph and its text. It sits off the
+  /// 4 px steps above, so it is named after its role rather than added as
+  /// a step of the scale.
+  static const double pillGlyphGap = 10;
+
   /// Horizontal page margin: 16 px on phones, 32 px from 768 px upward.
   static const double screenMarginMobile = 16;
   static const double screenMarginTablet = 32;
