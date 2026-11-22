@@ -4,8 +4,9 @@
 // branches plus the malformed-input fallback. The classifier and the R2
 // upload path are not covered here; they're integration-level concerns
 // best left to a deploy-time smoke test. `runNewsPipeline` is exercised
-// only for its failure isolation: one feed that never answers must not
-// hold back the others (#130).
+// for its failure isolation — one feed that never answers must not hold
+// back the others (#130) — and for the Bitcoin keyword filter on whole
+// words with the feed footer stripped (#131).
 
 import { afterEach, describe, it, mock } from "node:test";
 import { strict as assert } from "node:assert";
@@ -14,10 +15,12 @@ import {
   asText,
   atomLinkHref,
   isAllowedArticleUrl,
+  isBitcoinItem,
   parseDate,
   parseFeed,
   rssLink,
   runNewsPipeline,
+  stripFeedFooter,
 } from "./news_pipeline.js";
 
 describe("parseFeed — RSS", () => {
@@ -370,5 +373,144 @@ describe("runNewsPipeline — a feed that never answers", () => {
     assert.deepEqual(warnings, [
       "[en] Limited FAIL: GET https://limited.example/rss failed: HTTP 429",
     ]);
+  });
+});
+
+describe("stripFeedFooter", () => {
+  it("removes the English WordPress footer", () => {
+    assert.equal(
+      stripFeedFooter(
+        "Ethereum ETF approved. The post Ethereum ETF approved appeared first on NewsBTC.",
+      ),
+      "Ethereum ETF approved.",
+    );
+  });
+
+  it("removes the German WordPress footer", () => {
+    assert.equal(
+      stripFeedFooter(
+        "Solana-Rally geht weiter. Der Beitrag Solana-Rally erschien zuerst auf BTC-ECHO.",
+      ),
+      "Solana-Rally geht weiter.",
+    );
+  });
+
+  it("cuts only from the footer's own opening, not from an earlier 'The post'", () => {
+    assert.equal(
+      stripFeedFooter(
+        "The post-halving market cooled. The post Bitcoin cools appeared first on NewsBTC.",
+      ),
+      "The post-halving market cooled.",
+    );
+  });
+
+  it("matches the phrases in any letter case", () => {
+    assert.equal(
+      stripFeedFooter("Body. THE POST Title APPEARED FIRST ON NewsBTC."),
+      "Body.",
+    );
+  });
+
+  it("leaves text without a footer unchanged", () => {
+    const text = "Bitcoin climbs as the post office accepts BTC.";
+    assert.equal(stripFeedFooter(text), text);
+    assert.equal(stripFeedFooter(""), "");
+  });
+});
+
+describe("isBitcoinItem", () => {
+  // The two cases verified in #131: before the fix both passed, on the
+  // publisher's name in the footer alone.
+  it("drops an off-topic item whose footer names NewsBTC", () => {
+    const description = stripFeedFooter(
+      "Ethereum ETF approved. The post Ethereum ETF approved appeared first on NewsBTC.",
+    );
+    assert.equal(isBitcoinItem("Ethereum ETF approved", description), false);
+  });
+
+  it("drops an off-topic item whose footer names BTC-ECHO", () => {
+    const description = stripFeedFooter(
+      "Solana-Rally geht weiter. Der Beitrag Solana-Rally erschien zuerst auf BTC-ECHO.",
+    );
+    assert.equal(isBitcoinItem("Solana-Rally", description), false);
+  });
+
+  it("does not read btc inside a longer word", () => {
+    assert.equal(isBitcoinItem("NewsBTC weekly digest", ""), false);
+  });
+
+  it("keeps BTC, Bitcoin and their plural and compound forms", () => {
+    assert.equal(isBitcoinItem("BTC breaks resistance", ""), true);
+    assert.equal(isBitcoinItem("Bitcoin holds steady", ""), true);
+    assert.equal(isBitcoinItem("Der Bitcoin-Kurs rutscht", ""), true);
+    assert.equal(isBitcoinItem("BTC/USD hits a new high", ""), true);
+    assert.equal(isBitcoinItem("Treasury buys more bitcoins", ""), true);
+    assert.equal(isBitcoinItem("Stacking satoshis", ""), true);
+  });
+
+  it("matches in the description and after folding", () => {
+    assert.equal(isBitcoinItem("Markets today", "BITCOIN leads the gains."), true);
+  });
+
+  it("keeps the Lightning Network in its English and German spellings", () => {
+    assert.equal(isBitcoinItem("Lightning Network capacity grows", ""), true);
+    assert.equal(isBitcoinItem("Neuer Rekord im Lightning-Network", ""), true);
+    assert.equal(isBitcoinItem("Kapazität im Lightning-Netzwerk wächst", ""), true);
+  });
+
+  it("drops a bare lightning, and keeps lightning beside a Bitcoin term", () => {
+    assert.equal(isBitcoinItem("Lightning strikes delay flights", ""), false);
+    assert.equal(isBitcoinItem("Lightning payments for bitcoin", ""), true);
+  });
+});
+
+describe("runNewsPipeline — Bitcoin keyword filter", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    mock.restoreAll();
+  });
+
+  // Built relative to now for the same reason as above: the age cut-off
+  // reads the wall clock, and this test is about the filter.
+  const item = (title, link, description) => `
+<item>
+  <title>${title}</title>
+  <link>${link}</link>
+  <pubDate>${new Date(Date.now() - 60_000).toUTCString()}</pubDate>
+  <description><![CDATA[${description}]]></description>
+</item>`;
+
+  it("ships only Bitcoin items, without their footer", async () => {
+    const rss = `<?xml version="1.0"?>
+<rss version="2.0"><channel><title>NewsBTC</title>
+${item(
+  "Ethereum ETF approved",
+  "https://www.newsbtc.com/a",
+  "<p>The ETF goes live.</p><p>The post <a>Ethereum ETF approved</a> appeared first on <a>NewsBTC</a>.</p>",
+)}
+${item(
+  "Bitcoin holds steady",
+  "https://www.newsbtc.com/b",
+  "<p>Price is flat.</p><p>The post <a>Bitcoin holds steady</a> appeared first on <a>NewsBTC</a>.</p>",
+)}
+</channel></rss>`;
+    globalThis.fetch = () => Promise.resolve(new Response(rss, { status: 200 }));
+    mock.method(console, "log", () => {});
+
+    const payload = await runNewsPipeline(
+      {
+        lang: "en",
+        feeds: [["NewsBTC", "https://www.newsbtc.com/feed/"]],
+        lexicon: { positive: [], negative: [], tags: {} },
+      },
+      { BUCKET: { put: async () => {} } },
+    );
+
+    assert.deepEqual(
+      payload.news.map((n) => n.title),
+      ["Bitcoin holds steady"],
+    );
+    assert.equal(payload.news[0].description, "Price is flat.");
   });
 });

@@ -38,7 +38,17 @@ import {
 // happens via the `lexicon` argument; per-pipeline tuning lives here so all
 // languages stay in lockstep on cadence, age, and payload shape.
 
-const KEYWORD_FILTER = ["bitcoin", "btc", "satoshi", "lightning"];
+// The Bitcoin keyword filter, matched on whole words (#131). A plain
+// substring test let `btc` hit publisher names such as `newsbtc`, and a
+// bare `lightning` let weather stories through. `lightning` therefore only
+// counts as `lightning network` (or the German `lightning-netzwerk`);
+// together with any other term the item passes on that term anyway. Plurals are listed because `\b` no longer
+// lets `bitcoin` match inside `bitcoins`.
+const KEYWORD_FILTER = [
+  "bitcoin", "bitcoins", "btc", "satoshi", "satoshis",
+  "lightning network", "lightning-network", "lightning-netzwerk",
+];
+const KEYWORD_ALT = compileAlternation(KEYWORD_FILTER);
 const MAX_ITEMS_PER_FEED = 30;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const DESC_MAX_CHARS = 150;
@@ -217,6 +227,60 @@ export function isAllowedArticleUrl(raw) {
   return parsed.protocol === "https:" && parsed.hostname !== "";
 }
 
+// === Bitcoin keyword filter =================================================
+
+// WordPress appends a footer that repeats the title and names the
+// publisher: "The post <title> appeared first on NewsBTC." and its German
+// form "Der Beitrag <title> erschien zuerst auf BTC-ECHO.". The publisher
+// name is no evidence of the topic — `BTC-ECHO` still reads as `btc` on a
+// word boundary — so the footer goes before anything reads the text.
+const FEED_FOOTERS = [
+  [/\bthe post\s/gi, /\sappeared first on\s/gi],
+  [/\bder beitrag\s/gi, /\serschien zuerst auf\s/gi],
+];
+
+// Index of the last match of the global regex `re` in `text` that starts
+// before `before`, or -1. Searched on the text itself rather than on a
+// lower-cased copy, whose indices can drift for characters that change
+// length when lower-cased.
+function lastMatchIndex(re, text, before = Infinity) {
+  let last = -1;
+  for (const m of text.matchAll(re)) {
+    if (m.index >= before) break;
+    last = m.index;
+  }
+  return last;
+}
+
+/**
+ * Remove a trailing WordPress "appeared first on" footer from `text`.
+ *
+ * Looks for the last occurrence of the closing phrase and the last opening
+ * phrase before it, so a body that itself starts a sentence with "The
+ * post" is only cut from the footer's own opening onwards. Text without a
+ * footer is returned unchanged.
+ */
+export function stripFeedFooter(text) {
+  let out = text;
+  for (const [open, close] of FEED_FOOTERS) {
+    const end = lastMatchIndex(close, out);
+    if (end < 0) continue;
+    const start = lastMatchIndex(open, out, end);
+    if (start < 0) continue;
+    out = out.slice(0, start).trimEnd();
+  }
+  return out;
+}
+
+/**
+ * Whether an item is about Bitcoin: one of `KEYWORD_FILTER` as a whole
+ * word in its folded title or description. Expects the description with
+ * its feed footer already stripped.
+ */
+export function isBitcoinItem(title, description) {
+  return KEYWORD_ALT.test.test(fold(title + " " + description));
+}
+
 // === Per-feed processing ===================================================
 
 async function fetchFeed(url, timeoutMs) {
@@ -256,10 +320,13 @@ async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
     // XML entities (&amp; &lt; &gt; &quot; &apos;). Publisher feeds
     // occasionally smuggle HTML markup or German named entities
     // (&auml; …) inside the description — `stripHtml` handles both.
-    const descriptionFull = stripHtml(decodeEntities(entry.description || ""));
+    // The feed footer is boilerplate, not content: it is stripped before
+    // the filter, the classifiers and the shipped description read it.
+    const descriptionFull = stripFeedFooter(
+      stripHtml(decodeEntities(entry.description || "")),
+    );
+    if (!isBitcoinItem(title, descriptionFull)) continue;
     const haystack = fold(title + " " + descriptionFull);
-
-    if (!KEYWORD_FILTER.some((kw) => haystack.includes(kw))) continue;
 
     const publishedAt = isoUtcSeconds(entry.publishedAt);
     const id = (await sha1Hex(link + publishedAt)).slice(0, 16);
