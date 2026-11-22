@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/http/cache_first.dart';
+import '../../../core/http/retry.dart';
 import '../../../core/http/cdn_client.dart';
 import '../../../core/time/clock.dart';
 import '../domain/market_snapshot.dart';
@@ -18,7 +20,7 @@ const String marketPath = 'data/market.json';
 ///  2. a fresh fetch, which replaces the cached copy;
 ///  3. the cached copy at any age, when the fetch fails.
 ///
-/// Only when there is no cached copy at all does a failed fetch surface
+/// Only when there is no readable cached copy does a failed fetch surface
 /// as an error. That ordering is what makes staleness a state of the
 /// screen rather than an outage: the reader keeps the last published
 /// figures and is told how old they are.
@@ -38,27 +40,15 @@ const String marketPath = 'data/market.json';
 /// the cached copy below, not a burst of retries: if the CDN cannot be
 /// reached and nothing is cached, the honest answer is the error state
 /// and a retry the reader chooses.
-Duration? _neverRetry(int retryCount, Object error) => null;
-
-final marketProvider = FutureProvider.autoDispose<MarketSnapshot>((ref) async {
+final marketProvider = FutureProvider.autoDispose<MarketSnapshot>((ref) {
   final cdn = ref.watch(cdnClientProvider);
   final cache = ref.watch(marketCacheProvider);
-  final now = ref.watch(clockProvider)().toUtc();
-
-  final cached = await cache.read();
-  if (cached != null && now.difference(cached.cachedAt) < MarketCache.ttl) {
-    return MarketSnapshot.fromJson(cached.payload);
-  }
-
-  try {
-    final payload = await cdn.fetchJson(marketPath);
-    final snapshot = MarketSnapshot.fromJson(payload);
-    // Cache only what parsed: storing a document the app cannot read
-    // would serve the same failure back for the next quarter of an hour.
-    await cache.write(payload, now);
-    return snapshot;
-  } on Object {
-    if (cached != null) return MarketSnapshot.fromJson(cached.payload);
-    rethrow;
-  }
-}, retry: _neverRetry);
+  return cacheFirst(
+    read: cache.read,
+    write: cache.write,
+    ttl: MarketCache.ttl,
+    fetch: () => cdn.fetchJson(marketPath),
+    parse: MarketSnapshot.fromJson,
+    now: ref.watch(clockProvider)().toUtc(),
+  );
+}, retry: neverRetry);

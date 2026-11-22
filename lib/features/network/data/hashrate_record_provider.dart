@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/http/retry.dart';
 import '../../../core/lifecycle/poll_gate.dart';
 import '../domain/hashrate_record_snapshot.dart';
 import 'hashrate_record_api.dart';
@@ -14,11 +15,6 @@ import 'hashrate_record_api.dart';
 /// 430 KB series about every five minutes for nothing (ADR-0002).
 const Duration hashrateRecordRefreshInterval = Duration(hours: 1);
 
-/// Retry policy: none. The cadence is [hashrateRecordRefreshInterval] and
-/// nothing else (ADR-0004). A failed reading is answered by the error
-/// state, the reader's retry and the next scheduled fetch.
-Duration? _neverRetry(int retryCount, Object error) => null;
-
 /// The current 7-day mean against the record 7-day mean, replaced every
 /// [hashrateRecordRefreshInterval].
 ///
@@ -30,6 +26,10 @@ Duration? _neverRetry(int retryCount, Object error) => null;
 /// the next one on the same cadence. `autoDispose` cancels it when nothing
 /// watches the statement; while the statement cannot be seen, a refresh
 /// that comes due waits in a [PollGate] and runs once it is back (#133).
+///
+/// Retry policy: none. The cadence is [hashrateRecordRefreshInterval] and
+/// nothing else (ADR-0004). A failed reading is answered by the error
+/// state, the reader's retry and the next scheduled fetch.
 final hashrateRecordProvider =
     FutureProvider.autoDispose<HashrateRecordSnapshot>((ref) {
       final api = ref.watch(hashrateRecordApiProvider);
@@ -40,4 +40,4 @@ final hashrateRecordProvider =
       );
       ref.onDispose(timer.cancel);
       return api.fetch();
-    }, retry: _neverRetry);
+    }, retry: neverRetry);
