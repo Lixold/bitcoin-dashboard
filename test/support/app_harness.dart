@@ -9,9 +9,11 @@ import 'package:bitcoin_dashboard/features/market/data/sentiment_provider.dart';
 import 'package:bitcoin_dashboard/features/market/domain/sentiment_index.dart';
 import 'package:bitcoin_dashboard/features/network/data/difficulty_provider.dart';
 import 'package:bitcoin_dashboard/features/network/data/hashrate_provider.dart';
+import 'package:bitcoin_dashboard/features/network/data/hashrate_record_provider.dart';
 import 'package:bitcoin_dashboard/features/network/data/mempool_provider.dart';
 import 'package:bitcoin_dashboard/features/network/data/network_health_provider.dart';
 import 'package:bitcoin_dashboard/features/network/domain/difficulty_snapshot.dart';
+import 'package:bitcoin_dashboard/features/network/domain/hashrate_record_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/hashrate_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/mempool_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/network_health_snapshot.dart';
@@ -200,6 +202,9 @@ List<Override> _offlineDefaults() => [
     (ref) => Completer<DifficultySnapshot>().future,
   ),
   hashrateProvider.overrideWith((ref) => Completer<HashrateSnapshot>().future),
+  hashrateRecordProvider.overrideWith(
+    (ref) => Completer<HashrateRecordSnapshot>().future,
+  ),
   marketProvider.overrideWith((ref) => Completer<MarketSnapshot>().future),
   sentimentProvider.overrideWith((ref) => Completer<SentimentIndex>().future),
   fxRatesProvider.overrideWith((ref) => Completer<FxRates>().future),

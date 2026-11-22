@@ -250,6 +250,7 @@ GET https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT
 GET https://mempool.space/api/mempool
 GET https://mempool.space/api/v1/fees/recommended
 GET https://mempool.space/api/v1/mining/hashrate/1m
+GET https://mempool.space/api/v1/mining/hashrate/all
 GET https://mempool.space/api/v1/difficulty-adjustment
 GET https://api.alternative.me/fng/?limit=30
 ```
@@ -261,6 +262,24 @@ that response is around 1e21 H/s, beyond a signed 64-bit integer, and the
 same field arrives as a digit-only integer literal on some days and as an
 exponent float on others; the client reads each as a number and converts it
 to a double, never to an integer.
+
+The hashrate record (#120) reads the whole daily series instead, from the
+same host: `hashrate/all`, about 430 KB and more than 6,500 points since
+2009-01-03. The app consumes `hashrates[].timestamp`,
+`hashrates[].avgHashrate` and `currentHashrate`, nothing else of the body.
+The current level is the mean of the last seven complete days (the last,
+partial day is dropped, as for the trend); the record is the highest mean of
+seven consecutive daily points anywhere in the series, a window across the
+one irregular gap between the first two points of 2009 not counting.
+`currentHashrate` only checks the unit: a body whose `currentHashrate` is
+not within a factor of three of the current mean, whose last eight points are
+not one day apart, or which has fewer than 1,000 points is rejected whole.
+Three literal forms arrive in one response — digit-only integers of up to 21
+digits, exponent floats and plain floats in the early years — and every one
+is read as a number and converted to a double. The record is read once an
+hour, not every five minutes: it can only change at a day boundary. No Worker
+output and no CDN payload stands in between; if the series proves too heavy
+for the client, a Worker can take it over in its own slice.
 
 The app converts client-side: `price_local = price_usd ×
 fx_rates["USD"][selected_currency]`. One document serves every currency, so

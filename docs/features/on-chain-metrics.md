@@ -15,6 +15,7 @@ payload (`network-health.json`) and are specified in F04.1, F04.3 and F04.4.
 | Metric | Description | Source |
 |---|---|---|
 | Hashrate | Current mining capacity (EH/s), 7-day average | mempool.space |
+| Hashrate record | 7-day average against the highest 7-day average since 2009 | mempool.space |
 | Difficulty | Current mining difficulty | mempool.space |
 | Difficulty adjustment | Estimated next adjustment (percent and countdown) | mempool.space |
 | Block height and last block | Current height and time of the last block | mempool.space |
@@ -47,7 +48,8 @@ channels, from mempool.space.
 ## Data
 
 The live metrics are fetched by the app directly from mempool.space, every 60
-seconds (fees, mempool) or every 5 minutes (hashrate, difficulty); see
+seconds (fees, mempool), every 5 minutes (hashrate, difficulty) or every hour
+(the hashrate record, which reads the whole daily series); see
 [ADR-0002](../adr/0002-data-sources-and-apis.md) and
 [ADR-0005](../adr/0005-static-json-api-via-cdn.md). Nothing in this module needs
 a Worker.

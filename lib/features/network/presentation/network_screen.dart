@@ -16,6 +16,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../navigation/domain/nav_section.dart';
 import '../data/difficulty_provider.dart';
 import '../data/hashrate_provider.dart';
+import '../data/hashrate_record_provider.dart';
 import '../data/mempool_provider.dart';
 import '../data/network_health_provider.dart';
 import '../domain/mining_pool.dart';
@@ -23,22 +24,24 @@ import '../domain/network_health_snapshot.dart';
 import '../domain/node_count.dart';
 import '../domain/pool_concentration.dart';
 import 'difficulty_statement.dart';
+import 'hashrate_record_statement.dart';
 import 'hashrate_statement.dart';
 import 'mempool_statement.dart';
 import 'node_count_format.dart';
 import 'pool_share_list.dart';
 import 'share_format.dart';
 
-/// Network section — five statements: how many full nodes carry the
+/// Network section — six statements: how many full nodes carry the
 /// network, how concentrated mining is, how full the mempool is, which way
-/// the hashrate went over the last week, and when the difficulty next
-/// adjusts and which way.
+/// the hashrate went over the last week, how far it is from its all-time
+/// high, and when the difficulty next adjusts and which way.
 ///
-/// The mempool, hashrate and difficulty statements below the first two
-/// read their own sources on their own cadences (#112, #116, #46). The
-/// hashrate sits directly above the difficulty because it is what moves
-/// it: a week of rising hashrate is the reason the next adjustment goes
-/// up.
+/// The mempool, hashrate, hashrate record and difficulty statements below
+/// the first two read their own sources on their own cadences (#112, #116,
+/// #120, #46). The two hashrate statements sit directly above the
+/// difficulty because the hashrate is what moves it: a week of rising
+/// hashrate is the reason the next adjustment goes up. The record follows
+/// the trend it qualifies.
 ///
 /// **Age, error and loading belong to the section, not to a statement.**
 /// Both statements read the same document through the same fetch and the
@@ -58,6 +61,7 @@ class NetworkScreen extends ConsumerWidget {
             ..invalidate(networkHealthProvider)
             ..invalidate(mempoolProvider)
             ..invalidate(hashrateProvider)
+            ..invalidate(hashrateRecordProvider)
             ..invalidate(difficultyProvider);
         },
         child: LayoutBuilder(
@@ -100,6 +104,11 @@ class NetworkScreen extends ConsumerWidget {
                       // hashrate window, every five minutes (#116).
                       const SizedBox(height: AppSpacing.s7),
                       const HashrateStatement(),
+                      // Directly below the trend: where the hashrate stands
+                      // against its all-time high. Its own states — the
+                      // whole series, once an hour (#120).
+                      const SizedBox(height: AppSpacing.s7),
+                      const HashrateRecordStatement(),
                       // Its own states too: mempool.space again, but a
                       // different endpoint on a five-minute cadence (#46).
                       const SizedBox(height: AppSpacing.s7),

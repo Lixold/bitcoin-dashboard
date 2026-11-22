@@ -245,6 +245,24 @@ void main() {
       expect(difficulty.dy, greaterThan(hashrate.dy));
     });
 
+    testWidgets('puts the record directly below the weekly trend (#120)', (
+      tester,
+    ) async {
+      await _pumpNetwork(
+        tester,
+        networkHealthProvider.overrideWith(
+          asyncError(Exception('unreachable')),
+        ),
+      );
+      await tester.pump();
+
+      final trend = tester.getTopLeft(find.text('HASHRATE'));
+      final record = tester.getTopLeft(find.text('HASHRATE RECORD'));
+      final difficulty = tester.getTopLeft(find.text('DIFFICULTY ADJUSTMENT'));
+      expect(record.dy, greaterThan(trend.dy));
+      expect(difficulty.dy, greaterThan(record.dy));
+    });
+
     testWidgets('shows no figures it cannot back', (tester) async {
       await _pumpNetwork(
         tester,
