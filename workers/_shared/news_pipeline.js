@@ -179,6 +179,42 @@ export function parseFeed(xmlText) {
   return [];
 }
 
+// === Article URL policy ====================================================
+
+/**
+ * Whether a feed item's link may ship in the payload.
+ *
+ * The app hands every article URL to the platform, which opens it in
+ * whatever claims the scheme. A broken or compromised feed could carry
+ * `javascript:`, `file:`, `intent:` or a custom scheme that another app on
+ * the device would act on, so only absolute `https` URLs with a host pass.
+ * `http` is refused rather than upgraded: rewriting a publisher's address
+ * would change the item `id` and point at a page nobody checked exists.
+ * Relative links fail `new URL()` without a base and are refused too.
+ *
+ * The app checks the same rule again before it opens anything
+ * (`lib/core/links/url_opener.dart`) — this is the first of two gates,
+ * not the only one.
+ */
+export function isAllowedArticleUrl(raw) {
+  if (typeof raw !== "string" || raw === "") return false;
+  // The WHATWG parser is lenient with special schemes: it reads
+  // `https:host` and `https:/host` as `https://host/` and strips tabs and
+  // newlines anywhere in the input. The payload ships the raw string, not
+  // the parsed one (the item `id` hashes it), so the raw string itself has
+  // to be well-formed — the app's stricter parser would otherwise refuse
+  // a link that shipped.
+  if (!/^https:\/\//i.test(raw)) return false;
+  if (/[\u0000-\u0020\u007f]/.test(raw)) return false;
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return false;
+  }
+  return parsed.protocol === "https:" && parsed.hostname !== "";
+}
+
 // === Per-feed processing ===================================================
 
 async function fetchFeed(name, url) {
@@ -204,11 +240,16 @@ async function processFeed(name, url, classifiers, cutoffMs) {
   const entries = await fetchFeed(name, url);
   const inCount = entries.length;
   const kept = [];
+  let droppedUrls = 0;
 
   for (const entry of entries.slice(0, MAX_ITEMS_PER_FEED)) {
     const title = entry.title;
     const link = entry.url;
     if (!title || !link) continue;
+    if (!isAllowedArticleUrl(link)) {
+      droppedUrls += 1;
+      continue;
+    }
     if (!entry.publishedAt) continue;
     if (entry.publishedAt.getTime() < cutoffMs) continue;
 
@@ -247,7 +288,7 @@ async function processFeed(name, url, classifiers, cutoffMs) {
     });
   }
 
-  return { name, inCount, kept };
+  return { name, inCount, kept, droppedUrls };
 }
 
 // === Public entry point ====================================================
@@ -314,7 +355,7 @@ export async function runNewsPipeline({ lang, feeds, lexicon }, env) {
       console[level](`[${lang}] ${name} FAIL: ${msg}`);
       return;
     }
-    const { kept, inCount } = res.value;
+    const { kept, inCount, droppedUrls } = res.value;
     let added = 0;
     for (const item of kept) {
       if (seenIds.has(item.id)) continue;
@@ -326,6 +367,13 @@ export async function runNewsPipeline({ lang, feeds, lexicon }, env) {
     console.log(
       `[${lang}] ${name} OK  (${added}/${inCount} kept after filter)`,
     );
+    if (droppedUrls > 0) {
+      // Not an error: the feed answered and the rest of it shipped. A
+      // warn keeps a publisher that starts emitting odd links visible.
+      console.warn(
+        `[${lang}] ${name} dropped ${droppedUrls} item(s) with an unusable link`,
+      );
+    }
   });
 
   if (validatedFeeds.length === 0) {

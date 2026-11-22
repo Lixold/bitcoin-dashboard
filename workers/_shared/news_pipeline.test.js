@@ -11,6 +11,7 @@ import { strict as assert } from "node:assert";
 import {
   asText,
   atomLinkHref,
+  isAllowedArticleUrl,
   parseDate,
   parseFeed,
   rssLink,
@@ -224,5 +225,61 @@ describe("parseDate", () => {
     assert.equal(parseDate(""), null);
     assert.equal(parseDate(null), null);
     assert.equal(parseDate("nope"), null);
+  });
+});
+
+describe("isAllowedArticleUrl", () => {
+  it("accepts an absolute https URL", () => {
+    assert.equal(isAllowedArticleUrl("https://example.org/btc-up"), true);
+    assert.equal(
+      isAllowedArticleUrl("https://www.coindesk.com/a?outputType=xml#top"),
+      true,
+    );
+  });
+
+  it("accepts the scheme in any letter case", () => {
+    assert.equal(isAllowedArticleUrl("HTTPS://example.org/a"), true);
+  });
+
+  it("refuses javascript: in any letter case", () => {
+    assert.equal(isAllowedArticleUrl("javascript:alert(1)"), false);
+    assert.equal(isAllowedArticleUrl("JavaScript:alert(1)"), false);
+  });
+
+  it("refuses file:, intent:, data: and custom schemes", () => {
+    assert.equal(isAllowedArticleUrl("file:///etc/passwd"), false);
+    assert.equal(
+      isAllowedArticleUrl("intent://scan/#Intent;scheme=zxing;end"),
+      false,
+    );
+    assert.equal(isAllowedArticleUrl("data:text/html,<b>x</b>"), false);
+    assert.equal(isAllowedArticleUrl("bitcoin:bc1qexample"), false);
+  });
+
+  it("refuses plain http rather than upgrading it", () => {
+    assert.equal(isAllowedArticleUrl("http://example.org/a"), false);
+  });
+
+  it("refuses relative links", () => {
+    assert.equal(isAllowedArticleUrl("/2026/05/btc-up"), false);
+    assert.equal(isAllowedArticleUrl("btc-up.html"), false);
+    assert.equal(isAllowedArticleUrl("//example.org/a"), false);
+  });
+
+  it("refuses https forms the WHATWG parser would repair", () => {
+    assert.equal(isAllowedArticleUrl("https:example.org"), false);
+    assert.equal(isAllowedArticleUrl("https:/example.org"), false);
+    assert.equal(isAllowedArticleUrl("https:\\\\example.org/a"), false);
+    assert.equal(isAllowedArticleUrl("https://exam\nple.org/a"), false);
+    assert.equal(isAllowedArticleUrl("https://exam\tple.org/a"), false);
+    assert.equal(isAllowedArticleUrl(" https://example.org/a"), false);
+  });
+
+  it("refuses malformed and non-string input", () => {
+    assert.equal(isAllowedArticleUrl("https://"), false);
+    assert.equal(isAllowedArticleUrl("https://exa mple.org/"), false);
+    assert.equal(isAllowedArticleUrl(""), false);
+    assert.equal(isAllowedArticleUrl(undefined), false);
+    assert.equal(isAllowedArticleUrl(null), false);
   });
 });

@@ -134,6 +134,15 @@ A few project facts that shape what is and isn't a vulnerability:
   host under `CLAUDE.md` §1. What happens after the handover — which
   cookies travel, what the page loads — belongs to the user's browser
   session and is outside this app's control and outside this scope.
+- **Only `https` links leave the app.** The platform opens a URL in
+  whatever claims its scheme, so a `javascript:`, `file:`, `intent:` or
+  custom-scheme link from a broken or compromised feed would reach
+  another app on the device. Two gates hold the line: the news Workers
+  drop every item whose link is not an absolute `https://` URL with a
+  host and without whitespace or control characters
+  (`isAllowedArticleUrl` in `workers/_shared/news_pipeline.js`), and
+  `openInBrowser` (`lib/core/links/url_opener.dart`) refuses anything
+  else before it hands an address out. `http` is refused, not upgraded.
 
 ---
 
