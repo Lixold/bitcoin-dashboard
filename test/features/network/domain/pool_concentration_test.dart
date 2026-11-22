@@ -231,6 +231,27 @@ void main() {
       );
     });
 
+    test('both scales ascend', () {
+      for (final scale in [
+        topOneConcentrationScale,
+        topThreeConcentrationScale,
+      ]) {
+        final bounds = scale.bands.map((band) => band.from).toList();
+        expect(bounds, [...bounds]..sort());
+      }
+    });
+
+    test('severity is the declaration order of the verdict', () {
+      // `bandFor` keeps the key with the higher index. Reordering the
+      // enum would silently change which reading wins, so the order is
+      // pinned here.
+      expect(ConcentrationVerdict.values, [
+        ConcentrationVerdict.ok,
+        ConcentrationVerdict.warning,
+        ConcentrationVerdict.critical,
+      ]);
+    });
+
     test('the more severe reading wins, with its own tone', () {
       final band = PoolConcentration.bandFor(
         topOneShare: 30,
