@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/http/cache_first.dart';
+import '../../../core/http/retry.dart';
 import '../../../core/http/cdn_client.dart';
 import '../../../core/time/clock.dart';
 import '../domain/price_history.dart';
@@ -43,7 +45,7 @@ final selectedPriceRangeProvider =
 ///  2. a fresh fetch, which replaces the cached copy;
 ///  3. the cached copy at any age, when the fetch fails.
 ///
-/// Only when there is no cached copy at all does a failed fetch surface
+/// Only when there is no readable cached copy does a failed fetch surface
 /// as an error. That ordering is what makes staleness a state of the
 /// screen rather than an outage: the reader keeps the last published
 /// series and is told how old it is.
@@ -70,30 +72,16 @@ final selectedPriceRangeProvider =
 /// On a control the reader taps, that is the difference between a screen
 /// that answers and one that appears to have hung. The resilience this
 /// data needs is the cached copy below, not a burst of retries.
-Duration? _neverRetry(int retryCount, Object error) => null;
-
 final historyProvider = FutureProvider.autoDispose
-    .family<PriceHistory, PriceRange>((ref, range) async {
+    .family<PriceHistory, PriceRange>((ref, range) {
       final cdn = ref.watch(cdnClientProvider);
       final cache = ref.watch(historyCacheProvider);
-      final now = ref.watch(clockProvider)().toUtc();
-
-      final cached = await cache.read(range);
-      if (cached != null &&
-          now.difference(cached.cachedAt) < HistoryCache.ttl) {
-        return PriceHistory.fromJson(cached.payload);
-      }
-
-      try {
-        final payload = await cdn.fetchJson(range.path);
-        final history = PriceHistory.fromJson(payload);
-        // Cache only what parsed: storing a document the app cannot read
-        // would serve the same failure back for the next quarter of an
-        // hour.
-        await cache.write(range, payload, now);
-        return history;
-      } on Object {
-        if (cached != null) return PriceHistory.fromJson(cached.payload);
-        rethrow;
-      }
-    }, retry: _neverRetry);
+      return cacheFirst(
+        read: () => cache.read(range),
+        write: (payload, now) => cache.write(range, payload, now),
+        ttl: HistoryCache.ttl,
+        fetch: () => cdn.fetchJson(range.path),
+        parse: PriceHistory.fromJson,
+        now: ref.watch(clockProvider)().toUtc(),
+      );
+    }, retry: neverRetry);

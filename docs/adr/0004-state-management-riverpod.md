@@ -82,6 +82,11 @@ one that surfaced it:
 > passing `retry: (_, _) => null`. Inheriting the framework default is
 > not a decision this repository accepts by silence.
 
+The one spelling of that `null` is `neverRetry` in
+`lib/core/http/retry.dart` (#137); a provider passes
+`retry: neverRetry` and keeps the reason it declines in its own
+documentation.
+
 Where a provider does want retries, they are written out and justified
 in the provider, the way `priceLiveProvider` writes its own 60 s → 5 min
 backoff. That provider declines the framework's retry as well (#135).

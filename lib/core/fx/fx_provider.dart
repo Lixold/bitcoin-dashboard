@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../http/cache_first.dart';
+import '../http/retry.dart';
 import '../http/cdn_client.dart';
 import '../time/clock.dart';
 import 'fx_cache.dart';
@@ -17,7 +19,7 @@ const String fxRatesPath = 'data/fx-rates.json';
 ///  2. a fresh fetch, which replaces the cached copy;
 ///  3. the cached copy at any age, when the fetch fails.
 ///
-/// Only when there is no cached copy at all does a failed fetch surface as
+/// Only when there is no readable cached copy does a failed fetch surface as
 /// an error. That ordering is what makes an old rate a state of the screen
 /// rather than an outage: the reader keeps the last published rate and is
 /// told how old it is.
@@ -43,27 +45,15 @@ const String fxRatesPath = 'data/fx-rates.json';
 /// document the ECB rewrites once a day. The resilience this data needs is
 /// the cached copy below and the source-currency fallback above it, not a
 /// burst of retries.
-Duration? _neverRetry(int retryCount, Object error) => null;
-
-final fxRatesProvider = FutureProvider.autoDispose<FxRates>((ref) async {
+final fxRatesProvider = FutureProvider.autoDispose<FxRates>((ref) {
   final cdn = ref.watch(cdnClientProvider);
   final cache = ref.watch(fxCacheProvider);
-  final now = ref.watch(clockProvider)().toUtc();
-
-  final cached = await cache.read();
-  if (cached != null && now.difference(cached.cachedAt) < FxCache.ttl) {
-    return FxRates.fromJson(cached.payload);
-  }
-
-  try {
-    final payload = await cdn.fetchJson(fxRatesPath);
-    final rates = FxRates.fromJson(payload);
-    // Cache only what parsed: storing a document the app cannot read
-    // would serve the same failure back for the next three hours.
-    await cache.write(payload, now);
-    return rates;
-  } on Object {
-    if (cached != null) return FxRates.fromJson(cached.payload);
-    rethrow;
-  }
-}, retry: _neverRetry);
+  return cacheFirst(
+    read: cache.read,
+    write: cache.write,
+    ttl: FxCache.ttl,
+    fetch: () => cdn.fetchJson(fxRatesPath),
+    parse: FxRates.fromJson,
+    now: ref.watch(clockProvider)().toUtc(),
+  );
+}, retry: neverRetry);
