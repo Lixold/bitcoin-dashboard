@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/lifecycle/poll_gate.dart';
 import '../domain/difficulty_snapshot.dart';
 import 'difficulty_api.dart';
 
@@ -29,12 +30,19 @@ Duration? _neverRetry(int retryCount, Object error) => null;
 ///
 /// The timer is armed before the fetch, so a failed fetch is followed by
 /// the next one on the same cadence and the statement recovers by itself.
-/// `autoDispose` cancels it when nothing watches the statement.
+/// `autoDispose` cancels it when nothing watches the statement. While the
+/// statement cannot be seen — its section offstage, the app in the
+/// background — a refresh that comes due waits in a [PollGate] and runs
+/// once the statement is back on screen (#133).
 final difficultyProvider = FutureProvider.autoDispose<DifficultySnapshot>((
   ref,
 ) {
   final api = ref.watch(difficultyApiProvider);
-  final timer = Timer(difficultyRefreshInterval, ref.invalidateSelf);
+  final gate = PollGate(ref);
+  final timer = Timer(
+    difficultyRefreshInterval,
+    () => gate.whenVisible(ref.invalidateSelf),
+  );
   ref.onDispose(timer.cancel);
   return api.fetch();
 }, retry: _neverRetry);

@@ -1,7 +1,7 @@
 # ADR-0004 — Riverpod for state management
 
 - **Date:** 2026-05-06
-- **Status:** Accepted (amended 2026-09-06 with the retry policy, 2026-11-21 for stream providers)
+- **Status:** Accepted (amended 2026-09-06 with the retry policy, 2026-11-21 for stream providers and for pausing polls nobody can see)
 - **Decider:** Lixold
 
 ## Context
@@ -119,6 +119,38 @@ minutes later (#46).
 same five-minute cadence and on the same terms: no cache, no retries, an
 error state in place of the previous reading, and recovery on the next
 scheduled fetch (#116).
+
+## Polling pauses while nobody can see the reading
+
+A polling provider makes no request while its reading cannot be seen, and
+makes one when it can be seen again (#133). Two situations hide a reading:
+
+- **The app is out of sight** — `appLifecycleProvider`
+  (`lib/core/lifecycle/app_lifecycle.dart`, an `AppLifecycleListener`) is
+  `hidden`, `paused` or `detached`. `inactive` still counts as visible: on
+  the desktop targets it is a window that lost focus but is on screen.
+- **Its section is offstage.** `StatefulShellRoute.indexedStack` keeps
+  every visited branch mounted and wraps the ones not on screen in a
+  disabled `TickerMode`. A Riverpod 3 `Consumer` under a disabled
+  `TickerMode` pauses its subscriptions, and a provider whose listeners are
+  all paused gets `ref.onCancel`, then `ref.onResume` when one comes back.
+
+Both are read by one mechanism, `PollGate`
+(`lib/core/lifecycle/poll_gate.dart`). A polling provider creates a gate in
+its body and sends each scheduled refresh through it. A refresh that comes
+due while the gate is closed is held — once, however many intervals pass —
+and runs as soon as the gate opens; a gate that reopens before anything
+came due costs no request. The lifecycle is not turned into a disabled
+`TickerMode` at the root of the app: Flutter stops producing frames once
+the app is `hidden`, so a widget that rebuilt on the lifecycle would not
+rebuild until the app was back in front.
+
+For a `FutureProvider` that refreshes by `invalidateSelf`, Riverpod 3
+already holds the rebuild of a paused element until a listener resumes, so
+on an offstage branch the gate repeats what the framework does. It is kept
+there anyway: the price stream runs its own timer loop, which Riverpod
+cannot hold, and one gate for all four providers means the background case
+and the offstage case are handled the same way everywhere.
 
 ## Provider hierarchy
 

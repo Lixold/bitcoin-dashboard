@@ -410,6 +410,7 @@ imports `support/harness.dart` and has all of it.
 | `asyncLoading` / `asyncError` / `asyncData` | The three states of a `FutureProvider`, as override callbacks |
 | `TestView` / `useView` | Window sizes named after what the app does at them |
 | `loadJsonFixture` | A captured CDN payload from `test/support/fixtures/` |
+| `reportLifecycle` / `CountingApis` | The app moved through its lifecycle as the platform moves it, and the four polling providers' API clients counting their requests — for tests of when the app polls. `pumpRouterApp(live:)` and `pumpAppRoot(live:)` keep those providers' real bodies instead of the offline stand-ins |
 
 Three rules the harness enforces so the next author does not have to
 remember them:

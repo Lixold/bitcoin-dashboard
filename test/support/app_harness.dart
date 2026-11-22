@@ -26,14 +26,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` is exported from `misc.dart` rather than the main barrel.
-import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_riverpod/misc.dart' show Override, ProviderOrFamily;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 // Riverpod exports `Override` from `misc.dart` rather than from its main
 // barrel. Re-exported so a test that names the type in a helper signature
 // does not have to know that.
-export 'package:flutter_riverpod/misc.dart' show Override;
+export 'package:flutter_riverpod/misc.dart' show Override, ProviderOrFamily;
 
 /// Pumps [child] inside the wiring the app gives every screen: a
 /// [ProviderScope] that cannot reach the network, the app theme, the four
@@ -50,6 +50,12 @@ export 'package:flutter_riverpod/misc.dart' show Override;
 /// [overrides] wins over the offline defaults for the same provider — see
 /// [_merge]. [now] freezes [clockProvider], which is what a test needs
 /// whenever it asserts on the age of a payload.
+///
+/// [live] (on [pumpRouterApp] and [pumpAppRoot]) names providers that keep
+/// their real body instead of the offline stand-in — for a test whose
+/// subject is the provider's own timing, such as whether it polls while
+/// its section is hidden. Such a test overrides the provider's API client
+/// in [overrides], so the real body still opens no socket.
 Future<void> pumpApp(
   WidgetTester tester, {
   required Widget child,
@@ -81,11 +87,13 @@ Future<void> pumpRouterApp(
   Locale locale = const Locale('en'),
   Brightness brightness = Brightness.dark,
   DateTime? now,
+  Set<ProviderOrFamily> live = const {},
 }) {
   return tester.pumpWidget(
     _scope(
       overrides: overrides,
       now: now,
+      live: live,
       child: _app(locale: locale, brightness: brightness, router: router),
     ),
   );
@@ -100,9 +108,15 @@ Future<void> pumpAppRoot(
   WidgetTester tester, {
   List<Override> overrides = const [],
   DateTime? now,
+  Set<ProviderOrFamily> live = const {},
 }) {
   return tester.pumpWidget(
-    _scope(overrides: overrides, now: now, child: const BitcoinDashboardApp()),
+    _scope(
+      overrides: overrides,
+      now: now,
+      live: live,
+      child: const BitcoinDashboardApp(),
+    ),
   );
 }
 
@@ -119,10 +133,16 @@ Widget _scope({
   required List<Override> overrides,
   required DateTime? now,
   required Widget child,
+  Set<ProviderOrFamily> live = const {},
 }) {
+  // `Override.origin` is typed as an `Override`, although it is the
+  // provider or family itself; compared as objects, so the analyzer does
+  // not read the lookup as one between unrelated types.
+  final keepReal = <Object>{...live};
   return ProviderScope(
     overrides: _merge([
-      ..._offlineDefaults(),
+      for (final fallback in _offlineDefaults())
+        if (!keepReal.contains(fallback.origin)) fallback,
       if (now != null) clockProvider.overrideWithValue(() => now),
     ], overrides),
     child: child,

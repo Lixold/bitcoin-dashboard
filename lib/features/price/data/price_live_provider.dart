@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/lifecycle/poll_gate.dart';
 import '../domain/price_tick.dart';
 import 'binance_api.dart';
 
@@ -23,6 +24,13 @@ import 'binance_api.dart';
 /// The stream stays open while at least one widget is listening;
 /// `ref.onDispose` cancels the pending timer and closes the controller
 /// when no one watches anymore.
+///
+/// **No request while nobody can see the price (#133).** Each tick goes
+/// through a [PollGate]: while the Price section is offstage or the app is
+/// in the background, a tick that comes due fetches nothing and schedules
+/// nothing, and the first moment the price can be seen again fetches once
+/// and restarts the loop. A pause that ends before the next tick was due
+/// costs no request at all.
 
 const Duration _baseInterval = Duration(seconds: 60);
 const Duration _maxInterval = Duration(minutes: 5);
@@ -57,6 +65,7 @@ final priceLiveProvider = StreamProvider.autoDispose<PriceTick>((ref) {
 
   Timer? timer;
   var failureStreak = 0;
+  final gate = PollGate(ref);
 
   Future<void> tick() async {
     try {
@@ -73,7 +82,10 @@ final priceLiveProvider = StreamProvider.autoDispose<PriceTick>((ref) {
     // Schedule the next tick relative to *completion* of this one, not
     // a fixed wall-clock cadence. This avoids stacking overlapping
     // requests when an upstream call takes longer than the interval.
-    timer = Timer(nextInterval(failureStreak), tick);
+    timer = Timer(
+      nextInterval(failureStreak),
+      () => gate.whenVisible(() => unawaited(tick())),
+    );
   }
 
   // Fire-and-forget initial fetch.
