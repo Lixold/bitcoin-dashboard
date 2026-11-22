@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/brand_icon.dart';
+import '../../../core/widgets/info_sheet.dart';
 import '../../../core/widgets/progress_meter.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -11,7 +13,6 @@ import '../../navigation/domain/nav_section.dart';
 import '../domain/mining_pool.dart';
 import '../domain/network_health_snapshot.dart';
 import '../domain/pool_concentration.dart';
-import 'network_statement_parts.dart';
 import 'pool_share_list.dart';
 import 'share_format.dart';
 
@@ -63,7 +64,7 @@ class PoolsStatement extends StatelessWidget {
               badgeLabel: _badgeLabel(l10n, concentration.verdict),
               tone: tone,
               infoLabel: l10n.networkPoolsInfoTrigger,
-              onInfo: () => showNetworkStatementInfo(
+              onInfo: () => showInfoSheet(
                 context,
                 title: l10n.networkPoolsInfoTitle,
                 body: l10n.networkPoolsInfoBody,
@@ -439,7 +440,7 @@ class _EmptyNotice extends StatelessWidget {
             children: [
               BrandIcon(
                 NavSection.network,
-                size: 20,
+                size: AppSizes.titleGlyph,
                 color: scheme.onSurfaceVariant,
               ),
               const SizedBox(width: AppSpacing.s3),
