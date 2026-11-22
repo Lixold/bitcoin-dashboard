@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/http/cache_first.dart';
+import '../../../core/http/retry.dart';
 import '../../../core/time/clock.dart';
 import '../domain/sentiment_index.dart';
 import 'sentiment_api.dart';
@@ -14,7 +16,7 @@ import 'sentiment_cache.dart';
 ///  2. a fresh fetch, which replaces the cached copy;
 ///  3. the cached copy at any age, when the fetch fails.
 ///
-/// Only when there is no cached copy at all does a failed fetch surface
+/// Only when there is no readable cached copy does a failed fetch surface
 /// as an error. A value published once a day is worth showing the day
 /// after: it carries its own date, so the screen states which day it is
 /// reading without needing an age hint on top.
@@ -29,30 +31,18 @@ import 'sentiment_cache.dart';
 /// unreachable, the honest answer is the error state and a retry the
 /// reader chooses. CLAUDE.md §2 asks every provider to state its cadence
 /// or decline one; this one declines.
-Duration? _neverRetry(int retryCount, Object error) => null;
-
-final sentimentProvider = FutureProvider.autoDispose<SentimentIndex>((
-  ref,
-) async {
+final sentimentProvider = FutureProvider.autoDispose<SentimentIndex>((ref) {
   final api = ref.watch(sentimentApiProvider);
   final cache = ref.watch(sentimentCacheProvider);
-  final now = ref.watch(clockProvider)().toUtc();
-
-  final cached = await cache.read();
-  if (cached != null && now.difference(cached.cachedAt) < SentimentCache.ttl) {
-    return SentimentIndex.fromJson(cached.payload);
-  }
-
-  try {
-    final payload = await api.fetchIndex();
-    final index = SentimentIndex.fromJson(payload);
-    // Cache only what parsed. `metadata.error` arrives with HTTP 200, so
-    // storing the body before reading it would keep a failure on the
-    // device and serve it back for the next hour.
-    await cache.write(payload, now);
-    return index;
-  } on Object {
-    if (cached != null) return SentimentIndex.fromJson(cached.payload);
-    rethrow;
-  }
-}, retry: _neverRetry);
+  // Only what parsed is cached: `metadata.error` arrives with HTTP 200,
+  // so storing the body before reading it would keep a failure on the
+  // device and serve it back for the next hour.
+  return cacheFirst(
+    read: cache.read,
+    write: cache.write,
+    ttl: SentimentCache.ttl,
+    fetch: api.fetchIndex,
+    parse: SentimentIndex.fromJson,
+    now: ref.watch(clockProvider)().toUtc(),
+  );
+}, retry: neverRetry);
