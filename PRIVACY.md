@@ -6,7 +6,7 @@ repository runs on its behalf, which hosts are contacted and why, what is
 stored on the device, and what never happens.
 
 It is also the **host allowlist**: the table below is read by scripts
-(the privacy gate, #39, and `test/core/app_info_test.dart`), so its format
+(the `Privacy Gate` check in `tools/privacy-gate/`, and `test/core/app_info_test.dart`), so its format
 is part of the contract — see [Format](#format) before editing it. The
 reasoning behind each source is in
 [ADR-0002](docs/adr/0002-data-sources-and-apis.md); this file is the list,
@@ -59,6 +59,7 @@ contacted nor code, and are not listed.
 <!-- named-only:begin -->
 | Host | Where | Why it appears |
 |---|---|---|
+| `alternative.me` | `app` | Name of the Fear & Greed source in Settings → About; the connection goes to `api.alternative.me` |
 | `bitcoin-dashboard.app` | `app`, `workers/_shared` | Contact address inside the `User-Agent` header |
 | `github.com` | `app`, `tools/cdn-watchdog` | About links handed to the platform browser ([SECURITY.md](SECURITY.md#threat-model-notes)); contact address inside the watchdog's `User-Agent` |
 <!-- named-only:end -->
@@ -94,10 +95,12 @@ Link targets therefore belong here, not in the allowlist.
 Two local [Hive](https://pub.dev/packages/hive) boxes inside the
 platform's per-app sandbox:
 
+<!-- boxes:begin -->
 | Box | What it holds |
 |---|---|
 | `settings_v1` | Three preferences: language, fiat currency and theme |
 | `cdn_cache_v1` | The last successful copy of each CDN payload and of the Fear & Greed index, with the time it was fetched, so a failed fetch can still show it. The live price and the mempool.space reads are not cached |
+<!-- boxes:end -->
 
 Neither box is uploaded, synced or backed up by the app. Removing the app
 removes both.
@@ -111,16 +114,21 @@ The privacy gate parses this file, so these rules hold:
 - The allowlist is the one Markdown table between
   `<!-- allowlist:begin -->` and `<!-- allowlist:end -->`; the named-only
   list is the one between `<!-- named-only:begin -->` and
-  `<!-- named-only:end -->`. Each marker stands on a line of its own.
+  `<!-- named-only:end -->`; the box list is the one between
+  `<!-- boxes:begin -->` and `<!-- boxes:end -->`. Each marker stands on a
+  line of its own.
 - The first row in each block is the header, the second the separator.
   Every row after them is one entry.
-- The first cell is an exact, lower-case hostname in backticks — no
+- In the allowlist and the named-only list, the first cell is an exact,
+  lower-case hostname in backticks — no
   scheme, port, path or wildcard.
 - In the allowlist, the second cell is one component in backticks: `app`,
   or the repository path of a Worker (`workers/cron-…`) or a tool
   (`tools/…`). In the named-only list it is one or more components, each
   in its own backticks, separated by `, `; there `workers/_shared` is a
   component too.
+- In the box list, the first cell is the exact Hive box name in
+  backticks. The app opens no box that is not listed there.
 - The remaining cells are prose and are not parsed.
 
 A new host lands as a row here and as an entry in

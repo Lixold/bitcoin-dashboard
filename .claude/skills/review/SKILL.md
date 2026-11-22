@@ -21,6 +21,12 @@ findings.
 
 A finding here blocks the merge regardless of everything else.
 
+The `Privacy Gate` check (`tools/privacy-gate/`) catches the first three mechanically, and
+only by what it can see: a host assembled at runtime, a package with an innocent name, or
+a write through an API it does not list passes it. Read the diff for those; a green gate is
+not this section's verdict. A diff that edits the gate itself — a blocklist entry removed,
+a `PACKAGE_EXCEPTIONS` entry added — is reviewed as a change to these values.
+
 ## 2. Definition of Done (blocking)
 
 - Provider covers loading, error and data.
