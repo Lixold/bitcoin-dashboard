@@ -4,9 +4,11 @@ import 'package:intl/intl.dart';
 
 import '../../../core/format/percent_format.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/brand_icon.dart';
+import '../../../core/widgets/info_sheet.dart';
 import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -86,7 +88,11 @@ class _RecordData extends StatelessWidget {
         ),
         tone: band.tone,
         infoLabel: l10n.hashrateRecordInfoTrigger,
-        onInfo: () => _showInfo(context, l10n),
+        onInfo: () => showInfoSheet(
+          context,
+          title: l10n.hashrateRecordInfoTitle,
+          body: l10n.hashrateRecordInfoBody,
+        ),
       ),
       figures: _CurrentAverage(value: current),
       insight: InsightPill(
@@ -283,44 +289,6 @@ class _AverageRow extends StatelessWidget {
   }
 }
 
-Future<void> _showInfo(BuildContext context, AppL10n l10n) {
-  final scheme = Theme.of(context).colorScheme;
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: scheme.surface,
-    constraints: const BoxConstraints(maxWidth: 600),
-    // The sheet vocabulary of the statements above: 32 px top radius,
-    // surface ground, the accent edge that marks an explanation.
-    shape: RoundedRectangleBorder(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      side: BorderSide(color: scheme.primary, width: 2),
-    ),
-    builder: (context) => Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.s5,
-        AppSpacing.s6,
-        AppSpacing.s5,
-        AppSpacing.s7,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.hashrateRecordInfoTitle,
-            style: AppTypography.displayMedium.copyWith(color: scheme.primary),
-          ),
-          const SizedBox(height: AppSpacing.s3),
-          Text(
-            l10n.hashrateRecordInfoBody,
-            style: AppTypography.bodyLarge.copyWith(color: scheme.onSurface),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 // -- Loading ------------------------------------------------------------------
 
 /// The statement's frame with shimmer where the figures will be, sized
@@ -341,23 +309,32 @@ class _RecordLoading extends StatelessWidget {
         child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LoadingSkeleton(width: 220, height: 36),
+            LoadingSkeleton(
+              width: AppSizes.skeletonFigureWidthLong,
+              height: AppSizes.skeletonFigureHeight,
+            ),
             SizedBox(height: AppSpacing.s4),
-            LoadingSkeleton(width: 200, height: 56),
+            LoadingSkeleton(
+              width: AppSizes.skeletonHeroWidth,
+              height: AppSizes.skeletonHeroHeight,
+            ),
           ],
         ),
       ),
       insight: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: Statement.proseMaxWidth),
-        child: const LoadingSkeleton(height: 96, radius: 10),
+        child: const LoadingSkeleton(
+          height: AppSizes.skeletonInsightHeightTall,
+          radius: AppSizes.skeletonInsightRadius,
+        ),
       ),
       evidence: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: Statement.proseMaxWidth),
         child: const Column(
           children: [
-            LoadingSkeleton(height: 20),
+            LoadingSkeleton(height: AppSizes.skeletonRowHeight),
             SizedBox(height: AppSpacing.s4),
-            LoadingSkeleton(height: 20),
+            LoadingSkeleton(height: AppSizes.skeletonRowHeight),
           ],
         ),
       ),
@@ -391,7 +368,7 @@ class _RecordError extends StatelessWidget {
               children: [
                 BrandIcon(
                   UiGlyph.alert,
-                  size: 20,
+                  size: AppSizes.titleGlyph,
                   color: AppColors.warningFor(theme.brightness),
                 ),
                 const SizedBox(width: AppSpacing.s3),
