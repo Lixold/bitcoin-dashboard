@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  BLOCKED_STATUSES,
   ageMs,
   allPresent,
   at,
@@ -484,6 +485,50 @@ describe("evaluatePayload", () => {
     assert.equal(findings[0].detail, "HTTP 404");
   });
 
+  for (const status of [401, 403, 429]) {
+    it(`reports a ${status} as blocked, not as unreachable`, () => {
+      const findings = evaluatePayload(
+        config,
+        { ok: false, status, reason: `HTTP ${status}` },
+        CAPTURE_NOW,
+      );
+      assert.deepEqual(
+        findings.map((f) => f.mode),
+        ["blocked"],
+      );
+      assert.equal(findings[0].detail, `HTTP ${status}`);
+    });
+  }
+
+  it("keeps a 404 and a 5xx as unreachable", () => {
+    for (const status of [404, 500, 502]) {
+      const [finding] = evaluatePayload(
+        config,
+        { ok: false, status, reason: `HTTP ${status}` },
+        CAPTURE_NOW,
+      );
+      assert.equal(finding.mode, "unreachable", String(status));
+    }
+  });
+
+  it("keeps a body that is not JSON as unreachable, though it came with a 200", () => {
+    const [finding] = evaluatePayload(
+      config,
+      { ok: false, status: 200, reason: "body is not JSON" },
+      CAPTURE_NOW,
+    );
+    assert.equal(finding.mode, "unreachable");
+  });
+
+  it("keeps a request that got no answer at all as unreachable", () => {
+    const [finding] = evaluatePayload(
+      config,
+      { ok: false, reason: "TypeError: fetch failed" },
+      CAPTURE_NOW,
+    );
+    assert.equal(finding.mode, "unreachable");
+  });
+
   it("reports staleness and thinness together when both are true", () => {
     const findings = evaluatePayload(
       config,
@@ -758,5 +803,30 @@ describe("the deliberately broken source", () => {
     for (const key of ["history-1D", "history-3M", "fx-rates", "news-de"]) {
       assert.deepEqual(modes[key], [], key);
     }
+  });
+});
+
+describe("the outage of #103, replayed against the capture", () => {
+  // The capture is healthy; what failed was the edge refusing this job.
+  // Every payload answered 403, and that is what the report must say.
+  it("reports every payload as blocked when the edge refuses them all", () => {
+    const fetched = Object.fromEntries(
+      PAYLOADS.map((p) => [
+        p.key,
+        { ok: false, status: 403, reason: `HTTP 403 from ${p.path}` },
+      ]),
+    );
+    const results = evaluateAll(PAYLOADS, fetched, CAPTURE_NOW);
+    for (const result of results) {
+      assert.deepEqual(
+        result.findings.map((f) => f.mode),
+        ["blocked"],
+        result.key,
+      );
+    }
+  });
+
+  it("names exactly the statuses that mean refusal", () => {
+    assert.deepEqual([...BLOCKED_STATUSES], [401, 403, 429]);
   });
 });

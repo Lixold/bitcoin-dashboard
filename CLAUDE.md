@@ -359,6 +359,11 @@ timestamp still carries.
 - The watchdog only ever opens an issue. No mail, no push, no chat, and it
   never closes what it opened — recovery is a comment, because someone
   should look at why it broke.
+- It comments when what fails changes, never with the same report twice,
+  and once a day while an unchanged failure lasts it adds a short
+  heartbeat saying since when — so a long outage leaves a dated trail
+  instead of a row of green runs. A 401/403/429 reports as `blocked`, apart
+  from `unreachable`: the edge refusing this job says nothing about R2.
 
 ### Local pre-flight
 

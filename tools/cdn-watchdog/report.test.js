@@ -10,16 +10,37 @@
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { evaluateAll } from "./checks.js";
+import { DAY, HOUR, PAYLOADS } from "./payloads.js";
 import {
   CLEAR_FINGERPRINT,
+  HEARTBEAT_INTERVAL,
   ISSUE_TITLE,
+  MODES,
+  decide,
+  everyPayloadFailed,
   fingerprint,
   readFingerprint,
+  readHistory,
+  renderHeartbeat,
   renderLogLine,
   renderRecovery,
   renderReport,
   violations,
 } from "./report.js";
+
+const FIXTURES = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "fixtures",
+  "cdn-2026-09-13",
+);
+
+const capture = (key) =>
+  JSON.parse(readFileSync(join(FIXTURES, `${key}.json`), "utf8"));
 
 const NOW = new Date("2026-09-13T20:25:00Z");
 
@@ -38,6 +59,14 @@ const stale = (detail) => ({
 });
 
 const thin = (detail) => ({ mode: "thin", checkId: "volume:news", detail });
+
+const blocked = (detail) => ({ mode: "blocked", checkId: "fetch", detail });
+
+const unreachable = (detail) => ({
+  mode: "unreachable",
+  checkId: "fetch",
+  detail,
+});
 
 describe("fingerprint", () => {
   it("is the same when only the measured age has moved on", () => {
@@ -172,10 +201,14 @@ describe("renderLogLine", () => {
 
   it("names the failing payloads and their modes", () => {
     const line = renderLogLine(
-      [failing("market", [stale("x")]), failing("news-en", [thin("y")])],
+      [
+        failing("market", [stale("x")]),
+        failing("news-en", [thin("y")]),
+        clean("fx-rates"),
+      ],
       NOW,
     );
-    assert.match(line, /2\/2 failing: market\(stale\) news-en\(empty\)/);
+    assert.match(line, /2\/3 failing: market\(stale\) news-en\(empty\)/);
   });
 });
 
@@ -196,5 +229,239 @@ describe("violations", () => {
 describe("the issue title", () => {
   it("carries no timestamp or count, because it is the deduplication key", () => {
     assert.doesNotMatch(ISSUE_TITLE, /\d/);
+  });
+});
+
+describe("the blocked mode", () => {
+  const body = renderReport(
+    [failing("market", [blocked("HTTP 403 from data/market.json")]), clean("fx-rates")],
+    NOW,
+  );
+
+  it("has its own section and its own short name", () => {
+    assert.match(body, /### Blocked — the edge refused this caller/);
+    assert.match(body, /\| `data\/market\.json` \| blocked \|/);
+    assert.doesNotMatch(body, /Unreachable — the file did not arrive/);
+  });
+
+  it("points at who may ask, not at what is stored", () => {
+    const section = body.split("### Blocked")[1].split("Passing:")[0];
+    assert.match(section, /who is allowed to ask/);
+    assert.match(section, /bot protection, WAF and rate-limiting rules/);
+    assert.match(section, /before\s+looking at R2/);
+    assert.doesNotMatch(section, /Look at R2/);
+  });
+
+  it("keeps the unreachable note pointing at R2 and the route", () => {
+    const other = renderReport([failing("market", [unreachable("HTTP 404")])], NOW);
+    assert.match(other, /Look at R2 and at the route/);
+    assert.doesNotMatch(other, /### Blocked/);
+  });
+
+  it("is fingerprinted apart from unreachable", () => {
+    assert.notEqual(
+      fingerprint([failing("market", [blocked("x")])]),
+      fingerprint([failing("market", [unreachable("x")])]),
+    );
+  });
+
+  it("names it in the log line", () => {
+    assert.match(
+      renderLogLine([failing("market", [blocked("x")]), clean("fx-rates")], NOW),
+      /market\(blocked\)/,
+    );
+  });
+
+  it("is one of the modes every section is rendered from", () => {
+    assert.deepEqual([...MODES], ["stale", "thin", "malformed", "blocked", "unreachable"]);
+    for (const mode of MODES) {
+      const report = renderReport(
+        [failing("market", [{ mode, checkId: "x", detail: "d" }])],
+        NOW,
+      );
+      assert.match(report, /\n### /, mode);
+      assert.doesNotMatch(report, /undefined/, mode);
+    }
+  });
+});
+
+describe("every payload failing at once", () => {
+  // #103 replayed against the committed capture: the edge refused all ten
+  // files while R2 held them, current.
+  const allBlocked = evaluateAll(
+    PAYLOADS,
+    Object.fromEntries(
+      PAYLOADS.map((p) => [p.key, { ok: false, status: 403, reason: "HTTP 403" }]),
+    ),
+    NOW,
+  );
+  const body = renderReport(allBlocked, NOW);
+
+  it("is stated once, above the table", () => {
+    const heading = "### Every payload failed at once";
+    assert.equal(body.split(heading).length - 1, 1);
+    assert.ok(body.indexOf(heading) < body.indexOf("| Payload |"));
+    assert.match(body, /points at the path\s+between the CDN and this job/);
+  });
+
+  it("is stated whatever the modes are", () => {
+    const mixed = [failing("market", [stale("x")]), failing("news-en", [thin("y")])];
+    assert.equal(everyPayloadFailed(mixed), true);
+    assert.match(renderReport(mixed, NOW), /Every payload failed at once/);
+  });
+
+  it("is not stated while one payload still passes", () => {
+    const fetched = Object.fromEntries(
+      PAYLOADS.map((p) => [p.key, { ok: false, status: 403, reason: "HTTP 403" }]),
+    );
+    fetched["fx-rates"] = { ok: true, json: capture("fx-rates") };
+    const results = evaluateAll(PAYLOADS, fetched, NOW);
+    assert.equal(everyPayloadFailed(results), false);
+    assert.doesNotMatch(renderReport(results, NOW), /Every payload failed at once/);
+  });
+
+  it("does not read a table of one as every payload", () => {
+    assert.equal(everyPayloadFailed([failing("market", [stale("x")])]), false);
+  });
+
+  it("is said in the log line too", () => {
+    assert.match(renderLogLine(allBlocked, NOW), /failing — every payload at once:/);
+  });
+});
+
+describe("readHistory", () => {
+  const at = (iso) => iso;
+  const report = renderReport([failing("market", [stale("x")])], NOW);
+  const fp = readFingerprint(report);
+
+  it("is null when nothing carries a fingerprint", () => {
+    assert.equal(readHistory([{ body: "edited away", createdAt: at(NOW.toISOString()) }]), null);
+  });
+
+  it("counts the unbroken run of the newest fingerprint and dates it", () => {
+    const history = readHistory([
+      { body: renderRecovery([clean("market")], NOW), createdAt: "2026-09-10T00:00:00Z" },
+      { body: report, createdAt: "2026-09-11T05:18:00Z" },
+      { body: "a person looking into it", createdAt: "2026-09-11T09:00:00Z" },
+      { body: report, createdAt: "2026-09-12T05:18:00Z" },
+    ]);
+    assert.equal(history.fingerprint, fp);
+    assert.equal(history.posts, 2);
+    assert.equal(history.since.toISOString(), "2026-09-11T05:18:00.000Z");
+    assert.equal(history.lastAt.toISOString(), "2026-09-12T05:18:00.000Z");
+  });
+
+  it("starts a new run when the fingerprint changed in between", () => {
+    const other = renderReport([failing("news-en", [thin("y")])], NOW);
+    const history = readHistory([
+      { body: report, createdAt: "2026-09-11T00:00:00Z" },
+      { body: other, createdAt: "2026-09-11T06:00:00Z" },
+      { body: report, createdAt: "2026-09-11T12:00:00Z" },
+    ]);
+    assert.equal(history.posts, 1);
+    assert.equal(history.since.toISOString(), "2026-09-11T12:00:00.000Z");
+  });
+});
+
+describe("decide", () => {
+  const current = "abc";
+  const history = (fingerprintValue, lastAt) => ({
+    fingerprint: fingerprintValue,
+    since: new Date(NOW.getTime() - 3 * DAY),
+    lastAt,
+    posts: 1,
+  });
+
+  it("opens an issue for a failure when none is open, and stays quiet otherwise", () => {
+    assert.equal(decide({ failing: true, current, issueOpen: false, history: null, now: NOW }), "open");
+    assert.equal(decide({ failing: false, current: CLEAR_FINGERPRINT, issueOpen: false, history: null, now: NOW }), "none");
+  });
+
+  it("reports in full when what fails changed", () => {
+    const h = history("other", new Date(NOW.getTime() - HOUR));
+    assert.equal(decide({ failing: true, current, issueOpen: true, history: h, now: NOW }), "report");
+  });
+
+  it("reports in full on an open issue that carries no fingerprint", () => {
+    assert.equal(decide({ failing: true, current, issueOpen: true, history: null, now: NOW }), "report");
+  });
+
+  it("stays quiet on the issue for an unchanged failure said within the day", () => {
+    // #103: the 12:53Z run against the 05:18Z report.
+    const h = history(current, new Date("2026-09-13T05:18:00Z"));
+    const now = new Date("2026-09-13T12:53:00Z");
+    assert.equal(decide({ failing: true, current, issueOpen: true, history: h, now }), "quiet");
+  });
+
+  it("posts a heartbeat once an unchanged failure has gone a day without a word", () => {
+    const lastAt = new Date(NOW.getTime() - HEARTBEAT_INTERVAL);
+    assert.equal(
+      decide({ failing: true, current, issueOpen: true, history: history(current, lastAt), now: NOW }),
+      "heartbeat",
+    );
+    const justShort = new Date(lastAt.getTime() + 60_000);
+    assert.equal(
+      decide({ failing: true, current, issueOpen: true, history: history(current, justShort), now: NOW }),
+      "quiet",
+    );
+  });
+
+  it("says recovery once, and only once", () => {
+    const failingBefore = history(current, new Date(NOW.getTime() - HOUR));
+    assert.equal(
+      decide({ failing: false, current: CLEAR_FINGERPRINT, issueOpen: true, history: failingBefore, now: NOW }),
+      "recovery",
+    );
+    const cleared = history(CLEAR_FINGERPRINT, new Date(NOW.getTime() - HOUR));
+    assert.equal(
+      decide({ failing: false, current: CLEAR_FINGERPRINT, issueOpen: true, history: cleared, now: NOW }),
+      "none",
+    );
+  });
+
+  it("is a day, the interval the issue trail is read in", () => {
+    assert.equal(HEARTBEAT_INTERVAL, DAY);
+  });
+});
+
+describe("renderHeartbeat", () => {
+  const results = [
+    failing("market", [blocked("HTTP 403")]),
+    failing("news-en", [thin("y")]),
+    clean("fx-rates"),
+  ];
+  const report = renderReport(results, new Date("2026-09-11T05:18:00Z"));
+  const history = readHistory([{ body: report, createdAt: "2026-09-11T05:18:00Z" }]);
+  const body = renderHeartbeat(results, NOW, history);
+
+  it("says it is still going, since when and for how long", () => {
+    assert.match(body, /Still failing at 2026-09-13T20:25:00\.000Z/);
+    assert.match(body, /the same 2 of 3 payloads/);
+    assert.match(body, /unchanged since 2026-09-11T05:18:00\.000Z — 2\.6 d\./);
+    assert.match(body, /`market` \(blocked\), `news-en` \(empty\)/);
+  });
+
+  it("carries the same fingerprint, so the next run still reads it as unchanged", () => {
+    assert.equal(readFingerprint(body), fingerprint(results));
+    const after = readHistory([
+      { body: report, createdAt: "2026-09-11T05:18:00Z" },
+      { body, createdAt: NOW.toISOString() },
+    ]);
+    assert.equal(after.posts, 2);
+    assert.equal(after.since.toISOString(), "2026-09-11T05:18:00.000Z");
+    assert.equal(
+      decide({ failing: true, current: fingerprint(results), issueOpen: true, history: after, now: NOW }),
+      "quiet",
+    );
+  });
+
+  it("is not the report again", () => {
+    assert.notEqual(body, report);
+    assert.doesNotMatch(body, /\| Payload \|/);
+  });
+
+  it("differs from the previous heartbeat, so no two posts are identical", () => {
+    const later = renderHeartbeat(results, new Date(NOW.getTime() + DAY), history);
+    assert.notEqual(later, body);
   });
 });

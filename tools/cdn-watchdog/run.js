@@ -21,6 +21,12 @@
 // found violations and reported them. A red scheduled run means the
 // watchdog itself is broken — that distinction is worth more than a
 // second, noisier signal for something the issue already says.
+//
+// What a run posts is decided by `decide()` in report.js: a report when
+// what fails changes, nothing when it was said recently, and a short
+// heartbeat once a day while an unchanged failure lasts — so a long
+// outage leaves a dated trail on the issue instead of a row of green
+// runs that look like nothing happened.
 
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -30,11 +36,12 @@ import { fileURLToPath } from "node:url";
 import { evaluateAll } from "./checks.js";
 import { PAYLOADS } from "./payloads.js";
 import {
-  CLEAR_FINGERPRINT,
   ISSUE_LABEL,
   ISSUE_TITLE,
+  decide,
   fingerprint,
-  readFingerprint,
+  readHistory,
+  renderHeartbeat,
   renderLogLine,
   renderRecovery,
   renderReport,
@@ -68,14 +75,24 @@ const FETCH_BACKOFF_MS = 2_000;
  * The shared Worker helper deliberately does not retry; a watchdog is the
  * opposite case. One transient 5xx must not open an issue, because an
  * alarm that is wrong once is an alarm that gets muted.
+ *
+ * A failed result carries `status`, the HTTP status of the last answer,
+ * so `evaluatePayload` can tell a refusal from an absence (#104). It is
+ * absent when the last attempt got no answer at all. `fetchImpl` and
+ * `sleepImpl` exist for the tests, which must not touch the network.
  */
-async function fetchPayload(path) {
+export async function fetchPayload(
+  path,
+  { fetchImpl = fetch, sleepImpl = sleep } = {},
+) {
   let lastReason = "no attempt made";
+  let lastStatus;
   for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
     try {
-      const res = await fetch(`${CDN}/${path}`, {
+      const res = await fetchImpl(`${CDN}/${path}`, {
         headers: { Accept: "application/json", "User-Agent": USER_AGENT },
       });
+      lastStatus = res.status;
       if (!res.ok) {
         lastReason = `HTTP ${res.status} from ${CDN}/${path}`;
       } else {
@@ -87,18 +104,25 @@ async function fetchPayload(path) {
           // hiccup, and asking twice will not change it.
           return {
             ok: false,
+            status: res.status,
             reason: `body is not JSON (${exc.message}); ${text.length} bytes`,
           };
         }
       }
     } catch (exc) {
+      lastStatus = undefined;
       lastReason = `${exc.name}: ${exc.message}`;
     }
     if (attempt < FETCH_ATTEMPTS) {
-      await sleep(FETCH_BACKOFF_MS * attempt);
+      await sleepImpl(FETCH_BACKOFF_MS * attempt);
     }
   }
-  return { ok: false, reason: `${lastReason} (${FETCH_ATTEMPTS} attempts)` };
+  const failed = {
+    ok: false,
+    reason: `${lastReason} (${FETCH_ATTEMPTS} attempts)`,
+  };
+  if (lastStatus !== undefined) failed.status = lastStatus;
+  return failed;
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -181,25 +205,34 @@ function findOpenIssue() {
 }
 
 /**
- * The fingerprint the last run left behind — in the newest comment that
- * carries one, or in the issue body if no comment does.
+ * What the issue already says: the fingerprint earlier runs left behind,
+ * since when it has stood, and when it was last posted. See
+ * `readHistory` in report.js.
  */
-function lastFingerprint(number) {
+function issueHistory(number) {
   const raw = gh([
     "issue",
     "view",
     String(number),
     ...repoArgs(),
     "--json",
-    "body,comments",
+    "body,createdAt,comments",
   ]);
   const issue = JSON.parse(raw);
-  const texts = [issue.body, ...(issue.comments ?? []).map((c) => c.body)];
-  for (let i = texts.length - 1; i >= 0; i -= 1) {
-    const value = readFingerprint(texts[i]);
-    if (value) return value;
-  }
-  return null;
+  return readHistory([
+    { body: issue.body, createdAt: issue.createdAt },
+    ...(issue.comments ?? []).map((c) => ({
+      body: c.body,
+      createdAt: c.createdAt,
+    })),
+  ]);
+}
+
+function comment(number, body) {
+  gh(
+    ["issue", "comment", String(number), ...repoArgs(), "--body-file", "-"],
+    body,
+  );
 }
 
 // === Orchestration =========================================================
@@ -248,49 +281,58 @@ async function main() {
   }
 
   const number = findOpenIssue();
+  const history = number === null ? null : issueHistory(number);
+  const action = decide({
+    failing: failing.length > 0,
+    current,
+    issueOpen: number !== null,
+    history,
+    now,
+  });
 
-  if (failing.length === 0) {
-    if (number === null) return;
-    if (lastFingerprint(number) === CLEAR_FINGERPRINT) return;
-    gh(
-      ["issue", "comment", String(number), ...repoArgs(), "--body-file", "-"],
-      renderRecovery(results, now),
-    );
-    console.log(`Commented recovery on #${number}.`);
-    return;
+  switch (action) {
+    case "none":
+      return;
+    case "open": {
+      const url = gh(
+        [
+          "issue",
+          "create",
+          ...repoArgs(),
+          "--title",
+          ISSUE_TITLE,
+          "--label",
+          ISSUE_LABEL,
+          "--body-file",
+          "-",
+        ],
+        renderReport(results, now, { source: args.source }),
+      );
+      console.log(`Opened ${url.trim()}`);
+      return;
+    }
+    case "report":
+      comment(number, renderReport(results, now, { source: args.source }));
+      console.log(`Commented the change on #${number}.`);
+      return;
+    case "heartbeat":
+      comment(number, renderHeartbeat(results, now, history));
+      console.log(`Commented a heartbeat on #${number}.`);
+      return;
+    case "quiet":
+      console.log(
+        `#${number} already says this, last at ` +
+          `${history.lastAt.toISOString()} — the next heartbeat is due a ` +
+          "day after that.",
+      );
+      return;
+    case "recovery":
+      comment(number, renderRecovery(results, now));
+      console.log(`Commented recovery on #${number}.`);
+      return;
+    default:
+      throw new Error(`unknown action: ${action}`);
   }
-
-  const body = renderReport(results, now, { source: args.source });
-
-  if (number === null) {
-    const url = gh(
-      [
-        "issue",
-        "create",
-        ...repoArgs(),
-        "--title",
-        ISSUE_TITLE,
-        "--label",
-        ISSUE_LABEL,
-        "--body-file",
-        "-",
-      ],
-      body,
-    );
-    console.log(`Opened ${url.trim()}`);
-    return;
-  }
-
-  if (lastFingerprint(number) === current) {
-    console.log(`#${number} already says this — not commenting again.`);
-    return;
-  }
-
-  gh(
-    ["issue", "comment", String(number), ...repoArgs(), "--body-file", "-"],
-    body,
-  );
-  console.log(`Commented the change on #${number}.`);
 }
 
 // Only when run as the entry point — `brokenFixtures` is imported by the
