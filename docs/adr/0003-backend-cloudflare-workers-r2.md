@@ -1,8 +1,8 @@
 # ADR-0003 — Backend: Cloudflare Workers + R2 + CDN
 
 - **Date:** 2026-05-06
-- **Updated:** 2026-11-13 — v5: records the deployed state
-- **Status:** Accepted (v5; Workers deployed 2026-05-10)
+- **Updated:** 2026-11-22 — v6: records that the edge does not cache the payloads
+- **Status:** Accepted (v6; Workers deployed 2026-05-10)
 - **Decider:** Lixold
 - **Supersedes:** v1–v3 (GitHub Actions cron jobs)
 - **Related:** [ADR-0002](0002-data-sources-and-apis.md), [ADR-0005](0005-static-json-api-via-cdn.md)
@@ -16,6 +16,7 @@
 | v3 | 2026-05-09 | Off-beat cron schedule, `fetch_network_stats.py` |
 | v4 | 2026-05-10 | Migration to Cloudflare Workers (JS); GitHub Actions removed; deployed |
 | v5 | 2026-11-13 | Text brought in line with what is deployed: Python scripts removed, shared helpers in `workers/_shared/`, `fast-xml-parser` for RSS, the cron schedules as configured, BTC Nodes as the node source, the `Cache-Control` values the Workers write, Worker settings (no public URLs, observability), the manual deploy workflow on Node 24 and Wrangler 4, and the CDN watchdog |
+| v6 | 2026-11-22 | Cache-Control policy: the edge does not cache the JSON payloads (verified), and what has to change before a cache rule may |
 
 ## Context
 
@@ -148,6 +149,21 @@ The Workers write these values as the object's `Cache-Control` header:
 | `news-*.json` | `public, max-age=900` (15 min) |
 | `fx-rates.json` | `public, max-age=86400` (1 d) |
 | `network-health.json` | `public, max-age=86400` (1 d) |
+
+**The edge does not cache these files.** Checked on 2026-11-22 against
+`fx-rates.json`, `network-health.json`, `market.json` and `news-en.json`:
+every response carries `cf-cache-status: DYNAMIC`, so the zone has no
+cache rule for JSON and each request is served from R2 as it stands. The
+`max-age` values above therefore only reach caches outside Cloudflare.
+The app's HTTP client keeps no HTTP cache and the CDN watchdog fetches
+fresh, so neither sees a copy older than the object itself.
+
+The one-day value on the two daily files is only safe under that
+condition. A cache rule that caches JSON on `data.bitcoin-dashboard.app`
+would let a copy taken just before a run be served for another day — up
+to about 48 h old data for the app and the watchdog. Before such a rule
+is added, `fx-rates.json` and `network-health.json` drop to a `max-age`
+of one to three hours in the same change.
 
 ## Cost
 
