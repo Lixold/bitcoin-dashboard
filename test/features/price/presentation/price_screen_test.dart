@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/core/format/money_format.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
 import 'package:bitcoin_dashboard/core/theme/app_colors.dart';
@@ -20,6 +19,7 @@ import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_trend_chart.dart';
+import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

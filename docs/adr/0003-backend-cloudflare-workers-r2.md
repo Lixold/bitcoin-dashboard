@@ -151,12 +151,15 @@ The Workers write these values as the object's `Cache-Control` header:
 | `network-health.json` | `public, max-age=86400` (1 d) |
 
 **The edge does not cache these files.** Checked on 2026-11-22 against
-`fx-rates.json`, `network-health.json`, `market.json` and `news-en.json`:
-every response carries `cf-cache-status: DYNAMIC`, so the zone has no
+every payload the CDN watchdog lists (`tools/cdn-watchdog/payloads.js`):
+each response carries `cf-cache-status: DYNAMIC`, so the zone has no
 cache rule for JSON and each request is served from R2 as it stands. The
 `max-age` values above therefore only reach caches outside Cloudflare.
-The app's HTTP client keeps no HTTP cache and the CDN watchdog fetches
-fresh, so neither sees a copy older than the object itself.
+The app's HTTP client keeps no HTTP cache; its own payload caches in the
+local Hive boxes add at most their TTL (three hours for `fx-rates.json`,
+one hour for `network-health.json`). The CDN watchdog reads exactly the
+URL the app reads, so without an edge cache it sees the object as it
+stands.
 
 The one-day value on the two daily files is only safe under that
 condition. A cache rule that caches JSON on `data.bitcoin-dashboard.app`
