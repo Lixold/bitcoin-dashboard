@@ -199,11 +199,11 @@ skipped for that run and the others are still published.
 ## Keyword filter
 
 The filter is the same for every language: an item stays if its title or
-description, folded to lower case without diacritics, contains `bitcoin`, `btc`,
-`satoshi` or `lightning`. "blockchain" is deliberately left out; it is too
+description, folded to lower case without diacritics, contains one of the
+Bitcoin keywords as a whole word. "blockchain" is deliberately left out; it is too
 generic. The word "bitcoin" is spelled the same in most languages, so the list
-needs no per-language additions. The definition is in
-`workers/_shared/news_pipeline.js` and the reasoning in ADR-0006.
+needs no per-language additions. The keyword list and its reasoning are in
+ADR-0006; the definition is in `workers/_shared/news_pipeline.js`.
 
 ## Open decisions
 

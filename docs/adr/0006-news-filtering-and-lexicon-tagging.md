@@ -48,10 +48,28 @@ sentiment from word lists, and publish one JSON file per language.
 Option C, built as one shared pipeline with one thin Worker per language.
 
 **Filter.** An item is kept when its title or description contains one of
-`bitcoin`, `btc`, `satoshi` or `lightning` (`KEYWORD_FILTER` in
-`workers/_shared/news_pipeline.js`). The text is Unicode-folded first, so
-diacritics and case do not matter. "blockchain" is deliberately not a
-keyword: it is too generic and lets general crypto news through.
+`bitcoin`, `bitcoins`, `btc`, `satoshi`, `satoshis`, `lightning network` or
+`lightning-network` as a whole word (`KEYWORD_FILTER` in
+`workers/_shared/news_pipeline.js`, matched through `compileAlternation` like
+the lexicon). The text is Unicode-folded first, so diacritics and case do not
+matter. "blockchain" is deliberately not a keyword: it is too generic and lets
+general crypto news through. A bare `lightning` is not one either: on its own
+it matches weather stories, and next to a Bitcoin term the item passes on that
+term anyway.
+
+Before the filter reads the description, the WordPress footer — "The post …
+appeared first on …" and "Der Beitrag … erschien zuerst auf …" — is stripped,
+and the shipped description and the classifiers read it without the footer
+too. The footer names the publisher, and a name such as BTC-ECHO reads as
+`btc` on a word boundary.
+
+*Amended 2026-11-22 (#131).* The filter was first a substring test against
+`bitcoin`, `btc`, `satoshi` and `lightning`. That let `btc` hit publisher
+names (`newsbtc`, `btc-echo`), so any item whose footer named NewsBTC or
+BTC-ECHO passed whatever it was about. The plurals were added because a whole
+word match no longer finds `bitcoin` inside `bitcoins`. Compounds written as
+one word, such as German `Bitcoinkurs`, no longer match; the hyphenated form
+(`Bitcoin-Kurs`) does.
 
 **Sentiment.** Count the positive and the negative lexicon hits in title and
 description. More positive hits give `positive`, more negative hits
@@ -98,7 +116,7 @@ are listed in [news feed sources](../research/news-feed-sources.md).
   Sentiment describes the wording of a headline, not the market, and the app
   must present it as that.
 - The filter keeps general crypto articles that happen to mention Bitcoin and
-  drops Bitcoin articles that avoid all four words.
+  drops Bitcoin articles that avoid every keyword.
 - How many items a language publishes depends on its feed mix and the
   filter. The English feed has published as few as one item per run;
   a floor and a feed mix are a policy question tracked in issue #60.
