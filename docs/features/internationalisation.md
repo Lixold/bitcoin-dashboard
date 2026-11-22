@@ -69,14 +69,28 @@ lib/l10n/
 
 **Locale detection at launch** (F09.3):
 
-1. Read the device locale.
-2. Find the matching supported locale.
-3. Fall back to English.
-4. Set the default currency from the locale's region (de-DE gives EUR, ja-JP
-   gives JPY).
-5. Load the stored settings; they override the locale default.
+1. Read the device's preferred locales.
+2. The language is the first of them the app ships; otherwise English.
+3. The currency follows the region of the *primary* device locale, from the
+   table below; a region that is missing, or whose currency `fx-rates.json`
+   does not carry, gives USD. de-DE gives German and EUR, de-CH German and
+   CHF, fr-FR English and EUR, ja-JP English and JPY.
+4. Load the stored settings; a stored value overrides the detected one,
+   field by field.
 
-Until this is built the app starts with English and USD.
+The detected values are not written to the settings box. The box holds what
+the reader chose; a reader who has chosen nothing keeps following the device.
+The pure mapping is `LocaleDefaults` in `lib/features/settings/domain/`.
+
+| Currency | Regions |
+|---|---|
+| EUR | AT, BE, BG, CY, DE, EE, ES, FI, FR, GR, HR, IE, IT, LT, LU, LV, MT, NL, PT, SI, SK, AD, MC, SM, VA |
+| CHF | CH, LI |
+| USD | US, PR, EC, SV, PA |
+| One region each | AU AUD, BR BRL, CA CAD, CN CNY, CZ CZK, DK DKK, GB GBP, HK HKD, HU HUF, ID IDR, IL ILS, IN INR, IS ISK, JP JPY, KR KRW, MX MXN, MY MYR, NO NOK, NZ NZD, PH PHP, PL PLN, RO RON, SE SEK, SG SGD, TH THB, TR TRY, ZA ZAR |
+
+Only currencies of the ECB set are mapped; a test holds the table against
+the captured `fx-rates.json`.
 
 **Numbers and dates** are formatted with `intl`: `NumberFormat.currency` for
 prices, `NumberFormat.percentPattern` for percentages, `NumberFormat.compact`

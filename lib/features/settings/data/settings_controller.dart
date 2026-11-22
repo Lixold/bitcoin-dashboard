@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../domain/app_settings.dart';
+import '../domain/locale_defaults.dart';
+import 'device_locales_provider.dart';
 
 /// Persisted, app-wide settings. Backed by a single Hive box so we avoid
 /// pulling in a serialiser just for three primitive fields.
@@ -23,13 +26,20 @@ class SettingsController extends Notifier<AppSettings> {
   // non-string write before runtime.
   Box<String> get _box => Hive.box<String>(boxName);
 
+  /// A stored value always wins; only a field with nothing stored falls
+  /// back to what the device locale suggests (F09.3, #136). The detected
+  /// values are not written back: the box holds what the reader chose, and
+  /// a reader who has chosen nothing keeps following the device.
   @override
   AppSettings build() {
-    final defaults = AppSettings.defaults();
+    final detected = LocaleDefaults.resolve(
+      ref.read(deviceLocalesProvider),
+      supportedLocales: AppL10n.supportedLocales,
+    );
     return AppSettings(
-      locale: _readLocale() ?? defaults.locale,
-      themeMode: _readThemeMode() ?? defaults.themeMode,
-      fiatCurrency: _box.get(_kFiatCurrency) ?? defaults.fiatCurrency,
+      locale: _readLocale() ?? detected.locale,
+      themeMode: _readThemeMode() ?? ThemeMode.system,
+      fiatCurrency: _box.get(_kFiatCurrency) ?? detected.fiatCurrency,
     );
   }
 
