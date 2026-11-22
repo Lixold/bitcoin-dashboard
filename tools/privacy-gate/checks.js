@@ -17,7 +17,7 @@ const HOST = `${LABEL}(?:\\.${LABEL})+`;
 
 /** A URL with a scheme, anywhere inside a literal. */
 const SCHEME_URL = new RegExp(
-  `\\b(?:https?|wss?|ftp)://(?:[^/@\\s\\u0000]*@)?(${HOST})`,
+  `(?:\\b(?:https?|wss?|ftp):|^)//(?:[^/@\\s\\u0000]*@)?(${HOST})`,
   "gi",
 );
 
@@ -28,15 +28,15 @@ const WHOLE_HOST = new RegExp(`^(${HOST})(?::\\d+)?(?:/[^\\s]*)?$`, "i");
 const HOST_POSITION = /(?:\bUri\s*\.\s*(?:https?|wss?)\s*\(\s*|\bhost\s*:\s*)$/;
 
 /**
- * Top-level domains a bare literal must end in to count as a host when
- * nothing in front of it says so. Without this, `'history-1y.json'` reads
- * as a host. A host on a TLD missing here is still caught when it carries
- * a scheme or sits in a `Uri.https(...)` / `host:` position.
+ * Endings that make a bare dotted literal a file name rather than a host.
+ * The list fails closed: a dotted literal whose ending is not here counts
+ * as a host, so a host on an unusual TLD is caught and a new file type at
+ * worst produces a finding that adds its extension here.
  */
-const TLDS = new Set([
-  "ai", "app", "at", "be", "ch", "cloud", "co", "com", "de", "dev", "eu",
-  "fr", "info", "int", "io", "me", "net", "news", "nl", "org", "page",
-  "sh", "site", "space", "tech", "to", "tv", "uk", "us", "xyz",
+const FILE_EXTENSIONS = new Set([
+  "arb", "css", "csv", "dart", "gif", "html", "ico", "jpeg", "jpg", "js",
+  "json", "md", "mjs", "cjs", "png", "svg", "toml", "ts", "ttf", "txt",
+  "webp", "xml", "yaml", "yml", "otf", "woff", "woff2", "lock", "log",
 ]);
 
 /**
@@ -56,7 +56,9 @@ export function hostsIn(text, lang) {
     if (whole) {
       const host = whole[1].toLowerCase();
       const byPosition = HOST_POSITION.test(literal.before);
-      if (byPosition || TLDS.has(host.split(".").at(-1))) {
+      const ending = host.split(".").at(-1);
+      const looksLikeTld = /^[a-z]{2,}$/.test(ending);
+      if (byPosition || (looksLikeTld && !FILE_EXTENSIONS.has(ending))) {
         found.push({ host, line: literal.line });
       }
     }
@@ -106,7 +108,16 @@ export function checkHosts(files, privacy) {
   const findings = [];
   for (const file of files) {
     const component = componentOf(file.path);
-    if (component === null) continue;
+    if (component === null) {
+      findings.push({
+        check: "hosts",
+        file: file.path,
+        message:
+          "belongs to no PRIVACY.md component: sources live in lib/, in a " +
+          "Worker directory under workers/ or in a tool under tools/.",
+      });
+      continue;
+    }
     for (const { host, line } of hostsIn(file.text, file.lang)) {
       if (permitted(privacy, host, component)) continue;
       findings.push({
@@ -165,6 +176,15 @@ const BLOCKED_PACKAGES = new Set([
   "smartlook",
   "flutter_uxcam",
   "raygun4flutter",
+  "onesignal_flutter",
+  "flutter_branch_sdk",
+  "appmetrica_plugin",
+  "yandex_mobileads",
+  "clarity_flutter",
+  "statsig",
+  "pendo_sdk",
+  "embrace",
+  "plausible_analytics",
   // npm
   "dd-trace",
   "newrelic",
@@ -244,6 +264,12 @@ const BLOCKED_TOKENS = new Set([
   "inmobi",
   "fullstory",
   "hotjar",
+  "onesignal",
+  "appmetrica",
+  "mobileads",
+  "statsig",
+  "pendo",
+  "plausible",
 ]);
 
 /**
@@ -386,6 +412,8 @@ const STORAGE_IMPORTS = ["dart:html", "dart:indexed_db", "package:web/"];
 const HIVE_BOX_CALL =
   /\bHive\s*\.\s*(?:openBox|openLazyBox|box|lazyBox|boxExists|deleteBoxFromDisk|isBoxOpen)\s*(?:<[^()]*?>)?\s*\(\s*([^,)]*)/g;
 const BOX_NAME_ASSIGNMENT = /\bboxName\s*=\s*([^;,\n]+)/g;
+const HIVE_CALL_WITH_PATH =
+  /\bHive\s*\.\s*(?:openBox|openLazyBox)\s*(?:<[^()]*?>)?\s*\([^;]*?\bpath\s*:/g;
 const BOX_NAME_REFERENCE = /^(?:[A-Za-z_]\w*\.)?boxName$/;
 const LITERAL_TOKEN = /^'#(\d+)'$/;
 
@@ -401,6 +429,8 @@ const FILE_APIS = [
     "resolves a storage directory",
   ],
   [/\bHive\s*\.\s*init\s*\(/, "points Hive at a path of its own"],
+  [/\bHive\s*\.\s*initFlutter\s*\(\s*[^\s)]/, "points Hive at a path of its own"],
+  [/\bBoxCollection\s*\.\s*open\s*\(/, "opens a Hive box collection"],
 ];
 
 function lineAt(skeleton, index) {
@@ -480,9 +510,13 @@ export function checkPersistence(files, pubspec, privacy) {
         return;
       }
       if (!BOX_NAME_REFERENCE.test(arg)) {
+        const shown = arg.replace(
+          /'#(\d+)'/g,
+          (_, n) => `'${literals[Number(n)].text}'`,
+        );
         report(
           lineAt(skeleton, index),
-          `${what} \`${arg}\`, which is neither a listed name nor a ` +
+          `${what} \`${shown}\`, which is neither a listed name nor a ` +
             "`boxName` constant, so the gate cannot tell which box it is.",
         );
       }
@@ -493,6 +527,13 @@ export function checkPersistence(files, pubspec, privacy) {
     }
     for (const match of skeleton.matchAll(BOX_NAME_ASSIGNMENT)) {
       judgeBoxArgument(match[1], match.index, "declares the box name");
+    }
+    for (const match of skeleton.matchAll(HIVE_CALL_WITH_PATH)) {
+      report(
+        lineAt(skeleton, match.index),
+        "opens a Hive box at a `path:` of its own, outside the sandbox " +
+          "directory `Hive.initFlutter()` sets.",
+      );
     }
     for (const [pattern, what] of FILE_APIS) {
       const global = new RegExp(pattern.source, "g");

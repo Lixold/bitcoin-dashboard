@@ -8,7 +8,9 @@
 //   node tools/privacy-gate/run.js [--root=<path>]
 //
 // Exit code: 0 when every check passes, 1 when any finds a violation, 2
-// when the gate cannot run (PRIVACY.md unparseable, a lock file missing).
+// when the gate cannot run: PRIVACY.md unparseable, a required lock file
+// missing, or a source tree that holds no sources. A gate that read
+// nothing must not be able to say PASS.
 //
 // What is read:
 //   * hosts — every Dart file under lib/ and every JavaScript file under
@@ -39,6 +41,12 @@ const SKIPPED_DIRS = new Set([
 ]);
 const TEST_FILE = /(?:_test\.dart|\.test\.(?:m|c)?js|\.test\.ts)$/;
 
+/** Lock files the package check must read; a missing one stops the gate. */
+const REQUIRED_LOCKS = ["pubspec.lock", "workers/package-lock.json"];
+
+/** Trees that must hold at least one source file. */
+const SOURCE_TREES = ["lib", "workers", "tools"];
+
 function walk(root, dir, visit) {
   if (!existsSync(dir)) return;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -63,7 +71,8 @@ export function runGate(root) {
 
   const sources = [];
   const locks = [];
-  for (const top of ["lib", "workers", "tools"]) {
+  for (const top of SOURCE_TREES) {
+    const before = sources.length;
     walk(root, join(root, top), (path) => {
       if (path.endsWith("/package-lock.json")) {
         locks.push({ path, text: read(path) });
@@ -73,8 +82,19 @@ export function runGate(root) {
       if (lang === null || TEST_FILE.test(path)) return;
       sources.push({ path, text: read(path), lang });
     });
+    if (sources.length === before) {
+      throw new Error(`${top}/ holds no Dart or JavaScript sources`);
+    }
+  }
+  if (!existsSync(join(root, "pubspec.lock"))) {
+    throw new Error("pubspec.lock is missing");
   }
   locks.unshift({ path: "pubspec.lock", text: read("pubspec.lock") });
+  for (const lock of REQUIRED_LOCKS) {
+    if (!locks.some((l) => l.path === lock)) {
+      throw new Error(`${lock} is missing`);
+    }
+  }
 
   return [
     ...checkHosts(sources, privacy),

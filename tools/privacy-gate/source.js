@@ -45,6 +45,7 @@ export function scanSource(text, lang) {
   function regexAllowed() {
     const prev = skeleton.trimEnd();
     if (prev === "") return true;
+    if (prev.endsWith("++") || prev.endsWith("--")) return false;
     if (REGEX_AFTER.includes(prev.at(-1))) return true;
     return REGEX_AFTER_WORD.test(prev);
   }

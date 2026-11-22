@@ -50,10 +50,29 @@ describe("hostsIn", () => {
     assert.deepEqual(hosts("DataSource(host: 'svc.zz')"), ["svc.zz"]);
   });
 
-  test("file names and dotted keys are not hosts", () => {
+  test("file names are not hosts", () => {
     assert.deepEqual(
-      hosts("f('history-1y.json'); g('price.usd'); h('lib.js');"),
+      hosts("f('history-1y.json'); g('assets/icon.svg'); h('0.1.0');"),
       [],
+    );
+  });
+
+  test("a bare host on any other ending counts, so the list fails closed", () => {
+    assert.deepEqual(hosts("const kHost = 'api.example.ru';"), [
+      "api.example.ru",
+    ]);
+  });
+
+  test("a protocol-relative URL", () => {
+    assert.deepEqual(hosts("const u = '//cdn.example.com/a.js';"), [
+      "cdn.example.com",
+    ]);
+  });
+
+  test("JS: a host after a postfix ++ / is not hidden by a regex guess", () => {
+    assert.deepEqual(
+      hosts("let n = i++ / 2; const u = 'https://evil.example.com/x';", "js"),
+      ["evil.example.com"],
     );
   });
 
@@ -99,6 +118,15 @@ describe("check 1 — hosts", () => {
     assert.match(findings[0].message, /collector\.example\.com/);
   });
 
+  test("a source outside every component fails rather than being skipped", () => {
+    const findings = checkHosts(
+      [js("workers/helper.js", "fetch('https://api.example.com')")],
+      privacy,
+    );
+    assert.equal(findings.length, 1);
+    assert.match(findings[0].message, /belongs to no PRIVACY\.md component/);
+  });
+
   test("a host is allowed per component, not globally", () => {
     const findings = checkHosts(
       [js("workers/cron-b/src/index.js", "fetch('https://feed.example.org')")],
@@ -129,6 +157,7 @@ describe("check 2 — packages", () => {
   });
 
   test("ordinary packages and listed exceptions pass", () => {
+    assert.match(packageVerdict("onesignal_flutter"), /blocklist/);
     for (const name of ["dio", "hive", "fast-xml-parser", "threads", "leak_tracker"]) {
       assert.equal(packageVerdict(name), null, name);
     }
@@ -212,6 +241,26 @@ Future<void> main() async {
     assert.equal(findings.length, 2);
     assert.match(findings[0].message, /usage_v1/);
     assert.match(findings[1].message, /events/);
+  });
+
+  test("a box at a path of its own fails, even when listed", () => {
+    const findings = judge([
+      dart(
+        "lib/a.dart",
+        "final b = Hive.openBox<String>('settings_v1', path: '/tmp');\n" +
+          "final c = Hive.initFlutter('elsewhere');\n" +
+          "final d = BoxCollection.open('x', {'a'});",
+      ),
+    ]);
+    assert.deepEqual(findings.map((f) => f.line), [1, 2, 3]);
+  });
+
+  test("an untraceable box name prints the literal, not the skeleton", () => {
+    const findings = judge([
+      dart("lib/a.dart", "static const String boxName = 'a' + 'b';"),
+    ]);
+    assert.equal(findings.length, 1);
+    assert.match(findings[0].message, /`'a' \+ 'b'`/);
   });
 
   test("a box name the gate cannot trace fails", () => {

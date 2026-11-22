@@ -165,6 +165,33 @@ describe("each check bites", () => {
     }
   });
 
+  test("a missing Workers lock file stops the gate instead of passing it", () => {
+    const path = join(dir, "workers", "package-lock.json");
+    const original = readFileSync(path, "utf8");
+    rmSync(path);
+    try {
+      const result = gate(dir);
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /workers\/package-lock\.json is missing/);
+    } finally {
+      writeFileSync(path, original);
+    }
+  });
+
+  test("an empty source tree stops the gate instead of passing it", () => {
+    const empty = mkdtempSync(join(tmpdir(), "privacy-gate-empty-"));
+    try {
+      for (const path of ["PRIVACY.md", "pubspec.yaml", "pubspec.lock"]) {
+        cpSync(join(ROOT, path), join(empty, path));
+      }
+      const result = gate(empty);
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /lib\/ holds no Dart or JavaScript sources/);
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
   test("an unparseable PRIVACY.md stops the gate instead of passing it", () => {
     const path = join(dir, "PRIVACY.md");
     const original = readFileSync(path, "utf8");

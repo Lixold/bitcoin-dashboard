@@ -36,8 +36,9 @@ that violates them does not get merged:
   [ADR-0002](docs/adr/0002-data-sources-and-apis.md) and listed in the
   host allowlist in [PRIVACY.md](PRIVACY.md). No silent new endpoints.
 
-**The `Privacy Gate` check enforces the last four on every pull
-request** (`tools/privacy-gate/`, #39). It fails when a Dart or Worker
+**The `Privacy Gate` check enforces three of them on every pull
+request** — no tracking dependency, no unlisted host, no persistence
+beyond the listed boxes (`tools/privacy-gate/`, #39). It fails when a Dart or Worker
 source names a host that the `PRIVACY.md` allowlist does not list for that
 component, when `pubspec.lock` or a `package-lock.json` holds an
 analytics, telemetry, crash-reporting or advertising package (a
