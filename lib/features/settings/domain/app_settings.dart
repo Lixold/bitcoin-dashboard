@@ -13,13 +13,6 @@ class AppSettings {
     required this.fiatCurrency,
   });
 
-  /// Sensible defaults for the very first launch.
-  factory AppSettings.defaults() => const AppSettings(
-    locale: Locale('en'),
-    themeMode: ThemeMode.system,
-    fiatCurrency: 'USD',
-  );
-
   final Locale locale;
   final ThemeMode themeMode;
 

@@ -115,8 +115,8 @@ declared `BandScale`; every text is a localised ARB key
 ([CLAUDE.md §5](../../CLAUDE.md)).
 
 **Localisation.** Language and currency are settings, persisted locally;
-they start as English and USD. Detecting the device locale on first launch is
-requirement F09.3. Currency conversion happens on the device:
+until the reader chooses, they follow the device locale, falling back to
+English and USD (F09.3). Currency conversion happens on the device:
 `price_usd × fx_rates["USD"][currency]`, from one matrix document that serves
 every currency, so changing the currency is immediate and costs no request. See
 [internationalisation](../features/internationalisation.md).

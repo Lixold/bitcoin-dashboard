@@ -74,7 +74,7 @@ void main() {
     await pumpAppRoot(tester);
     await tester.pumpAndSettle();
 
-    // USD is the first-launch default in AppSettings.defaults().
+    // The test device is en-US, so the first-launch currency is USD.
     expect(find.text('USD / BTC'), findsOneWidget);
 
     await tester.tap(_gearIcon);
