@@ -1,7 +1,7 @@
 # ADR-0001 — Flutter as the cross-platform tech stack
 
 - **Date:** 2026-05-06
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-11-22 for the minimum versions)
 - **Decider:** Lixold
 
 ## Context
@@ -77,8 +77,17 @@ long-term support.
 | Local cache & settings | Hive (`hive` + `hive_flutter`) — one box for settings, one per cached file |
 | Static analysis | `flutter_lints`, `riverpod_lint`, `analysis_options.yaml` with `strict-casts` + `strict-inference` + `strict-raw-types` |
 | Internationalisation | `flutter_localizations` + `intl` + ARB files via `gen-l10n` (configured in `l10n.yaml`) |
-| Minimum versions | macOS 13, Windows 10, iOS 16, Android 9 (API 28) |
+| Minimum versions | macOS 10.15, Windows 10, iOS 13, Android 7.0 (API 24) — see the amendment below |
 | Web | Internal development target only, not a release target |
+
+*Amended 2026-11-22 (#128).* The minimums were first written as macOS 13,
+iOS 16 and Android 9 (API 28), while the platform projects kept Flutter's own
+minimums: `MACOSX_DEPLOYMENT_TARGET = 10.15`, `IPHONEOS_DEPLOYMENT_TARGET =
+13.0` and `minSdk = flutter.minSdkVersion`, which resolves to API 24 on the
+pinned Flutter 3.41.9. Nothing in the stack needs the higher numbers, so the
+documentation now follows the projects rather than the other way round.
+Android's minimum is pinned as `minSdk = 24` in `android/app/build.gradle.kts`
+so that a Flutter upgrade cannot move it without a change here.
 
 ## Consequences
 

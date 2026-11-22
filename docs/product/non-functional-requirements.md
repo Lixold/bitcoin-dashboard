@@ -8,10 +8,10 @@ NF03 and NF04 are binding constraints, not goals
 
 | ID | Requirement |
 |---|---|
-| NF01.1 | Native app for macOS (minimum macOS 13 Ventura) |
+| NF01.1 | Native app for macOS (minimum macOS 10.15 Catalina) |
 | NF01.2 | Native app for Windows (minimum Windows 10) |
-| NF01.3 | Native app for iOS (minimum iOS 16) |
-| NF01.4 | Native app for Android (minimum Android 9, API 28) |
+| NF01.3 | Native app for iOS (minimum iOS 13) |
+| NF01.4 | Native app for Android (minimum Android 7.0, API 24) |
 | NF01.5 | Linux where possible (no app store required) |
 
 Web is a development and preview target only.

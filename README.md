@@ -69,10 +69,10 @@ Live data (price, mempool, fees, sentiment) is fetched **directly** by the app f
 
 | Platform | Minimum Version |
 |---|---|
-| macOS | 13+ |
+| macOS | 10.15+ (Catalina) |
 | Windows | 10+ |
-| iOS | 16+ |
-| Android | 9+ (API 28) |
+| iOS | 13+ |
+| Android | 7.0+ (API 24) |
 | Linux | ✓ |
 
 ---
