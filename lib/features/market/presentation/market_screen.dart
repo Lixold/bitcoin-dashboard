@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_header.dart';
@@ -425,7 +426,7 @@ class _SentimentError extends StatelessWidget {
             children: [
               BrandIcon(
                 UiGlyph.alert,
-                size: 20,
+                size: AppSizes.titleGlyph,
                 color: AppColors.warningFor(theme.brightness),
               ),
               const SizedBox(width: AppSpacing.s3),
