@@ -105,7 +105,7 @@ function describeFailure(url, timeoutMs, signal, err) {
  * Note: this helper deliberately does not retry. Worker cron triggers
  * already fire on a schedule, and any retry budget worth having should be
  * orchestrated at the task level (per-feed, per-range) so a stuck retry
- * loop cannot starve other independent units of work.
+ * loop cannot starve other independent units of work — see `withRetry`.
  */
 export async function getJson(
   url,
@@ -133,6 +133,47 @@ export async function getText(
   { timeoutMs = UPSTREAM_TIMEOUT_MS } = {},
 ) {
   return getWithTimeout(url, extraHeaders, timeoutMs, (res) => res.text());
+}
+
+// === Task-level retry =======================================================
+
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Run `task` and, if it throws, run it again after each delay in
+ * `delaysMs` — `delaysMs.length + 1` attempts in total. Resolves with the
+ * first result; rejects with the last error once every attempt has failed.
+ *
+ * This is the task-level retry budget the note on `getJson` defers to. It
+ * wraps one independent unit of work (one upstream source, one feed), so a
+ * retry loop can only delay its own unit and never a sibling's. A task
+ * should be retried here only where the Worker's own cadence is too slow
+ * to absorb a transient failure — a daily run that gives up on the first
+ * error publishes that error for a whole day.
+ *
+ * `sleep` is injectable so tests do not wait for real time.
+ */
+export async function withRetry(
+  label,
+  task,
+  { delaysMs, sleep = sleepMs } = {},
+) {
+  const waits = delaysMs ?? [];
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await task();
+    } catch (err) {
+      const total = waits.length + 1;
+      if (attempt >= total) throw err;
+      const wait = waits[attempt - 1];
+      const msg = err && err.message ? err.message : String(err);
+      console.warn(
+        `${label}: attempt ${attempt}/${total} failed (${msg}) — ` +
+          `retrying in ${wait / 1000} s`,
+      );
+      await sleep(wait);
+    }
+  }
 }
 
 // === R2 ===================================================================
