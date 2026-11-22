@@ -11,10 +11,11 @@ import '../../navigation/domain/nav_section.dart';
 import '../domain/mining_pool.dart';
 import '../domain/network_health_snapshot.dart';
 import '../domain/pool_concentration.dart';
+import 'network_statement_parts.dart';
 import 'pool_share_list.dart';
 import 'share_format.dart';
-import 'network_statement_parts.dart';
 
+/// Who bundles the hashrate: the largest pool and the top three.
 class PoolsStatement extends StatelessWidget {
   const PoolsStatement({
     super.key,
@@ -62,7 +63,7 @@ class PoolsStatement extends StatelessWidget {
               badgeLabel: _badgeLabel(l10n, concentration.verdict),
               tone: tone,
               infoLabel: l10n.networkPoolsInfoTrigger,
-              onInfo: () => showStatementInfo(
+              onInfo: () => showNetworkStatementInfo(
                 context,
                 title: l10n.networkPoolsInfoTitle,
                 body: l10n.networkPoolsInfoBody,

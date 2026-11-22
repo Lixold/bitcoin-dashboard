@@ -11,8 +11,8 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../navigation/domain/nav_section.dart';
 import '../domain/network_health_snapshot.dart';
 import '../domain/node_count.dart';
-import 'node_count_format.dart';
 import 'network_statement_parts.dart';
+import 'node_count_format.dart';
 
 /// How many reachable full nodes carry the network.
 ///
@@ -72,7 +72,7 @@ class NodesStatement extends StatelessWidget {
               // direction, and the direction carries no verdict.
               tone: StatementTone.positive,
               infoLabel: l10n.networkNodesInfoTrigger,
-              onInfo: () => showStatementInfo(
+              onInfo: () => showNetworkStatementInfo(
                 context,
                 title: l10n.networkNodesInfoTitle,
                 body: l10n.networkNodesInfoBody,

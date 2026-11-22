@@ -5,16 +5,16 @@ import '../../../core/format/percent_format.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/widgets/loading_skeleton.dart';
+import '../../../core/widgets/segmented_control.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../core/widgets/segmented_control.dart';
 import '../data/history_provider.dart';
 import '../domain/market_snapshot.dart';
 import '../domain/price_history.dart';
 import '../domain/price_range.dart';
 import '../domain/price_trend.dart';
-import 'price_trend_chart.dart';
 import 'price_statement_parts.dart';
+import 'price_trend_chart.dart';
 
 /// Which way the price has gone over the range the reader picked.
 ///

@@ -6,9 +6,9 @@ import '../../../core/widgets/brand_icon.dart';
 
 /// The long explanation behind a verdict's `?` trigger.
 ///
-/// Both statements on this screen explain a term this way, so the sheet
+/// The node and pool statements both explain a term this way, so the sheet
 /// is written once and takes the copy from its caller.
-Future<void> showStatementInfo(
+Future<void> showNetworkStatementInfo(
   BuildContext context, {
   required String title,
   required String body,

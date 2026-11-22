@@ -10,9 +10,10 @@ import '../domain/mempool_snapshot.dart';
 
 /// A fee in sat/vB: whole numbers stay whole, a fractional rate keeps up
 /// to two decimals.
-String formatFee(String locale, double fee) => (NumberFormat.decimalPattern(
-  locale,
-)..maximumFractionDigits = 2).format(fee);
+String mempoolFeeFigure(String locale, double fee) =>
+    (NumberFormat.decimalPattern(
+      locale,
+    )..maximumFractionDigits = 2).format(fee);
 
 /// The evidence: the other two fees, each labelled by what it buys, and
 /// the source.
@@ -48,11 +49,11 @@ class MempoolFeeRows extends StatelessWidget {
           const SizedBox(height: AppSpacing.s2),
           _FeeRow(
             label: l10n.mempoolFeeNextBlock,
-            fee: formatFee(locale, snapshot.fastestFee),
+            fee: mempoolFeeFigure(locale, snapshot.fastestFee),
           ),
           _FeeRow(
             label: l10n.mempoolFeeNoPromise,
-            fee: formatFee(locale, snapshot.economyFee),
+            fee: mempoolFeeFigure(locale, snapshot.economyFee),
             isLast: true,
           ),
           const SizedBox(height: AppSpacing.s3),

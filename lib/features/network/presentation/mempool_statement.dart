@@ -92,7 +92,10 @@ class _MempoolData extends StatelessWidget {
       figures: _LoadFigure(snapshot: snapshot, band: band, locale: locale),
       insight: InsightPill(
         category: l10n.mempoolInsightCategory,
-        text: band.key.insight(l10n, formatFee(locale, snapshot.hourFee)),
+        text: band.key.insight(
+          l10n,
+          mempoolFeeFigure(locale, snapshot.hourFee),
+        ),
         tone: band.tone,
       ),
       evidence: MempoolFeeRows(snapshot: snapshot, locale: locale),
