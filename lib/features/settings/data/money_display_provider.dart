@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/settings/data/settings_controller.dart';
-import '../fx/fx_provider.dart';
-import 'money_format.dart';
+import '../../../core/format/money_format.dart';
+import '../../../core/fx/fx_provider.dart';
+import 'settings_controller.dart';
 
 /// What every amount in the app is rendered in, this frame.
 ///
@@ -12,12 +12,14 @@ import 'money_format.dart';
 /// and asks it per amount; no screen reads a rate or a setting to decide
 /// how to render money.
 ///
-/// **It reaches from `core/` into `features/settings/`, as the router
-/// does.** The currency is not a property of the settings screen — that
-/// screen only happens to be where it is changed. It is an app-wide
-/// preference that governs every figure on every screen, so the thing that
-/// applies it belongs next to the formatter it feeds rather than inside
-/// the one feature that edits it.
+/// **It lives in the settings feature, not in `core/`.** The currency is
+/// an app-wide preference, but the setting that holds it belongs to this
+/// feature, and `core/` does not depend on a feature (#140). What `core/`
+/// keeps is everything that does not need the setting: the formatter and
+/// [MoneyDisplay.resolve] in `money_format.dart`, and the rates in
+/// [fxRatesProvider]. A screen that renders money therefore imports this
+/// one file from settings, as the price screen already does for the
+/// currency picker.
 ///
 /// The loading flag is passed through rather than collapsed into "no
 /// rates": a reader whose rates are still in flight is not a reader whose

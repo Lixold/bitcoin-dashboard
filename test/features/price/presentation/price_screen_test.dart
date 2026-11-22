@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:bitcoin_dashboard/core/format/money_display_provider.dart';
+import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/core/format/money_format.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
 import 'package:bitcoin_dashboard/core/theme/app_colors.dart';
