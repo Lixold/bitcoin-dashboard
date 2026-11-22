@@ -26,7 +26,8 @@
 // what fails changes, nothing when it was said recently, and a short
 // heartbeat once a day while an unchanged failure lasts — so a long
 // outage leaves a dated trail on the issue instead of a row of green
-// runs that look like nothing happened.
+// runs that look like nothing happened. The quiet runs in between carry
+// a warning annotation on the run itself.
 
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -319,13 +320,20 @@ async function main() {
       comment(number, renderHeartbeat(results, now, history));
       console.log(`Commented a heartbeat on #${number}.`);
       return;
-    case "quiet":
-      console.log(
-        `#${number} already says this, last at ` +
-          `${history.lastAt.toISOString()} — the next heartbeat is due a ` +
-          "day after that.",
-      );
+    case "quiet": {
+      const said = `#${number} already says this, last at ${history.lastAt.toISOString()}`;
+      console.log(`${said} — the next heartbeat is due a day after that.`);
+      // The run itself carries the sign of life between heartbeats: a
+      // warning annotation shows on the run in the Actions list without
+      // opening its summary, and leaves the issue and the exit code alone.
+      if (process.env.GITHUB_ACTIONS === "true") {
+        console.log(
+          `::warning title=CDN watchdog: still failing::${failing.length} of ` +
+            `${results.length} payloads still failing, unchanged; ${said}.`,
+        );
+      }
       return;
+    }
     case "recovery":
       comment(number, renderRecovery(results, now));
       console.log(`Commented recovery on #${number}.`);

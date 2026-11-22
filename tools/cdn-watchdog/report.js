@@ -162,14 +162,23 @@ export function renderReport(results, now, context = {}) {
   );
 
   if (everyPayloadFailed(results)) {
+    const nothingArrived = failing.every((r) =>
+      r.findings.every((f) => f.mode === "blocked" || f.mode === "unreachable"),
+    );
     lines.push(
       "### Every payload failed at once",
       "",
       "The files come from independent Workers, and those do not stop " +
-        "together. A failure across the whole table points at the path " +
-        "between the CDN and this job — the edge, its security rules, DNS, " +
-        "the runner's network — not at the files. Read the rows below as " +
-        "one finding, not as many.",
+        "together. A failure across the whole table points at what they " +
+        "share, not at any one producer. " +
+        (nothingArrived
+          ? "None of the files arrived, so look at the path between the " +
+            "CDN and this job — the edge, its security rules, DNS, the " +
+            "runner's network — before looking at the files."
+          : "The files arrived and still fail, so the path works: look at " +
+            "code every Worker shares (`workers/_shared/`, the last deploy) " +
+            "and at the clock this job judges them by.") +
+        " Read the rows below as one finding, not as many.",
       "",
     );
   }
@@ -295,9 +304,10 @@ export function decide({ failing, current, issueOpen, history, now }) {
     return history?.fingerprint === CLEAR_FINGERPRINT ? "none" : "recovery";
   }
   if (history === null || history.fingerprint !== current) return "report";
-  if (now.getTime() - history.lastAt.getTime() >= HEARTBEAT_INTERVAL) {
-    return "heartbeat";
-  }
+  const since = now.getTime() - history.lastAt.getTime();
+  // An unreadable date must not turn into NaN and keep the issue quiet
+  // for good; when in doubt, say something.
+  if (Number.isNaN(since) || since >= HEARTBEAT_INTERVAL) return "heartbeat";
   return "quiet";
 }
 
@@ -317,11 +327,14 @@ export function renderHeartbeat(results, now, history) {
         `\`${r.key}\` (${[...new Set(r.findings.map((f) => shortMode(f.mode)))].join(", ")})`,
     )
     .join(", ");
-  const duration = humanAge(now.getTime() - history.since.getTime());
+  const sinceMs = history.since.getTime();
+  const unchanged = Number.isNaN(sinceMs)
+    ? "unchanged since the last report"
+    : `unchanged since ${history.since.toISOString()} — ` +
+      humanAge(now.getTime() - sinceMs);
   return [
     `Still failing at ${now.toISOString()}: the same ` +
-      `${failing.length} of ${results.length} payloads, unchanged since ` +
-      `${history.since.toISOString()} — ${duration}.`,
+      `${failing.length} of ${results.length} payloads, ${unchanged}.`,
     "",
     `Failing: ${keys}.`,
     "",

@@ -301,13 +301,20 @@ describe("every payload failing at once", () => {
     const heading = "### Every payload failed at once";
     assert.equal(body.split(heading).length - 1, 1);
     assert.ok(body.indexOf(heading) < body.indexOf("| Payload |"));
-    assert.match(body, /points at the path\s+between the CDN and this job/);
+    assert.match(body, /look at the path between the\s+CDN and this job/);
   });
 
-  it("is stated whatever the modes are", () => {
+  it("sends the reader to the path when nothing arrived", () => {
+    assert.match(body, /None of the files arrived, so look at the path/);
+  });
+
+  it("is stated whatever the modes are, and then not blamed on the path", () => {
     const mixed = [failing("market", [stale("x")]), failing("news-en", [thin("y")])];
     assert.equal(everyPayloadFailed(mixed), true);
-    assert.match(renderReport(mixed, NOW), /Every payload failed at once/);
+    const report = renderReport(mixed, NOW);
+    assert.match(report, /Every payload failed at once/);
+    assert.match(report, /the path works: look at\s+code every Worker shares/);
+    assert.doesNotMatch(report, /None of the files arrived/);
   });
 
   it("is not stated while one payload still passes", () => {
@@ -419,6 +426,11 @@ describe("decide", () => {
     );
   });
 
+  it("posts a heartbeat rather than going quiet for good on an unreadable date", () => {
+    const h = history(current, new Date(Number.NaN));
+    assert.equal(decide({ failing: true, current, issueOpen: true, history: h, now: NOW }), "heartbeat");
+  });
+
   it("is a day, the interval the issue trail is read in", () => {
     assert.equal(HEARTBEAT_INTERVAL, DAY);
   });
@@ -453,6 +465,11 @@ describe("renderHeartbeat", () => {
       decide({ failing: true, current: fingerprint(results), issueOpen: true, history: after, now: NOW }),
       "quiet",
     );
+  });
+
+  it("still renders when the start date is unreadable", () => {
+    const odd = { ...history, since: new Date(Number.NaN) };
+    assert.match(renderHeartbeat(results, NOW, odd), /unchanged since the last report\./);
   });
 
   it("is not the report again", () => {
