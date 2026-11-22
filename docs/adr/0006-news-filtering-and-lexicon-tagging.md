@@ -48,8 +48,8 @@ sentiment from word lists, and publish one JSON file per language.
 Option C, built as one shared pipeline with one thin Worker per language.
 
 **Filter.** An item is kept when its title or description contains one of
-`bitcoin`, `bitcoins`, `btc`, `satoshi`, `satoshis`, `lightning network` or
-`lightning-network` as a whole word (`KEYWORD_FILTER` in
+`bitcoin`, `bitcoins`, `btc`, `satoshi`, `satoshis`, `lightning network`,
+`lightning-network` or `lightning-netzwerk` as a whole word (`KEYWORD_FILTER` in
 `workers/_shared/news_pipeline.js`, matched through `compileAlternation` like
 the lexicon). The text is Unicode-folded first, so diacritics and case do not
 matter. "blockchain" is deliberately not a keyword: it is too generic and lets

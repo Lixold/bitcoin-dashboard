@@ -41,12 +41,12 @@ import {
 // The Bitcoin keyword filter, matched on whole words (#131). A plain
 // substring test let `btc` hit publisher names such as `newsbtc`, and a
 // bare `lightning` let weather stories through. `lightning` therefore only
-// counts as `lightning network`; together with any other term the item
-// passes on that term anyway. Plurals are listed because `\b` no longer
+// counts as `lightning network` (or the German `lightning-netzwerk`);
+// together with any other term the item passes on that term anyway. Plurals are listed because `\b` no longer
 // lets `bitcoin` match inside `bitcoins`.
 const KEYWORD_FILTER = [
   "bitcoin", "bitcoins", "btc", "satoshi", "satoshis",
-  "lightning network", "lightning-network",
+  "lightning network", "lightning-network", "lightning-netzwerk",
 ];
 const KEYWORD_ALT = compileAlternation(KEYWORD_FILTER);
 const MAX_ITEMS_PER_FEED = 30;

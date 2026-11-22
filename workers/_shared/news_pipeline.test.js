@@ -452,9 +452,10 @@ describe("isBitcoinItem", () => {
     assert.equal(isBitcoinItem("Markets today", "BITCOIN leads the gains."), true);
   });
 
-  it("keeps the Lightning Network in either spelling", () => {
+  it("keeps the Lightning Network in its English and German spellings", () => {
     assert.equal(isBitcoinItem("Lightning Network capacity grows", ""), true);
     assert.equal(isBitcoinItem("Neuer Rekord im Lightning-Network", ""), true);
+    assert.equal(isBitcoinItem("Kapazität im Lightning-Netzwerk wächst", ""), true);
   });
 
   it("drops a bare lightning, and keeps lightning beside a Bitcoin term", () => {
