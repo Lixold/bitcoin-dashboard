@@ -83,7 +83,7 @@ that declares no `retry:`.
 
 ### Release targets
 
-macOS 13+, Windows 10+, iOS 16+, Android 9+ (API 28), Linux. Web is a
+macOS 10.15+, Windows 10+, iOS 13+, Android 7.0+ (API 24), Linux. Web is a
 development and preview target only (`flutter run -d chrome`), not a
 shipped product — do not add web-only features or web-only workarounds
 to shared code.
