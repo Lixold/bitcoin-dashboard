@@ -43,12 +43,7 @@ class PoolsStatement extends StatelessWidget {
     final sorted = PoolConcentration.sortedByShare(snapshot.pools);
     final topPool = sorted.isEmpty ? null : sorted.first;
 
-    final tone = switch (concentration?.verdict) {
-      ConcentrationVerdict.ok => StatementTone.positive,
-      ConcentrationVerdict.warning => StatementTone.warning,
-      ConcentrationVerdict.critical => StatementTone.negative,
-      null => StatementTone.neutral,
-    };
+    final tone = concentration?.band.tone ?? StatementTone.neutral;
 
     return Statement(
       category: StatementCategory(
@@ -59,8 +54,8 @@ class PoolsStatement extends StatelessWidget {
       verdict: concentration == null
           ? null
           : StatementVerdict(
-              verdict: _verdictLabel(l10n, concentration.verdict),
-              badgeLabel: _badgeLabel(l10n, concentration.verdict),
+              verdict: concentration.verdict.label(l10n),
+              badgeLabel: concentration.verdict.badge(l10n),
               tone: tone,
               infoLabel: l10n.networkPoolsInfoTrigger,
               onInfo: () => showNetworkStatementInfo(
@@ -83,7 +78,15 @@ class PoolsStatement extends StatelessWidget {
               category: concentration.verdict == ConcentrationVerdict.ok
                   ? l10n.networkPoolsInsightCategoryOk
                   : l10n.networkPoolsInsightCategoryAlert,
-              text: _insightText(l10n, locale, concentration),
+              text: concentration.verdict.insight(
+                l10n,
+                topOne: formatShare(locale, concentration.topPoolShare),
+                topThree: formatShare(locale, concentration.topThreeShare),
+                okLimit: formatThreshold(
+                  locale,
+                  PoolConcentration.topThreeWarningThreshold,
+                ),
+              ),
               tone: tone,
             ),
       evidence: Column(
@@ -105,43 +108,6 @@ class PoolsStatement extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _verdictLabel(AppL10n l10n, ConcentrationVerdict verdict) =>
-      switch (verdict) {
-        ConcentrationVerdict.ok => l10n.networkPoolsVerdictOk,
-        ConcentrationVerdict.warning => l10n.networkPoolsVerdictWarning,
-        ConcentrationVerdict.critical => l10n.networkPoolsVerdictCritical,
-      };
-
-  String _badgeLabel(AppL10n l10n, ConcentrationVerdict verdict) =>
-      switch (verdict) {
-        ConcentrationVerdict.ok => l10n.networkPoolsBadgeOk,
-        ConcentrationVerdict.warning => l10n.networkPoolsBadgeWarning,
-        ConcentrationVerdict.critical => l10n.networkPoolsBadgeCritical,
-      };
-
-  String _insightText(
-    AppL10n l10n,
-    String locale,
-    PoolConcentration concentration,
-  ) {
-    final topOne = formatShare(locale, concentration.topPoolShare);
-    final topThree = formatShare(locale, concentration.topThreeShare);
-    return switch (concentration.verdict) {
-      ConcentrationVerdict.ok => l10n.networkPoolsInsightOk(
-        topOne,
-        formatThreshold(locale, PoolConcentration.topThreeWarningThreshold),
-      ),
-      ConcentrationVerdict.warning => l10n.networkPoolsInsightWarning(
-        topOne,
-        topThree,
-      ),
-      ConcentrationVerdict.critical => l10n.networkPoolsInsightCritical(
-        topOne,
-        topThree,
-      ),
-    };
   }
 }
 

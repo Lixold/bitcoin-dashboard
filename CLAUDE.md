@@ -258,12 +258,17 @@ Three rules follow from it:
   writes "> 40 %" and "≥ 80 %" in the same matrix. Every band set is
   unit-tested on both sides of each of its boundaries.
 
-The four verdict types that predate the mechanism — `AthVerdict`,
-`DominanceVerdict`, `TrendVerdict`, `ConcentrationVerdict` — still
-carry their own `verdictFor`. `test/core/bands/band_scale_test.dart`
-holds each of them against a scale that expresses the same matrix, so
-the abstraction is known to fit before anything migrates; migrating
-them is its own issue.
+Every threshold matrix in the app is declared this way, including the
+four that predate the mechanism (#99). Two of them show the edges of
+it:
+
+- **A guard is not a band.** `AthVerdict.atOrAbove` compares the live
+  price with the published high — a different figure from the distance
+  the scale reads — so `AthDistance.bandFor` resolves it in front of
+  `athDistanceScale` rather than as one more band.
+- **Combining figures is the consumer's job.** `PoolConcentration`
+  reads its two shares on two scales and keeps the more severe band;
+  `BandScale` itself only ever reads one figure.
 
 **Definition of Done** — all of these, or it is not done:
 

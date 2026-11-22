@@ -1,3 +1,4 @@
+import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/price/domain/market_dominance.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,6 +46,32 @@ void main() {
       // figure to draw, it is a document to ignore.
       expect(MarketDominance.from(130), isNull);
       expect(MarketDominance.from(-1), isNull);
+    });
+  });
+
+  group('dominanceScale', () {
+    test('carries the tone the screen drew before #99', () {
+      expect(dominanceScale.bandFor(40).tone, StatementTone.warning);
+      expect(dominanceScale.bandFor(50).tone, StatementTone.neutral);
+      expect(dominanceScale.bandFor(60).tone, StatementTone.positive);
+    });
+
+    test('both interior bounds are inclusive', () {
+      expect(dominanceScale.boundaries, [45, 55]);
+      expect(
+        dominanceScale.bands.every((band) => band.fromIsInclusive),
+        isTrue,
+      );
+    });
+
+    test('the bands ascend', () {
+      final bounds = dominanceScale.bands.map((band) => band.from).toList();
+      expect(bounds, [...bounds]..sort());
+    });
+
+    test('the model carries the band it was read into', () {
+      final dominance = MarketDominance.from(57.2)!;
+      expect(dominance.band, same(dominanceScale.bands.last));
     });
   });
 }

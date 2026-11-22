@@ -81,7 +81,7 @@ class _TrendStatement extends StatelessWidget {
     final freshness = history.freshnessAt(now);
     final trend = PriceTrend.from(history);
     final points = history.points.length;
-    final tone = trend == null ? StatementTone.warning : _tone(trend.verdict);
+    final tone = trend == null ? StatementTone.warning : trend.band.tone;
 
     return Statement(
       category: StatementCategory(
@@ -97,8 +97,8 @@ class _TrendStatement extends StatelessWidget {
       verdict: trend == null
           ? null
           : StatementVerdict(
-              verdict: _verdictLabel(l10n, trend.verdict),
-              badgeLabel: _badgeLabel(l10n, trend.verdict),
+              verdict: trend.verdict.label(l10n),
+              badgeLabel: trend.verdict.badge(l10n),
               tone: tone,
               // Short enough for a tooltip, so the trigger carries the
               // whole explanation rather than promising a sheet.
@@ -203,26 +203,6 @@ class _TrendStatement extends StatelessWidget {
   String _period(AppL10n l10n, PriceTrend trend) => trend.readsInHours
       ? l10n.priceTrendSpanHours(trend.spanHours)
       : l10n.priceTrendSpanDays(trend.spanDays);
-
-  StatementTone _tone(TrendVerdict verdict) => switch (verdict) {
-    TrendVerdict.rising => StatementTone.positive,
-    // Neutral, not warning: no direction is not a caution, and the design
-    // draws its marker in the neutral grey.
-    TrendVerdict.sideways => StatementTone.neutral,
-    TrendVerdict.falling => StatementTone.negative,
-  };
-
-  String _verdictLabel(AppL10n l10n, TrendVerdict verdict) => switch (verdict) {
-    TrendVerdict.rising => l10n.priceTrendVerdictUp,
-    TrendVerdict.sideways => l10n.priceTrendVerdictFlat,
-    TrendVerdict.falling => l10n.priceTrendVerdictDown,
-  };
-
-  String _badgeLabel(AppL10n l10n, TrendVerdict verdict) => switch (verdict) {
-    TrendVerdict.rising => l10n.priceTrendBadgeUp,
-    TrendVerdict.sideways => l10n.priceTrendBadgeFlat,
-    TrendVerdict.falling => l10n.priceTrendBadgeDown,
-  };
 }
 
 /// The five ranges, as one connected strip across the statement.

@@ -1,3 +1,4 @@
+import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,6 +181,28 @@ void main() {
         isFalse,
         reason: '36 hours rounds to two days',
       );
+    });
+  });
+
+  group('priceTrendScale', () {
+    test('carries the tone the screen drew before #99', () {
+      expect(priceTrendScale.bandFor(-10).tone, StatementTone.negative);
+      expect(priceTrendScale.bandFor(0).tone, StatementTone.neutral);
+      expect(priceTrendScale.bandFor(10).tone, StatementTone.positive);
+    });
+
+    test('the flat band is open below and closed above', () {
+      // Both edges belong to the level outside them: on an ascending
+      // scale that is an exclusive lower bound and an inclusive one for
+      // the band after it.
+      expect(priceTrendScale.boundaries, [-5, 5]);
+      expect(priceTrendScale.bands[1].fromIsInclusive, isFalse);
+      expect(priceTrendScale.bands[2].fromIsInclusive, isTrue);
+    });
+
+    test('the bands ascend', () {
+      final bounds = priceTrendScale.bands.map((band) => band.from).toList();
+      expect(bounds, [...bounds]..sort());
     });
   });
 }
