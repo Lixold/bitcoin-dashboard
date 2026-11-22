@@ -92,6 +92,92 @@ export function mapPriceSeries(rawPrices) {
   return { timestamps, prices };
 }
 
+// === Write guard ============================================================
+//
+// A `200` from CoinGecko is not proof of a usable payload: `{"prices": []}`
+// or a body whose every pair `mapPriceSeries` drops would otherwise be
+// uploaded over the last good file. The CDN watchdog notices afterwards, but
+// by then the good copy is gone. These checks run before `putJson`; a
+// payload that fails one is not written and its task counts as failed.
+
+/**
+ * Points a healthy range returns, measured on the CDN capture of
+ * 2026-09-13 (`tools/cdn-watchdog/fixtures/cdn-2026-09-13/`) and on
+ * `test/support/fixtures/history-*.json` (1W and 1M of 2026-09-10, 1D, 3M
+ * and 1Y of 2026-11-21) — the same count for each range on every capture:
+ * 1D every 5 min, 1W/1M/3M hourly, 1Y daily, each including both ends.
+ */
+export const EXPECTED_POINTS = {
+  "1D": 288,
+  "1W": 169,
+  "1M": 721,
+  "3M": 2161,
+  "1Y": 366,
+};
+
+/**
+ * Share of `EXPECTED_POINTS` a payload must reach to be written. Half is
+ * generous slack for a source that thins a series now and then, and still
+ * refuses a truncated or emptied body.
+ */
+export const MIN_POINT_SHARE = 0.5;
+
+/** The smallest point count accepted for `range`, inclusive. */
+export function minPoints(range) {
+  return Math.ceil(EXPECTED_POINTS[range] * MIN_POINT_SHARE);
+}
+
+function isFiniteNumber(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+/**
+ * Judge a `history-{range}.json` payload before it is written.
+ *
+ * Returns `null` when it may be written, otherwise the reason it may not.
+ * Pure: no I/O, no clock.
+ */
+export function validateHistory(range, payload) {
+  if (!Object.hasOwn(EXPECTED_POINTS, range)) {
+    return `unknown range ${String(range)}`;
+  }
+  const { timestamps, prices } = payload ?? {};
+  if (!Array.isArray(timestamps) || !Array.isArray(prices)) {
+    return "timestamps or prices is not an array";
+  }
+  if (timestamps.length !== prices.length) {
+    return `timestamps (${timestamps.length}) and prices ` +
+      `(${prices.length}) differ in length`;
+  }
+  const min = minPoints(range);
+  if (timestamps.length < min) {
+    return `${timestamps.length} points, at least ${min} required ` +
+      `(${EXPECTED_POINTS[range]} expected)`;
+  }
+  for (let i = 0; i < timestamps.length; i++) {
+    if (!isFiniteNumber(timestamps[i]) || !isFiniteNumber(prices[i])) {
+      return `point ${i} is not a pair of finite numbers`;
+    }
+    if (i > 0 && timestamps[i] <= timestamps[i - 1]) {
+      return `timestamps not strictly increasing at index ${i}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Judge a `market.json` payload before it is written: `ath` and
+ * `marketCap` must be finite numbers. Returns `null` or the reason.
+ */
+export function validateMarket(payload) {
+  const missing = ["ath", "marketCap"].filter(
+    (field) => !isFiniteNumber(payload?.[field]),
+  );
+  return missing.length
+    ? `missing or not a number: ${missing.join(", ")}`
+    : null;
+}
+
 async function fetchHistory(rangeKey, env) {
   const days = RANGE_TO_DAYS[rangeKey];
   const url =
@@ -144,16 +230,22 @@ async function fetchMarket(env) {
   };
 }
 
-async function runAll(env) {
+export async function runAll(env) {
   // Per-task isolation — a transient CoinGecko hiccup on one range must not
   // erase the data we already have for the others. Each task is settled
   // independently; the Worker only throws when literally nothing succeeded.
+  // A payload the write guard rejects fails its task the same way, so the
+  // last good file stays on R2.
   const tasks = [];
 
   for (const rangeKey of Object.keys(RANGE_TO_DAYS)) {
     tasks.push(
       (async () => {
         const history = await fetchHistory(rangeKey, env);
+        const rejected = validateHistory(rangeKey, history);
+        if (rejected) {
+          throw new Error(`history-${rangeKey} not written: ${rejected}`);
+        }
         await putJson(
           env,
           `data/history-${rangeKey}.json`,
@@ -168,6 +260,10 @@ async function runAll(env) {
   tasks.push(
     (async () => {
       const market = await fetchMarket(env);
+      const rejected = validateMarket(market);
+      if (rejected) {
+        throw new Error(`market not written: ${rejected}`);
+      }
       await putJson(env, "data/market.json", market, HISTORY_CACHE_CONTROL);
       return "market";
     })(),
