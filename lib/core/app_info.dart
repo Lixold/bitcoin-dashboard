@@ -17,14 +17,28 @@ class AppInfo {
   /// SPDX identifier of the licence in `LICENSE`.
   static const String licence = 'MIT';
 
-  /// The public sources this build actually reads.
+  /// The hosts this build actually opens a connection to, in the order
+  /// the About section names them.
   ///
   /// The README and [ADR-0002](docs/adr/0002-data-sources-and-apis.md) list
   /// every source the product will use; naming those here would tell the
-  /// user about requests this binary never makes. Extend it in the slice
-  /// that adds the source, not before — the sentiment slice added the
-  /// second entry.
-  static const String dataSources = 'Binance Public API · alternative.me';
+  /// user about requests this binary never makes. The `app` rows of the
+  /// allowlist in `PRIVACY.md` are the same set, and
+  /// `test/core/app_info_test.dart` fails when the two disagree — add a
+  /// source to both in the slice that starts calling it.
+  static const List<DataSource> sources = [
+    DataSource(name: 'Binance Public API', host: 'api.binance.com'),
+    DataSource(name: 'mempool.space', host: 'mempool.space'),
+    DataSource(name: 'alternative.me', host: 'api.alternative.me'),
+    DataSource(
+      name: 'data.bitcoin-dashboard.app',
+      host: 'data.bitcoin-dashboard.app',
+    ),
+  ];
+
+  /// The Data sources row: [sources] by name, in their declared order.
+  static String get dataSources =>
+      sources.map((source) => source.name).join(' · ');
 
   static const String repository = 'github.com/Lixold/bitcoin-dashboard';
 
@@ -52,4 +66,18 @@ class AppInfo {
   static Uri get licenceUrl => _https('$repository/blob/main/LICENSE');
 
   static Uri _https(String address) => Uri.parse('https://$address');
+}
+
+/// One host the app reads, and the name the About section gives it.
+///
+/// The name is a proper noun and reads the same in every locale, so it is
+/// an identifier here rather than ARB copy.
+class DataSource {
+  const DataSource({required this.name, required this.host});
+
+  /// What the About section prints.
+  final String name;
+
+  /// The exact hostname the app connects to, as `PRIVACY.md` lists it.
+  final String host;
 }

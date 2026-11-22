@@ -112,6 +112,10 @@ A few project facts that shape what is and isn't a vulnerability:
 - **No accounts, no backend, no user data on our side.** The app does
   not collect, store, or transmit personal data. There are no
   credentials, sessions, or PII to leak server-side.
+- **Every contacted host is on an allowlist.** [PRIVACY.md](PRIVACY.md)
+  lists each host the app, the Workers and the CDN watchdog open a
+  connection to, with the reason for it. A connection to a host that is
+  not on that list is a finding.
 - **Static-data delivery only.** The CDN serves read-only JSON files
   produced by our cron-triggered Cloudflare Workers. There is no API
   server and no write path from the app.
@@ -130,7 +134,8 @@ A few project facts that shape what is and isn't a vulnerability:
   nothing back. The binary opens no connection to a linked host, sends
   it no request and receives no response, so a link target is not a data
   source: it does not belong in the source list in
-  [ADR-0002](docs/adr/0002-data-sources-and-apis.md) and it is not a new
+  [ADR-0002](docs/adr/0002-data-sources-and-apis.md) or in the allowlist
+  in [PRIVACY.md](PRIVACY.md), and it is not a new
   host under `CLAUDE.md` §1. What happens after the handover — which
   cookies travel, what the page loads — belongs to the user's browser
   session and is outside this app's control and outside this scope.

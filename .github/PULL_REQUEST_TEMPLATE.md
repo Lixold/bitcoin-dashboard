@@ -56,6 +56,6 @@ this list; nothing outside it is opened. "None" is an answer. -->
 
 ## Product values
 
-- [ ] No new network host beyond those documented in ADR-0002
+- [ ] No new network host beyond the allowlist in `PRIVACY.md` (each new one also documented in ADR-0002)
 - [ ] No analytics, telemetry or crash-reporting dependency added
 - [ ] No persistence beyond the local settings box
