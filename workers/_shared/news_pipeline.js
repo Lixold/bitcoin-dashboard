@@ -24,10 +24,12 @@ import {
   countMatches,
   decodeEntities,
   fold,
+  getText,
   isoUtcSeconds,
   putJson,
   sha1Hex,
   stripHtml,
+  UPSTREAM_TIMEOUT_MS,
 } from "./lib.js";
 
 // === Pipeline-wide constants ================================================
@@ -217,27 +219,24 @@ export function isAllowedArticleUrl(raw) {
 
 // === Per-feed processing ===================================================
 
-async function fetchFeed(name, url) {
-  const res = await fetch(url, {
-    headers: {
-      // A browser-shaped User-Agent unblocks publishers (NewsBTC,
-      // BTC-ECHO) that 403 on the default Worker UA.
-      "User-Agent":
-        "Mozilla/5.0 (compatible; BitcoinDashboardBot/1.0; +https://bitcoin-dashboard.app)",
+async function fetchFeed(url, timeoutMs) {
+  // `getText` sends the shared browser-shaped User-Agent, which unblocks
+  // publishers (NewsBTC, BTC-ECHO) that 403 on the default Worker UA, and
+  // abandons a publisher that does not answer within `timeoutMs`.
+  const xml = await getText(
+    url,
+    {
       Accept:
         "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5",
     },
-  });
-  if (!res.ok) {
-    throw new Error(`${name} HTTP ${res.status}`);
-  }
-  const xml = await res.text();
+    { timeoutMs },
+  );
   return parseFeed(xml);
 }
 
-async function processFeed(name, url, classifiers, cutoffMs) {
+async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
   const { posAlt, negAlt, tagAlts } = classifiers;
-  const entries = await fetchFeed(name, url);
+  const entries = await fetchFeed(url, timeoutMs);
   const inCount = entries.length;
   const kept = [];
   let droppedUrls = 0;
@@ -303,6 +302,8 @@ async function processFeed(name, url, classifiers, cutoffMs) {
  * @param {string[]} cfg.lexicon.positive
  * @param {string[]} cfg.lexicon.negative
  * @param {Object.<string,string[]>} cfg.lexicon.tags
+ * @param {number}  [cfg.timeoutMs]  Per-feed request timeout; defaults to
+ *                                   `UPSTREAM_TIMEOUT_MS`
  * @param {object}  env              Worker `env` binding (must expose BUCKET)
  *
  * Side effect: writes `data/news-{lang}.json` to R2. The function returns
@@ -312,7 +313,10 @@ async function processFeed(name, url, classifiers, cutoffMs) {
  * Throws only when every feed in the language fails — partial successes
  * are normal and produce a payload with whatever did arrive.
  */
-export async function runNewsPipeline({ lang, feeds, lexicon }, env) {
+export async function runNewsPipeline(
+  { lang, feeds, lexicon, timeoutMs = UPSTREAM_TIMEOUT_MS },
+  env,
+) {
   // Compile regexes once per invocation. Cheap, and keeps every feed
   // working against the same set of regex objects (no per-feed compile
   // churn). The per-tag entries are exposed as `{ test, count }` pairs so
@@ -331,11 +335,13 @@ export async function runNewsPipeline({ lang, feeds, lexicon }, env) {
   const cutoffMs = Date.now() - MAX_AGE_MS;
 
   // Independent feeds in parallel — `Promise.allSettled` keeps a single
-  // slow or failing feed from blocking the rest. Each feed lands in its
-  // own settled result; we tally successes and failures below.
+  // failing feed from blocking the rest, and the per-request timeout keeps
+  // a feed that never answers from holding the whole settle open. Each
+  // feed lands in its own settled result; we tally successes and failures
+  // below.
   const settled = await Promise.allSettled(
     feeds.map(([name, url]) =>
-      processFeed(name, url, classifiers, cutoffMs),
+      processFeed(name, url, classifiers, cutoffMs, timeoutMs),
     ),
   );
 

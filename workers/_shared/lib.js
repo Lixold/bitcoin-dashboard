@@ -42,7 +42,62 @@ const DEFAULT_USER_AGENT =
   "Mozilla/5.0 (compatible; BitcoinDashboardBot/1.0; +https://bitcoin-dashboard.app)";
 
 /**
- * GET `url` and return the parsed JSON body. Throws on non-2xx.
+ * How long one upstream request may take, in milliseconds, before it is
+ * abandoned. Aligned with the app's own dio timeouts.
+ *
+ * Without it a publisher that accepts the connection and never answers
+ * holds its task open until the Worker's wall-clock limit, and because the
+ * Workers gather their tasks with `Promise.allSettled`, that one task holds
+ * the whole run — nothing is uploaded. With it the stuck request fails like
+ * any other HTTP error: logged, isolated to its task, not retried.
+ */
+export const UPSTREAM_TIMEOUT_MS = 10_000;
+
+/**
+ * `fetch` with the shared User-Agent and a timeout signal. Throws on
+ * non-2xx and on timeout. The signal stays armed while `read` consumes the
+ * body, so a response whose headers arrive and whose body then stalls
+ * times out as well.
+ *
+ * The timeout is recognised by the signal's own state rather than by the
+ * name of whatever the runtime throws, which differs between aborting the
+ * request and aborting the body read. Every failure carries the URL and
+ * keeps the original error as `cause`.
+ */
+async function getWithTimeout(url, headers, timeoutMs, read) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { "User-Agent": DEFAULT_USER_AGENT, ...headers },
+      signal,
+    });
+  } catch (err) {
+    throw describeFailure(url, timeoutMs, signal, err);
+  }
+  if (!res.ok) {
+    throw new Error(`GET ${url} failed: HTTP ${res.status}`);
+  }
+  try {
+    return await read(res);
+  } catch (err) {
+    throw describeFailure(url, timeoutMs, signal, err);
+  }
+}
+
+function describeFailure(url, timeoutMs, signal, err) {
+  if (signal.aborted && signal.reason?.name === "TimeoutError") {
+    return new Error(`GET ${url} timed out after ${timeoutMs} ms`, {
+      cause: err,
+    });
+  }
+  const msg = err && err.message ? err.message : String(err);
+  return new Error(`GET ${url} failed: ${msg}`, { cause: err });
+}
+
+/**
+ * GET `url` and return the parsed JSON body. Throws on non-2xx and when
+ * the request takes longer than `timeoutMs` (default `UPSTREAM_TIMEOUT_MS`).
  *
  * `extraHeaders` lets callers add API-specific bits (e.g. CoinGecko's
  * `x-cg-demo-api-key`) without re-implementing the boilerplate.
@@ -52,37 +107,32 @@ const DEFAULT_USER_AGENT =
  * orchestrated at the task level (per-feed, per-range) so a stuck retry
  * loop cannot starve other independent units of work.
  */
-export async function getJson(url, extraHeaders = {}) {
-  const res = await fetch(url, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": DEFAULT_USER_AGENT,
-      ...extraHeaders,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`GET ${url} failed: HTTP ${res.status}`);
-  }
-  return res.json();
+export async function getJson(
+  url,
+  extraHeaders = {},
+  { timeoutMs = UPSTREAM_TIMEOUT_MS } = {},
+) {
+  return getWithTimeout(
+    url,
+    { Accept: "application/json", ...extraHeaders },
+    timeoutMs,
+    (res) => res.json(),
+  );
 }
 
 /**
- * GET `url` and return the response body as text.
+ * GET `url` and return the response body as text. Same failure modes as
+ * `getJson`.
  *
  * Used for XML (ECB feed) and RSS bodies. The Worker runtime decodes the
  * payload to a JS string using whatever charset the response declares.
  */
-export async function getText(url, extraHeaders = {}) {
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent": DEFAULT_USER_AGENT,
-      ...extraHeaders,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`GET ${url} failed: HTTP ${res.status}`);
-  }
-  return res.text();
+export async function getText(
+  url,
+  extraHeaders = {},
+  { timeoutMs = UPSTREAM_TIMEOUT_MS } = {},
+) {
+  return getWithTimeout(url, extraHeaders, timeoutMs, (res) => res.text());
 }
 
 // === R2 ===================================================================

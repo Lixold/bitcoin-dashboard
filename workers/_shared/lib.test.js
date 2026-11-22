@@ -7,7 +7,7 @@
 // Uses the Node.js built-in test runner (stable since Node 20). No
 // additional dev-dependency required.
 
-import { describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import { strict as assert } from "node:assert";
 
 import {
@@ -15,9 +15,12 @@ import {
   countMatches,
   decodeEntities,
   fold,
+  getJson,
+  getText,
   isoUtcSeconds,
   roundTo,
   stripHtml,
+  UPSTREAM_TIMEOUT_MS,
 } from "./lib.js";
 
 describe("fold", () => {
@@ -163,4 +166,91 @@ describe("stripHtml", () => {
     assert.equal(stripHtml(""), "");
     assert.equal(stripHtml(null), "");
   });
+});
+
+describe("getJson / getText — timeout", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  // A fetch that never answers and settles only when its signal fires —
+  // which is what the real fetch does against a stalled upstream.
+  function hangingFetch(calls) {
+    return (url, init) => {
+      calls.push({ url, init });
+      return new Promise((_, reject) => {
+        init.signal.addEventListener("abort", () => reject(init.signal.reason));
+      });
+    };
+  }
+
+  it("defaults to ten seconds", () => {
+    assert.equal(UPSTREAM_TIMEOUT_MS, 10_000);
+  });
+
+  for (const [name, get] of [
+    ["getJson", getJson],
+    ["getText", getText],
+  ]) {
+    it(`${name} rejects a hanging request with a timeout error`, async () => {
+      const calls = [];
+      globalThis.fetch = hangingFetch(calls);
+      await assert.rejects(
+        get("https://slow.example/x", {}, { timeoutMs: 20 }),
+        { message: "GET https://slow.example/x timed out after 20 ms" },
+      );
+      assert.equal(calls.length, 1, "a timeout is not retried");
+      assert.ok(calls[0].init.signal instanceof AbortSignal);
+    });
+
+    it(`${name} times out a body that stalls after the headers`, async () => {
+      globalThis.fetch = (url, init) => {
+        // Headers arrive at once; the body never sends a byte and errors
+        // only when the request's signal fires, as a real stream does.
+        const body = new ReadableStream({
+          start(controller) {
+            init.signal.addEventListener("abort", () =>
+              controller.error(init.signal.reason),
+            );
+          },
+        });
+        return Promise.resolve(new Response(body, { status: 200 }));
+      };
+      await assert.rejects(
+        get("https://stall.example/x", {}, { timeoutMs: 20 }),
+        { message: "GET https://stall.example/x timed out after 20 ms" },
+      );
+    });
+
+    it(`${name} keeps the original error as cause`, async () => {
+      const original = new TypeError("fetch failed");
+      globalThis.fetch = () => Promise.reject(original);
+      await assert.rejects(get("https://gone.example/x"), (err) => {
+        assert.equal(err.message, "GET https://gone.example/x failed: fetch failed");
+        assert.equal(err.cause, original);
+        return true;
+      });
+    });
+
+    it(`${name} passes a signal when no timeout is given`, async () => {
+      let seen;
+      globalThis.fetch = (url, init) => {
+        seen = init;
+        return Promise.resolve(new Response("{}", { status: 200 }));
+      };
+      await get("https://fast.example/x");
+      assert.ok(seen.signal instanceof AbortSignal);
+      assert.equal(seen.signal.aborted, false);
+      assert.match(seen.headers["User-Agent"], /BitcoinDashboardBot/);
+    });
+
+    it(`${name} still throws on non-2xx`, async () => {
+      globalThis.fetch = () =>
+        Promise.resolve(new Response("", { status: 503 }));
+      await assert.rejects(get("https://down.example/x"), {
+        message: "GET https://down.example/x failed: HTTP 503",
+      });
+    });
+  }
 });

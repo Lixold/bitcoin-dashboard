@@ -3,9 +3,11 @@
 // Unit tests for the news-pipeline XML parser. Exercises the RSS / Atom
 // branches plus the malformed-input fallback. The classifier and the R2
 // upload path are not covered here; they're integration-level concerns
-// best left to a deploy-time smoke test.
+// best left to a deploy-time smoke test. `runNewsPipeline` is exercised
+// only for its failure isolation: one feed that never answers must not
+// hold back the others (#130).
 
-import { describe, it } from "node:test";
+import { afterEach, describe, it, mock } from "node:test";
 import { strict as assert } from "node:assert";
 
 import {
@@ -15,6 +17,7 @@ import {
   parseDate,
   parseFeed,
   rssLink,
+  runNewsPipeline,
 } from "./news_pipeline.js";
 
 describe("parseFeed — RSS", () => {
@@ -281,5 +284,91 @@ describe("isAllowedArticleUrl", () => {
     assert.equal(isAllowedArticleUrl(""), false);
     assert.equal(isAllowedArticleUrl(undefined), false);
     assert.equal(isAllowedArticleUrl(null), false);
+  });
+});
+
+describe("runNewsPipeline — a feed that never answers", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    mock.restoreAll();
+  });
+
+  // Built relative to now on purpose: the pipeline drops items older than
+  // 24 h against the wall clock, and this test is about the timeout, not
+  // about the age cut-off.
+  const rss = () => `<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Fast</title>
+<item>
+  <title>Bitcoin holds steady</title>
+  <link>https://fast.example/a</link>
+  <pubDate>${new Date(Date.now() - 60_000).toUTCString()}</pubDate>
+  <description>BTC news.</description>
+</item>
+</channel></rss>`;
+
+  // The test's own limit turns a regression — a request sent without a
+  // signal hangs forever — into a failure instead of a stalled suite.
+  it("times the hanging feed out and still publishes the others", { timeout: 2_000 }, async () => {
+    globalThis.fetch = (url, init) => {
+      if (url.startsWith("https://limited.example/")) {
+        return Promise.resolve(new Response("", { status: 429 }));
+      }
+      if (url.startsWith("https://slow.example/")) {
+        // Like a real fetch against a publisher that accepted the
+        // connection and went quiet: settles only when the signal fires.
+        // Without a signal it never settles at all.
+        return new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(init.signal.reason),
+          );
+        });
+      }
+      return Promise.resolve(new Response(rss(), { status: 200 }));
+    };
+
+    const warn = mock.method(console, "warn", () => {});
+    const error = mock.method(console, "error", () => {});
+    mock.method(console, "log", () => {});
+
+    const uploads = [];
+    const env = {
+      BUCKET: {
+        put: async (key, body) => {
+          uploads.push({ key, body: JSON.parse(body) });
+        },
+      },
+    };
+
+    const payload = await runNewsPipeline(
+      {
+        lang: "en",
+        feeds: [
+          ["Slow", "https://slow.example/rss"],
+          ["Limited", "https://limited.example/rss"],
+          ["Fast", "https://fast.example/rss"],
+        ],
+        lexicon: { positive: [], negative: [], tags: {} },
+        timeoutMs: 50,
+      },
+      env,
+    );
+
+    assert.deepEqual(payload._meta.validatedFeeds, ["Fast"]);
+    assert.equal(payload.news.length, 1);
+    assert.equal(payload.news[0].source, "Fast");
+    assert.equal(uploads.length, 1);
+    assert.equal(uploads[0].key, "data/news-en.json");
+
+    // A timeout is a failure of that feed and logs as one; a 429 is the
+    // publisher's policy and stays a warning under the shared message.
+    const errors = error.mock.calls.map((c) => c.arguments[0]);
+    const warnings = warn.mock.calls.map((c) => c.arguments[0]);
+    assert.deepEqual(errors, [
+      "[en] Slow FAIL: GET https://slow.example/rss timed out after 50 ms",
+    ]);
+    assert.deepEqual(warnings, [
+      "[en] Limited FAIL: GET https://limited.example/rss failed: HTTP 429",
+    ]);
   });
 });
