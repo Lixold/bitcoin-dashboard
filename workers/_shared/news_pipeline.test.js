@@ -16,6 +16,7 @@ import {
   atomLinkHref,
   isAllowedArticleUrl,
   isBitcoinItem,
+  maskSourceName,
   parseDate,
   parseFeed,
   rssLink,
@@ -464,6 +465,75 @@ describe("isBitcoinItem", () => {
   });
 });
 
+describe("maskSourceName", () => {
+  it("blanks every occurrence of the folded source name", () => {
+    assert.equal(
+      maskSourceName("BTC-ECHO-Analyse: btc-echo meint", "BTC-ECHO"),
+      " -analyse:   meint",
+    );
+  });
+
+  it("matches the name literally, not as a pattern", () => {
+    assert.equal(maskSourceName("bitcoinblogXde", "BitcoinBlog.de"), "bitcoinblogxde");
+    assert.equal(maskSourceName("Neu auf BitcoinBlog.de", "BitcoinBlog.de"), "neu auf  ");
+  });
+
+  it("masks a name broken across a line or a double space", () => {
+    assert.equal(maskSourceName("Bitcoin\nMagazine on ETH", "Bitcoin Magazine"), "  on eth");
+    assert.equal(maskSourceName("Bitcoin  Magazine on ETH", "Bitcoin Magazine"), "  on eth");
+  });
+
+  it("folds without masking when no source is given", () => {
+    assert.equal(maskSourceName("Bärenmarkt BTC", ""), "barenmarkt btc");
+    assert.equal(maskSourceName("Bärenmarkt BTC", undefined), "barenmarkt btc");
+  });
+});
+
+describe("isBitcoinItem — publisher names (#150)", () => {
+  it("drops an item that reads btc only in the BTC-ECHO name", () => {
+    assert.equal(isBitcoinItem("BTC-ECHO-Analyse zu Solana", "", "BTC-ECHO"), false);
+    assert.equal(
+      isBitcoinItem("Solana im Fokus", "Laut BTC-ECHO steigt SOL.", "BTC-ECHO"),
+      false,
+    );
+  });
+
+  it("drops a Bitcoin Magazine item that names Bitcoin only as the magazine", () => {
+    assert.equal(
+      isBitcoinItem(
+        "Ethereum upgrade explained",
+        "Bitcoin Magazine looks at the Ethereum roadmap.",
+        "Bitcoin Magazine",
+      ),
+      false,
+    );
+  });
+
+  it("keeps an item from either feed with a Bitcoin term of its own", () => {
+    assert.equal(isBitcoinItem("BTC-ECHO-Analyse zum Bitcoin-Kurs", "", "BTC-ECHO"), true);
+    assert.equal(isBitcoinItem("BTC fällt unter 60.000 USD", "", "BTC-ECHO"), true);
+    assert.equal(
+      isBitcoinItem(
+        "Miners sell into strength",
+        "Bitcoin Magazine reports that bitcoin miners sold 2,000 BTC.",
+        "Bitcoin Magazine",
+      ),
+      true,
+    );
+  });
+
+  it("keeps the item's own Bitcoin term beside the masked name", () => {
+    assert.equal(
+      isBitcoinItem("Bitcoin Magazine: bitcoin hits a record", "", "Bitcoin Magazine"),
+      true,
+    );
+  });
+
+  it("masks only the feed's own name, not other publishers'", () => {
+    assert.equal(isBitcoinItem("BTC-ECHO-Analyse zu Solana", "", "Blocktrainer"), true);
+  });
+});
+
 describe("runNewsPipeline — Bitcoin keyword filter", () => {
   const realFetch = globalThis.fetch;
   afterEach(() => {
@@ -512,5 +582,57 @@ ${item(
       ["Bitcoin holds steady"],
     );
     assert.equal(payload.news[0].description, "Price is flat.");
+  });
+});
+
+describe("runNewsPipeline — publisher name filter (#150)", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    mock.restoreAll();
+  });
+
+  const item = (title, link, description) => `
+<item>
+  <title>${title}</title>
+  <link>${link}</link>
+  <pubDate>${new Date(Date.now() - 60_000).toUTCString()}</pubDate>
+  <description><![CDATA[${description}]]></description>
+</item>`;
+
+  it("drops an item whose only Bitcoin term is the feed's name, and keeps its original text", async () => {
+    const rss = `<?xml version="1.0"?>
+<rss version="2.0"><channel><title>BTC-ECHO</title>
+${item(
+  "BTC-ECHO-Analyse zu Solana",
+  "https://www.btc-echo.de/a",
+  "<p>Solana steigt.</p>",
+)}
+${item(
+  "BTC-ECHO-Analyse zum Bitcoin",
+  "https://www.btc-echo.de/b",
+  "<p>BTC-ECHO sieht Bitcoin stabil.</p>",
+)}
+</channel></rss>`;
+    globalThis.fetch = () => Promise.resolve(new Response(rss, { status: 200 }));
+    mock.method(console, "log", () => {});
+
+    const payload = await runNewsPipeline(
+      {
+        lang: "de",
+        feeds: [["BTC-ECHO", "https://www.btc-echo.de/feed/"]],
+        // `btc` as a tag word: tags read the unmasked text, so the
+        // publisher's name still tags the item it does not let through.
+        lexicon: { positive: [], negative: [], tags: { market: ["btc"] } },
+      },
+      { BUCKET: { put: async () => {} } },
+    );
+
+    assert.deepEqual(
+      payload.news.map((n) => n.title),
+      ["BTC-ECHO-Analyse zum Bitcoin"],
+    );
+    assert.deepEqual(payload.news[0].tags, ["market"]);
+    assert.equal(payload.news[0].description, "BTC-ECHO sieht Bitcoin stabil.");
   });
 });

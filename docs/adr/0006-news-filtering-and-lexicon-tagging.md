@@ -63,6 +63,16 @@ and the shipped description and the classifiers read it without the footer
 too. The footer names the publisher, and a name such as BTC-ECHO reads as
 `btc` on a word boundary.
 
+A publisher's name is no evidence of the topic outside the footer either.
+The filter reads the folded text with every occurrence of the feed's own
+source name blanked out (`maskSourceName`: a literal substring match on the
+folded, whitespace-collapsed text, not a whole-word match), so
+"BTC-ECHO-Analyse zu Solana" from BTC-ECHO and an item that mentions Bitcoin
+only as "Bitcoin Magazine" are dropped. This holds for every publisher, the Bitcoin-only ones included:
+Bitcoin Magazine, BitcoinBlog.de and Blocktrainer get no exception. Only the
+filter reads the masked text; sentiment, tags and the shipped description
+keep the original.
+
 *Amended 2026-11-22 (#131).* The filter was first a substring test against
 `bitcoin`, `btc`, `satoshi` and `lightning`. That let `btc` hit publisher
 names (`newsbtc`, `btc-echo`), so any item whose footer named NewsBTC or
@@ -70,6 +80,13 @@ BTC-ECHO passed whatever it was about. The plurals were added because a whole
 word match no longer finds `bitcoin` inside `bitcoins`. Compounds written as
 one word, such as German `Bitcoinkurs`, no longer match; the hyphenated form
 (`Bitcoin-Kurs`) does.
+
+*Amended 2026-11-22 (#150).* Stripping the footer left the publisher's name
+in titles and bodies, where `BTC-ECHO` still passed as `btc`. The feed's own
+name is now masked before the filter matches. Another publisher's name is not
+masked: a BTC-ECHO mention in a Blocktrainer item still reads as `btc`.
+Spellings that differ from the feed name after folding — a non-breaking
+hyphen in `BTC‑ECHO`, an undecoded entity in a title — are not masked.
 
 **Sentiment.** Count the positive and the negative lexicon hits in title and
 description. More positive hits give `positive`, more negative hits

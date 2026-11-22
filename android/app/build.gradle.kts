@@ -24,7 +24,9 @@ android {
         applicationId = "app.bitcoin_dashboard.bitcoin_dashboard"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Pinned rather than taken from flutter.minSdkVersion, so a Flutter
+        // upgrade cannot move the documented minimum silently (#128).
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

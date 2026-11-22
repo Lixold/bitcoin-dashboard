@@ -273,12 +273,36 @@ export function stripFeedFooter(text) {
 }
 
 /**
- * Whether an item is about Bitcoin: one of `KEYWORD_FILTER` as a whole
- * word in its folded title or description. Expects the description with
- * its feed footer already stripped.
+ * Fold `text`, collapse its whitespace, and blank out every occurrence of
+ * the folded `source` name.
+ *
+ * A publisher's own name is no evidence of the topic (#150): `BTC-ECHO`
+ * reads as `btc` on a word boundary, `Bitcoin Magazine` as `bitcoin`.
+ * Whitespace is collapsed on both sides so a title that breaks the name
+ * across a line or a double space is still masked. The name is matched
+ * as a literal substring, never as a pattern and not on word boundaries;
+ * each occurrence becomes a space, so the words on either side cannot run
+ * together into a keyword — though a name glued to a word (`theblockbtc`)
+ * leaves that word standing on its own.
  */
-export function isBitcoinItem(title, description) {
-  return KEYWORD_ALT.test.test(fold(title + " " + description));
+export function maskSourceName(text, source) {
+  const collapse = (t) => fold(t).replace(/\s+/g, " ");
+  const folded = collapse(text);
+  const name = collapse(source || "").trim();
+  return name ? folded.split(name).join(" ") : folded;
+}
+
+/**
+ * Whether an item is about Bitcoin: one of `KEYWORD_FILTER` as a whole
+ * word in its folded title or description, outside the publisher's own
+ * name `source`. Expects the description with its feed footer already
+ * stripped. Only the filter reads the masked text; sentiment, tags and the
+ * shipped description keep the original.
+ */
+export function isBitcoinItem(title, description, source) {
+  return KEYWORD_ALT.test.test(
+    maskSourceName(title + " " + description, source),
+  );
 }
 
 // === Per-feed processing ===================================================
@@ -325,7 +349,7 @@ async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
     const descriptionFull = stripFeedFooter(
       stripHtml(decodeEntities(entry.description || "")),
     );
-    if (!isBitcoinItem(title, descriptionFull)) continue;
+    if (!isBitcoinItem(title, descriptionFull, name)) continue;
     const haystack = fold(title + " " + descriptionFull);
 
     const publishedAt = isoUtcSeconds(entry.publishedAt);
