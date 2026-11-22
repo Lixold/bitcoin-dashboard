@@ -5,12 +5,14 @@
 // when one of the two dimensions has no reading at all, and the
 // derivation that turns a page of BTC Nodes snapshots into that reading.
 
-import { describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import { strict as assert } from "node:assert";
 
 import {
   aggregateHealth,
   fullNodesFromSnapshots,
+  runAll,
+  SOURCE_RETRY_DELAYS_MS,
   trendLabel,
 } from "./index.js";
 
@@ -203,5 +205,107 @@ describe("fullNodesFromSnapshots", () => {
       percentChange24h: null,
       trend: "unknown",
     });
+  });
+});
+
+describe("runAll — per-source retry (#106)", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  // Shaped like what both upstreams served on 2026-11-22, trimmed to the
+  // fields the Worker reads; the values are made up for the assertions.
+  const now = 1795328693;
+  const snapshots = {
+    results: [
+      { timestamp: now, total_nodes: 21833 },
+      { timestamp: now - 24 * 3600, total_nodes: 21740 },
+    ],
+  };
+  const pools = {
+    blockCount: 10,
+    pools: [
+      { name: "AntPool", blockCount: 4 },
+      { name: "Foundry USA", blockCount: 3 },
+      { name: "F2Pool", blockCount: 3 },
+    ],
+  };
+
+  // `failures` maps a host to how many requests to it fail before it
+  // answers; Infinity means it never does.
+  function upstreams(failures) {
+    const calls = { "btcnodes.io": 0, "mempool.space": 0 };
+    globalThis.fetch = (url) => {
+      const host = new URL(url).host;
+      calls[host]++;
+      if (calls[host] <= (failures[host] ?? 0)) {
+        return Promise.resolve(new Response("", { status: 503 }));
+      }
+      const body = host === "btcnodes.io" ? snapshots : pools;
+      return Promise.resolve(new Response(JSON.stringify(body)));
+    };
+    return calls;
+  }
+
+  function bucket() {
+    const puts = [];
+    return {
+      puts,
+      env: {
+        BUCKET: {
+          put: async (key, body) => puts.push({ key, payload: JSON.parse(body) }),
+        },
+      },
+    };
+  }
+
+  function recordedSleep(waits) {
+    return (ms) => {
+      waits.push(ms);
+      return Promise.resolve();
+    };
+  }
+
+  it("publishes both halves when each source fails before it answers", async () => {
+    const calls = upstreams({ "btcnodes.io": 1, "mempool.space": 2 });
+    const { env, puts } = bucket();
+    const waits = [];
+    await runAll(env, { sleep: recordedSleep(waits) });
+
+    assert.equal(calls["btcnodes.io"], 2);
+    assert.equal(calls["mempool.space"], 3);
+    assert.deepEqual(waits, [
+      SOURCE_RETRY_DELAYS_MS[0],
+      SOURCE_RETRY_DELAYS_MS[0],
+      SOURCE_RETRY_DELAYS_MS[1],
+    ]);
+    assert.equal(puts.length, 1);
+    const { key, payload } = puts[0];
+    assert.equal(key, "data/network-health.json");
+    assert.equal(payload.fullNodes.count, 21833);
+    assert.equal(payload.miningPools.length, 3);
+    assert.equal(payload.aggregatedHealth, "warning");
+  });
+
+  it("still ships the other half when one source fails every attempt", async () => {
+    const calls = upstreams({ "mempool.space": Infinity });
+    const { env, puts } = bucket();
+    await runAll(env, { sleep: recordedSleep([]) });
+
+    assert.equal(calls["mempool.space"], SOURCE_RETRY_DELAYS_MS.length + 1);
+    assert.equal(puts.length, 1);
+    assert.equal(puts[0].payload.fullNodes.count, 21833);
+    assert.deepEqual(puts[0].payload.miningPools, []);
+    assert.equal(puts[0].payload.aggregatedHealth, "unknown");
+  });
+
+  it("uploads nothing when both sources fail every attempt", async () => {
+    upstreams({ "btcnodes.io": Infinity, "mempool.space": Infinity });
+    const { env, puts } = bucket();
+    await assert.rejects(runAll(env, { sleep: recordedSleep([]) }), {
+      message: /Both upstreams failed/,
+    });
+    assert.equal(puts.length, 0);
   });
 });

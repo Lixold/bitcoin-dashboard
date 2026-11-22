@@ -21,6 +21,7 @@ import {
   roundTo,
   stripHtml,
   UPSTREAM_TIMEOUT_MS,
+  withRetry,
 } from "./lib.js";
 
 describe("fold", () => {
@@ -253,4 +254,77 @@ describe("getJson / getText — timeout", () => {
       });
     });
   }
+});
+
+describe("withRetry", () => {
+  // Records the waits instead of sleeping them.
+  function fakeSleep(waits) {
+    return (ms) => {
+      waits.push(ms);
+      return Promise.resolve();
+    };
+  }
+
+  it("returns the first result without waiting", async () => {
+    const waits = [];
+    let calls = 0;
+    const got = await withRetry(
+      "t",
+      async () => {
+        calls++;
+        return "ok";
+      },
+      { delaysMs: [30, 120], sleep: fakeSleep(waits) },
+    );
+    assert.equal(got, "ok");
+    assert.equal(calls, 1);
+    assert.deepEqual(waits, []);
+  });
+
+  it("recovers from a transient failure after the first delay", async () => {
+    const waits = [];
+    let calls = 0;
+    const got = await withRetry(
+      "t",
+      async () => {
+        calls++;
+        if (calls === 1) throw new Error("HTTP 503");
+        return "ok";
+      },
+      { delaysMs: [30, 120], sleep: fakeSleep(waits) },
+    );
+    assert.equal(got, "ok");
+    assert.equal(calls, 2);
+    assert.deepEqual(waits, [30]);
+  });
+
+  it("makes one attempt more than it has delays, then rethrows the last error", async () => {
+    const waits = [];
+    let calls = 0;
+    await assert.rejects(
+      withRetry(
+        "t",
+        async () => {
+          calls++;
+          throw new Error(`failure ${calls}`);
+        },
+        { delaysMs: [30, 120], sleep: fakeSleep(waits) },
+      ),
+      { message: "failure 3" },
+    );
+    assert.equal(calls, 3);
+    assert.deepEqual(waits, [30, 120]);
+  });
+
+  it("makes a single attempt when no delays are given", async () => {
+    let calls = 0;
+    await assert.rejects(
+      withRetry("t", async () => {
+        calls++;
+        throw new Error("once");
+      }),
+      { message: "once" },
+    );
+    assert.equal(calls, 1);
+  });
 });

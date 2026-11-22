@@ -54,6 +54,16 @@ text planned off-beat minutes (7, 22, 37, 52); the deployed Workers use
 the plain quarter-hour schedule. `cron-fx-rates` runs at 16:15 UTC, after
 the ECB publication window in both summer and winter time.
 
+A Worker that runs every 15 minutes absorbs a transient upstream failure
+on its next run. A daily Worker does not: a source that fails on its only
+attempt is missing from the payload for a whole day. `cron-network-stats`
+therefore retries each of its two sources inside the run, three attempts
+30 s and 120 s apart, through `withRetry` in `workers/_shared/lib.js`
+(#106). The retry wraps one source, never the run, so one source's waits
+cannot cost the other an attempt, though they can start it up to about
+3 min later. A full run stays within about 6 min of the 15 min a cron
+invocation may take. The single request stays unretried in `getJson`.
+
 ### Architecture
 
 ```

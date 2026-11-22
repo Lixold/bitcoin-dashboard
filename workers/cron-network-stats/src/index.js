@@ -23,7 +23,13 @@
 // not do is let half a picture read as a clean bill of health; that is
 // what `unknown` is for.
 
-import { getJson, isoUtcSeconds, putJson, roundTo } from "../../_shared/lib.js";
+import {
+  getJson,
+  isoUtcSeconds,
+  putJson,
+  roundTo,
+  withRetry,
+} from "../../_shared/lib.js";
 
 // The node census moved in September 2026: bitnodes.io answers 302 to
 // btcnodes.io, which ignores the old `page_size` parameter in favour of
@@ -68,6 +74,17 @@ const NODE_CRITICAL_DROP_PCT = -5.0;
 const TOP_POOLS = 10;
 
 const NETWORK_CACHE_CONTROL = "public, max-age=86400";
+
+// Waits between attempts per source — three attempts in all. The Worker
+// runs once a day, so a source that fails on its only attempt publishes
+// its half of the payload as missing for 24 h: that is what the watchdog
+// reported in #106 for both sources, each time recovering on the next
+// day's run without any change. A transient failure therefore gets a
+// retry inside the run. Worst case per source is three 10 s timeouts plus
+// these waits, about 3 min; the sources run one after the other, so a run
+// can take about 6 min of the 15 min a cron invocation may take. The two
+// minutes before the last attempt give a rate limit time to lift.
+export const SOURCE_RETRY_DELAYS_MS = [30_000, 120_000];
 
 // === Helpers ==============================================================
 
@@ -233,23 +250,29 @@ export function aggregateHealth(nodesPctChange, maxPoolPct) {
 
 // === Entry point ==========================================================
 
-async function runAll(env) {
+/**
+ * One run: fetch both sources, aggregate, upload. Exported for tests,
+ * which pass a `sleep` that does not wait.
+ */
+export async function runAll(env, { sleep } = {}) {
   // Independent try/catch per source — same isolation pattern as the
   // Python original. A 5xx burst on one upstream must not blank out the
-  // dashboard's other dimension.
+  // dashboard's other dimension. Each source retries on its own, so one
+  // source's waits never cost the other an attempt.
+  const retry = { delaysMs: SOURCE_RETRY_DELAYS_MS, sleep };
   let fullNodes = null;
   let miningPools = null;
 
   try {
     console.log("Fetching BTC Nodes snapshots");
-    fullNodes = await fetchFullNodes();
+    fullNodes = await withRetry("BTC Nodes", fetchFullNodes, retry);
   } catch (exc) {
     console.error("BTC Nodes fetch failed:", exc);
   }
 
   try {
     console.log("Fetching Mempool.space mining pools (24h)");
-    miningPools = await fetchMiningPools();
+    miningPools = await withRetry("Mempool", fetchMiningPools, retry);
   } catch (exc) {
     console.error("Mempool fetch failed:", exc);
   }
