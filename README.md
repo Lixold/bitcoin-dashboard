@@ -224,6 +224,8 @@ This project is licensed under the **MIT License** — see [LICENSE](LICENSE) fo
 
 Bitcoin Dashboard does **not** collect, store, or transmit any personal data. All settings are stored locally on your device.
 
+[PRIVACY.md](PRIVACY.md) lists every host the app and its Workers contact and why, what stays on the device, and what never happens.
+
 ---
 
 *Built with ❤️ for the Bitcoin community.*

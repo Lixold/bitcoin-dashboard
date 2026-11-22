@@ -3,7 +3,8 @@
 - **Date:** 2026-05-06
 - **Status:** Accepted (updated 2026-05-10 to reflect Cloudflare Workers;
   2026-09-06 to record the CDN as an app-side host; 2026-09-13 to follow the
-  node census from bitnodes.io to btcnodes.io)
+  node census from bitnodes.io to btcnodes.io; 2026-11-22 to name
+  `PRIVACY.md` as the host allowlist)
 - **Decider:** Lixold
 - **Depends on:** [ADR-0003](0003-backend-cloudflare-workers-r2.md)
 
@@ -15,6 +16,11 @@ network statistics, prognoses, comparison data — as static JSON files
 produced by Cloudflare Workers and served via Cloudflare R2 / CDN.
 
 ## Decision
+
+This ADR records why each source is used. The list of hosts itself —
+every host the app, the Workers and the CDN watchdog connect to, one row
+each — is the allowlist in [`PRIVACY.md`](../../PRIVACY.md), which
+scripts read. A new source lands in both, in the same pull request.
 
 ### Live data (Flutter fetches directly)
 

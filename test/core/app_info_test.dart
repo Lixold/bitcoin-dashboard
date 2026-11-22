@@ -39,6 +39,56 @@ void main() {
     );
   });
 
+  group('the Data sources row', () {
+    // The `app` rows of the allowlist in PRIVACY.md, in file order. The
+    // format is the one PRIVACY.md documents under "Format".
+    List<String> allowlistedAppHosts() {
+      final privacy = File('PRIVACY.md').readAsStringSync();
+      final block = RegExp(
+        r'^<!-- allowlist:begin -->$(.*?)^<!-- allowlist:end -->$',
+        multiLine: true,
+        dotAll: true,
+      ).firstMatch(privacy);
+      expect(block, isNotNull, reason: 'PRIVACY.md has no allowlist block');
+
+      final rows = block!
+          .group(1)!
+          .split('\n')
+          .where((line) => line.trim().startsWith('|'))
+          .skip(2); // header and separator
+      final hosts = <String>[];
+      for (final row in rows) {
+        final cells = row.split('|').map((cell) => cell.trim()).toList();
+        // cells[0] is the empty string before the leading pipe.
+        final host = RegExp(r'^`([^`]+)`$').firstMatch(cells[1]);
+        final component = RegExp(r'^`([^`]+)`$').firstMatch(cells[2]);
+        expect(host, isNotNull, reason: 'unparseable host cell: $row');
+        expect(component, isNotNull, reason: 'unparseable component: $row');
+        if (component!.group(1) == 'app') hosts.add(host!.group(1)!);
+      }
+      return hosts;
+    }
+
+    test('names exactly the hosts PRIVACY.md allows the app, in order', () {
+      expect(
+        AppInfo.sources.map((source) => source.host).toList(),
+        allowlistedAppHosts(),
+        reason:
+            'AppInfo.sources and the app rows of the PRIVACY.md allowlist '
+            'have drifted apart — the About section would name a source '
+            'the app does not call, or leave out one it does',
+      );
+    });
+
+    test('prints every source by name', () {
+      expect(
+        AppInfo.dataSources,
+        'Binance Public API · mempool.space · alternative.me · '
+        'data.bitcoin-dashboard.app',
+      );
+    });
+  });
+
   group('every address the About group opens', () {
     final urls = <String, Uri>{
       'repository': AppInfo.repositoryUrl,

@@ -33,8 +33,8 @@ that violates them does not get merged:
   write to.
 - **Outbound network calls are an API decision.** Every new host the
   app talks to must be justified and documented in
-  [ADR-0002](docs/adr/0002-data-sources-and-apis.md). No silent new
-  endpoints.
+  [ADR-0002](docs/adr/0002-data-sources-and-apis.md) and listed in the
+  host allowlist in [PRIVACY.md](PRIVACY.md). No silent new endpoints.
 
 See [SECURITY.md](SECURITY.md) for the threat model that follows from
 these constraints.

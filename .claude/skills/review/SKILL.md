@@ -11,7 +11,8 @@ findings.
 
 ## 1. Product values (blocking)
 
-- No new network host beyond those documented in ADR-0002 (`docs/adr/`).
+- No new network host beyond the allowlist in `PRIVACY.md`; a host the diff adds has its
+  row there and its entry in ADR-0002 (`docs/adr/`) in the same PR.
 - No analytics, telemetry, crash-reporting or advertising dependency added to
   `pubspec.yaml` / `pubspec.lock` or to `workers/package.json`.
 - No new persistence beyond the local settings box; nothing user-specific leaves the
