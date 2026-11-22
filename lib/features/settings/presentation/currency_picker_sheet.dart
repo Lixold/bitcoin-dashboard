@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/money_format.dart';
 import '../../../core/fx/fx_provider.dart';
+import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/loading_skeleton.dart';
@@ -39,9 +40,11 @@ class CurrencyPickerSheet extends ConsumerWidget {
       backgroundColor: scheme.surface,
       showDragHandle: false,
       isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 600),
+      constraints: const BoxConstraints(maxWidth: AppSizes.sheetMaxWidth),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSizes.sheetRadius),
+        ),
       ),
       builder: (context) => const CurrencyPickerSheet(),
     );
