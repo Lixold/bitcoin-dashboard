@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/brand_icon.dart';
@@ -32,7 +33,7 @@ class NetworkSectionError extends StatelessWidget {
             children: [
               BrandIcon(
                 UiGlyph.alert,
-                size: 20,
+                size: AppSizes.titleGlyph,
                 color: AppColors.warningFor(theme.brightness),
               ),
               const SizedBox(width: AppSpacing.s3),
