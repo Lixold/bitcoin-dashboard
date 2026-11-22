@@ -1,3 +1,4 @@
+import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/price/domain/ath_distance.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,6 +79,41 @@ void main() {
 
     test('a high of zero is not a reference to divide by', () {
       expect(AthDistance.from(high: 0, price: 78679.4), isNull);
+    });
+  });
+
+  group('athDistanceScale', () {
+    test('carries the tone the screen drew before #99', () {
+      expect(athDistanceScale.bandFor(5).tone, StatementTone.warning);
+      expect(athDistanceScale.bandFor(20).tone, StatementTone.neutral);
+      expect(athDistanceScale.bandFor(50).tone, StatementTone.negative);
+    });
+
+    test('both interior bounds are inclusive', () {
+      expect(athDistanceScale.boundaries, [10, 35]);
+      expect(
+        athDistanceScale.bands.every((band) => band.fromIsInclusive),
+        isTrue,
+      );
+    });
+
+    test('the bands ascend', () {
+      final bounds = athDistanceScale.bands.map((band) => band.from).toList();
+      expect(bounds, [...bounds]..sort());
+    });
+
+    test('at or above the high is a guard in front of the scale', () {
+      // Not a fourth band: the scale never answers atOrAbove, whatever
+      // the distance, and the guard wins over any distance.
+      expect(
+        athDistanceScale.bands.map((band) => band.key),
+        isNot(contains(AthVerdict.atOrAbove)),
+      );
+      expect(
+        AthDistance.bandFor(percentBelow: 0, isAtOrAbove: true),
+        same(athAtOrAboveBand),
+      );
+      expect(athAtOrAboveBand.tone, StatementTone.warning);
     });
   });
 }

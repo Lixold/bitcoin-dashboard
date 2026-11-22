@@ -1,7 +1,62 @@
+import '../../../core/bands/band_scale.dart';
+import '../../../core/widgets/statement.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import 'price_history.dart';
 
 /// Which way the price has moved over the selected range.
-enum TrendVerdict { rising, sideways, falling }
+///
+/// The key resolves its own words through `AppL10n`, so no screen maps it
+/// to ARB getters (CLAUDE.md §5).
+enum TrendVerdict {
+  rising,
+  sideways,
+  falling;
+
+  /// The one-word verdict.
+  String label(AppL10n l10n) => switch (this) {
+    TrendVerdict.rising => l10n.priceTrendVerdictUp,
+    TrendVerdict.sideways => l10n.priceTrendVerdictFlat,
+    TrendVerdict.falling => l10n.priceTrendVerdictDown,
+  };
+
+  /// The badge beside the verdict.
+  String badge(AppL10n l10n) => switch (this) {
+    TrendVerdict.rising => l10n.priceTrendBadgeUp,
+    TrendVerdict.sideways => l10n.priceTrendBadgeFlat,
+    TrendVerdict.falling => l10n.priceTrendBadgeDown,
+  };
+}
+
+/// The three levels of the change over a range, in percent: falling, the
+/// flat band, rising (#99 moved them onto the #52 mechanism).
+///
+/// **Both bounds belong to the level outside them.** Exactly +5.0 % is
+/// already rising and exactly −5.0 % is already falling — the design
+/// writes the two outer levels as "from ±{band} %". On an ascending scale
+/// that makes the sideways band's lower bound exclusive and the rising
+/// band's inclusive.
+///
+/// Tone: sideways is neutral, not warning — no direction is not a
+/// caution, and the design draws its marker in the neutral grey.
+const BandScale<TrendVerdict> priceTrendScale =
+    BandScale<TrendVerdict>(<Band<TrendVerdict>>[
+      Band(
+        TrendVerdict.falling,
+        from: double.negativeInfinity,
+        tone: StatementTone.negative,
+      ),
+      Band(
+        TrendVerdict.sideways,
+        from: -PriceTrend.flatBandPercent,
+        fromIsInclusive: false,
+        tone: StatementTone.neutral,
+      ),
+      Band(
+        TrendVerdict.rising,
+        from: PriceTrend.flatBandPercent,
+        tone: StatementTone.positive,
+      ),
+    ]);
 
 /// The change between the first and the last point of a range, as a
 /// verdict the screen can state in words.
@@ -14,7 +69,7 @@ class PriceTrend {
   const PriceTrend({
     required this.changePercent,
     required this.span,
-    required this.verdict,
+    required this.band,
   });
 
   /// The flat band, in percent: inside it the price is neither rising nor
@@ -42,7 +97,11 @@ class PriceTrend {
   /// hours short of 365 days.
   final Duration span;
 
-  final TrendVerdict verdict;
+  /// The level the change reads as, with its tone.
+  final Band<TrendVerdict> band;
+
+  /// The level's key — what the statement says.
+  TrendVerdict get verdict => band.key;
 
   /// Derives the trend, or returns `null` when [history] is too short to
   /// carry one.
@@ -61,22 +120,15 @@ class PriceTrend {
     return PriceTrend(
       changePercent: change,
       span: last.at.difference(first.at),
-      verdict: verdictFor(change),
+      band: priceTrendScale.bandFor(change),
     );
   }
 
-  /// Applies the flat band.
-  ///
-  /// **Both bounds belong to the level outside them.** Exactly +5.0 % is
-  /// already rising and exactly −5.0 % is already falling — the design
-  /// writes the two outer levels as "from ±{band} %", the same reading
-  /// `AthDistance.verdictFor` gives its matrix. Both boundaries are
-  /// tested.
-  static TrendVerdict verdictFor(double changePercent) {
-    if (changePercent >= flatBandPercent) return TrendVerdict.rising;
-    if (changePercent <= -flatBandPercent) return TrendVerdict.falling;
-    return TrendVerdict.sideways;
-  }
+  /// The key of the band [changePercent] falls into — see
+  /// [priceTrendScale] for which level each boundary belongs to. Both
+  /// boundaries are tested.
+  static TrendVerdict verdictFor(double changePercent) =>
+      priceTrendScale.bandFor(changePercent).key;
 
   /// [span] in whole hours, rounded.
   ///

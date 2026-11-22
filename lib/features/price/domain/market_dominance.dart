@@ -1,5 +1,51 @@
+import '../../../core/bands/band_scale.dart';
+import '../../../core/widgets/statement.dart';
+import '../../../l10n/generated/app_localizations.dart';
+
 /// How Bitcoin's share of the crypto market reads.
-enum DominanceVerdict { high, stable, low }
+///
+/// The key resolves its own words through `AppL10n`, so no screen maps it
+/// to ARB getters (CLAUDE.md §5).
+enum DominanceVerdict {
+  high,
+  stable,
+  low;
+
+  /// The one-word verdict.
+  String label(AppL10n l10n) => switch (this) {
+    DominanceVerdict.high => l10n.priceDominanceVerdictHigh,
+    DominanceVerdict.stable => l10n.priceDominanceVerdictStable,
+    DominanceVerdict.low => l10n.priceDominanceVerdictLow,
+  };
+
+  /// The badge beside the verdict.
+  String badge(AppL10n l10n) => switch (this) {
+    DominanceVerdict.high => l10n.priceDominanceBadgeHigh,
+    DominanceVerdict.stable => l10n.priceDominanceBadgeStable,
+    DominanceVerdict.low => l10n.priceDominanceBadgeLow,
+  };
+}
+
+/// The three levels of Bitcoin's share, in percent — the matrix of issue
+/// #30 (#99 moved it onto the #52 mechanism).
+///
+/// **Both bounds belong to the level above them**, as in
+/// `athDistanceScale`: exactly 45.0 % is already stable, exactly 55.0 % is
+/// already high.
+const BandScale<DominanceVerdict> dominanceScale =
+    BandScale<DominanceVerdict>(<Band<DominanceVerdict>>[
+      Band(DominanceVerdict.low, from: 0, tone: StatementTone.warning),
+      Band(
+        DominanceVerdict.stable,
+        from: MarketDominance.lowThreshold,
+        tone: StatementTone.neutral,
+      ),
+      Band(
+        DominanceVerdict.high,
+        from: MarketDominance.highThreshold,
+        tone: StatementTone.positive,
+      ),
+    ]);
 
 /// Bitcoin's share of the total crypto market capitalisation, as a
 /// verdict the screen can state in words.
@@ -9,13 +55,10 @@ enum DominanceVerdict { high, stable, low }
 /// on its own a total in the trillions answers no question the reader
 /// asked.
 class MarketDominance {
-  const MarketDominance({required this.share, required this.verdict});
+  const MarketDominance({required this.share, required this.band});
 
-  /// Threshold matrix from issue #30, as two named numbers.
-  ///
-  /// **Both bounds belong to the level above them**, as in
-  /// [AthDistance]: exactly 45.0 % is already stable, exactly 55.0 % is
-  /// already high. [verdictFor] is tested on both boundaries.
+  /// Threshold matrix from issue #30, as two named numbers — the bounds
+  /// of [dominanceScale]. [verdictFor] is tested on both boundaries.
   static const double lowThreshold = 45;
   static const double highThreshold = 55;
 
@@ -29,19 +72,20 @@ class MarketDominance {
   /// the same number.
   double get rest => (100 - share).clamp(0.0, 100.0);
 
-  final DominanceVerdict verdict;
+  /// The level the share reads as, with its tone.
+  final Band<DominanceVerdict> band;
+
+  /// The level's key — what the statement says.
+  DominanceVerdict get verdict => band.key;
 
   /// Derives the statement, or returns `null` when the share is missing
   /// or outside the range a share can occupy.
   static MarketDominance? from(double? share) {
     if (share == null || share < 0 || share > 100) return null;
-    return MarketDominance(share: share, verdict: verdictFor(share));
+    return MarketDominance(share: share, band: dominanceScale.bandFor(share));
   }
 
-  /// Applies the threshold matrix.
-  static DominanceVerdict verdictFor(double share) {
-    if (share >= highThreshold) return DominanceVerdict.high;
-    if (share >= lowThreshold) return DominanceVerdict.stable;
-    return DominanceVerdict.low;
-  }
+  /// The key of the band [share] falls into.
+  static DominanceVerdict verdictFor(double share) =>
+      dominanceScale.bandFor(share).key;
 }

@@ -31,7 +31,7 @@ class AthStatement extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final tone = _tone(distance.verdict);
+    final tone = distance.band.tone;
 
     return Statement(
       category: StatementCategory(
@@ -50,8 +50,8 @@ class AthStatement extends StatelessWidget {
               freshness: freshness,
             ),
       verdict: StatementVerdict(
-        verdict: _verdictLabel(l10n, distance.verdict),
-        badgeLabel: _badgeLabel(l10n, distance.verdict),
+        verdict: distance.verdict.label(l10n),
+        badgeLabel: distance.verdict.badge(l10n),
         tone: tone,
         // The explanation fits in a sentence, so the trigger carries it
         // rather than promising a sheet — see [InfoTrigger].
@@ -75,29 +75,6 @@ class AthStatement extends StatelessWidget {
       ),
     );
   }
-
-  StatementTone _tone(AthVerdict verdict) => switch (verdict) {
-    // Amber, not green. Little room above is this product's overheated
-    // zone, not its good news — the design says so explicitly.
-    AthVerdict.atOrAbove => StatementTone.warning,
-    AthVerdict.near => StatementTone.warning,
-    AthVerdict.correction => StatementTone.neutral,
-    AthVerdict.deep => StatementTone.negative,
-  };
-
-  String _verdictLabel(AppL10n l10n, AthVerdict verdict) => switch (verdict) {
-    AthVerdict.atOrAbove => l10n.priceAthVerdictAtOrAbove,
-    AthVerdict.near => l10n.priceAthVerdictNear,
-    AthVerdict.correction => l10n.priceAthVerdictCorrection,
-    AthVerdict.deep => l10n.priceAthVerdictDeep,
-  };
-
-  String _badgeLabel(AppL10n l10n, AthVerdict verdict) => switch (verdict) {
-    AthVerdict.atOrAbove => l10n.priceAthBadgeAtOrAbove,
-    AthVerdict.near => l10n.priceAthBadgeNear,
-    AthVerdict.correction => l10n.priceAthBadgeCorrection,
-    AthVerdict.deep => l10n.priceAthBadgeDeep,
-  };
 }
 
 /// The record the distance is measured from, and how far along it the

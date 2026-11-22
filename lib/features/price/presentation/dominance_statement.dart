@@ -32,7 +32,7 @@ class DominanceStatement extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final tone = _tone(dominance.verdict);
+    final tone = dominance.band.tone;
 
     return Statement(
       category: StatementCategory(
@@ -53,8 +53,8 @@ class DominanceStatement extends StatelessWidget {
       // No info trigger here: the design gives one to the distance, where
       // "all-time high" needs saying, and none to a share of a market.
       verdict: StatementVerdict(
-        verdict: _verdictLabel(l10n, dominance.verdict),
-        badgeLabel: _badgeLabel(l10n, dominance.verdict),
+        verdict: dominance.verdict.label(l10n),
+        badgeLabel: dominance.verdict.badge(l10n),
         tone: tone,
       ),
       figures: PriceFigure(
@@ -68,26 +68,6 @@ class DominanceStatement extends StatelessWidget {
       ),
     );
   }
-
-  StatementTone _tone(DominanceVerdict verdict) => switch (verdict) {
-    DominanceVerdict.high => StatementTone.positive,
-    DominanceVerdict.stable => StatementTone.neutral,
-    DominanceVerdict.low => StatementTone.warning,
-  };
-
-  String _verdictLabel(AppL10n l10n, DominanceVerdict verdict) =>
-      switch (verdict) {
-        DominanceVerdict.high => l10n.priceDominanceVerdictHigh,
-        DominanceVerdict.stable => l10n.priceDominanceVerdictStable,
-        DominanceVerdict.low => l10n.priceDominanceVerdictLow,
-      };
-
-  String _badgeLabel(AppL10n l10n, DominanceVerdict verdict) =>
-      switch (verdict) {
-        DominanceVerdict.high => l10n.priceDominanceBadgeHigh,
-        DominanceVerdict.stable => l10n.priceDominanceBadgeStable,
-        DominanceVerdict.low => l10n.priceDominanceBadgeLow,
-      };
 }
 
 /// The two bars, and the size the share is a share of.

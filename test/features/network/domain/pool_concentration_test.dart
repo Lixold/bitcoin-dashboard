@@ -1,3 +1,4 @@
+import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/network/domain/mining_pool.dart';
 import 'package:bitcoin_dashboard/features/network/domain/pool_concentration.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -200,6 +201,65 @@ void main() {
       expect(concentration!.topThreeShare, 80);
       expect(concentration.listedShare, 80);
       expect(concentration.verdict, ConcentrationVerdict.critical);
+    });
+  });
+
+  group('the two scales', () {
+    test('carry the tone the screen drew before #99', () {
+      for (final scale in [
+        topOneConcentrationScale,
+        topThreeConcentrationScale,
+      ]) {
+        expect(scale.bands.map((band) => band.tone), [
+          StatementTone.positive,
+          StatementTone.warning,
+          StatementTone.negative,
+        ]);
+      }
+    });
+
+    test('keep #68\'s operators: > 40, > 50, > 70, ≥ 80', () {
+      expect(topOneConcentrationScale.boundaries, [40, 50]);
+      expect(topThreeConcentrationScale.boundaries, [70, 80]);
+      expect(
+        topOneConcentrationScale.bands.skip(1).map((b) => b.fromIsInclusive),
+        [false, false],
+      );
+      expect(
+        topThreeConcentrationScale.bands.skip(1).map((b) => b.fromIsInclusive),
+        [false, true],
+      );
+    });
+
+    test('both scales ascend', () {
+      for (final scale in [
+        topOneConcentrationScale,
+        topThreeConcentrationScale,
+      ]) {
+        final bounds = scale.bands.map((band) => band.from).toList();
+        expect(bounds, [...bounds]..sort());
+      }
+    });
+
+    test('severity is the declaration order of the verdict', () {
+      // `bandFor` keeps the key with the higher index. Reordering the
+      // enum would silently change which reading wins, so the order is
+      // pinned here.
+      expect(ConcentrationVerdict.values, [
+        ConcentrationVerdict.ok,
+        ConcentrationVerdict.warning,
+        ConcentrationVerdict.critical,
+      ]);
+    });
+
+    test('the more severe reading wins, with its own tone', () {
+      final band = PoolConcentration.bandFor(
+        topOneShare: 30,
+        topThreeShare: 80,
+      );
+      expect(band.key, ConcentrationVerdict.critical);
+      expect(band.tone, StatementTone.negative);
+      expect(band, same(topThreeConcentrationScale.bands.last));
     });
   });
 }

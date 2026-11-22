@@ -1,3 +1,6 @@
+import '../../../core/bands/band_scale.dart';
+import '../../../core/widgets/statement.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import 'mining_pool.dart';
 
 /// How concentrated the mining hashrate is, as a verdict the screen can
@@ -7,7 +10,95 @@ import 'mining_pool.dart';
 /// large" and "one pool could decide block order on its own" is the whole
 /// point of the statement, and collapsing them would leave the reader
 /// with a warning that never escalates.
-enum ConcentrationVerdict { ok, warning, critical }
+///
+/// The key resolves its own words through `AppL10n`, so no screen maps it
+/// to ARB getters (CLAUDE.md §5). **The order is the severity**: the
+/// combination of the two scales below takes the later of two keys.
+enum ConcentrationVerdict {
+  ok,
+  warning,
+  critical;
+
+  /// The one-word verdict.
+  String label(AppL10n l10n) => switch (this) {
+    ConcentrationVerdict.ok => l10n.networkPoolsVerdictOk,
+    ConcentrationVerdict.warning => l10n.networkPoolsVerdictWarning,
+    ConcentrationVerdict.critical => l10n.networkPoolsVerdictCritical,
+  };
+
+  /// The badge beside the verdict.
+  String badge(AppL10n l10n) => switch (this) {
+    ConcentrationVerdict.ok => l10n.networkPoolsBadgeOk,
+    ConcentrationVerdict.warning => l10n.networkPoolsBadgeWarning,
+    ConcentrationVerdict.critical => l10n.networkPoolsBadgeCritical,
+  };
+
+  /// The statement's sentence. One whole sentence per level, so each
+  /// locale keeps its own word order.
+  ///
+  /// [topOne] and [topThree] are the two shares, formatted; [okLimit] is
+  /// the top-three warning line the calm sentence names, formatted.
+  String insight(
+    AppL10n l10n, {
+    required String topOne,
+    required String topThree,
+    required String okLimit,
+  }) => switch (this) {
+    ConcentrationVerdict.ok => l10n.networkPoolsInsightOk(topOne, okLimit),
+    ConcentrationVerdict.warning => l10n.networkPoolsInsightWarning(
+      topOne,
+      topThree,
+    ),
+    ConcentrationVerdict.critical => l10n.networkPoolsInsightCritical(
+      topOne,
+      topThree,
+    ),
+  };
+}
+
+/// The largest pool's share, in percent, read against #68's matrix.
+///
+/// **Both bounds are exclusive**: exactly 40.0 % is still ok, exactly
+/// 50.0 % still a warning — the issue writes them as "> 40 %" and
+/// "> 50 %". Do not "harmonise" them with [topThreeConcentrationScale].
+const BandScale<ConcentrationVerdict> topOneConcentrationScale =
+    BandScale<ConcentrationVerdict>(<Band<ConcentrationVerdict>>[
+      Band(ConcentrationVerdict.ok, from: 0, tone: StatementTone.positive),
+      Band(
+        ConcentrationVerdict.warning,
+        from: PoolConcentration.topOneWarningThreshold,
+        fromIsInclusive: false,
+        tone: StatementTone.warning,
+      ),
+      Band(
+        ConcentrationVerdict.critical,
+        from: PoolConcentration.topOneCriticalThreshold,
+        fromIsInclusive: false,
+        tone: StatementTone.negative,
+      ),
+    ]);
+
+/// The three largest pools' combined share, in percent, read against
+/// #68's matrix.
+///
+/// **The warning line is exclusive, the critical line inclusive**: the
+/// issue writes "> 70 %" and "≥ 80 %" in the same matrix, so exactly
+/// 70.0 % is still ok and exactly 80.0 % is already critical.
+const BandScale<ConcentrationVerdict> topThreeConcentrationScale =
+    BandScale<ConcentrationVerdict>(<Band<ConcentrationVerdict>>[
+      Band(ConcentrationVerdict.ok, from: 0, tone: StatementTone.positive),
+      Band(
+        ConcentrationVerdict.warning,
+        from: PoolConcentration.topThreeWarningThreshold,
+        fromIsInclusive: false,
+        tone: StatementTone.warning,
+      ),
+      Band(
+        ConcentrationVerdict.critical,
+        from: PoolConcentration.topThreeCriticalThreshold,
+        tone: StatementTone.negative,
+      ),
+    ]);
 
 /// The concentration statement's subject: who the largest pool is, how
 /// much the three largest hold together, and what that means.
@@ -21,7 +112,7 @@ class PoolConcentration {
     required this.topPoolShare,
     required this.topThreeShare,
     required this.listedShare,
-    required this.verdict,
+    required this.band,
   });
 
   /// Threshold matrix from issue #68, as five named numbers.
@@ -68,8 +159,12 @@ class PoolConcentration {
   /// one — there is no such entry in the payload and no source for it.
   final double listedShare;
 
-  /// The verdict for [topPoolShare] and [topThreeShare].
-  final ConcentrationVerdict verdict;
+  /// The more severe of the two readings of [topPoolShare] and
+  /// [topThreeShare], with its tone.
+  final Band<ConcentrationVerdict> band;
+
+  /// The level's key — what the statement says.
+  ConcentrationVerdict get verdict => band.key;
 
   /// Derives the statement from [pools], or returns `null` when fewer
   /// than [minimumPools] were listed.
@@ -97,7 +192,7 @@ class PoolConcentration {
       topPoolShare: sorted.first.hashratePercent,
       topThreeShare: topThreeShare,
       listedShare: listedShare,
-      verdict: verdictFor(
+      band: bandFor(
         topOneShare: sorted.first.hashratePercent,
         topThreeShare: topThreeShare,
       ),
@@ -122,23 +217,27 @@ class PoolConcentration {
     );
   }
 
-  /// Applies the threshold matrix.
+  /// Reads both figures on their own scale and keeps the more severe
+  /// band.
   ///
-  /// Critical is checked before warning: a set that trips both lines is
-  /// the more serious of the two, and the matrix lists the critical rows
-  /// last precisely because they override.
-  static ConcentrationVerdict verdictFor({
+  /// **The combination is this class's, not the mechanism's.** A
+  /// [BandScale] reads one figure; that two figures are read and the
+  /// worse one wins is what #68's matrix says, and it lives here. Severity
+  /// is the key's position in [ConcentrationVerdict] — critical overrides
+  /// warning, which is why the matrix lists the critical rows last. On a
+  /// tie the top-one band is kept; both carry the same key and tone.
+  static Band<ConcentrationVerdict> bandFor({
     required double topOneShare,
     required double topThreeShare,
   }) {
-    if (topOneShare > topOneCriticalThreshold ||
-        topThreeShare >= topThreeCriticalThreshold) {
-      return ConcentrationVerdict.critical;
-    }
-    if (topOneShare > topOneWarningThreshold ||
-        topThreeShare > topThreeWarningThreshold) {
-      return ConcentrationVerdict.warning;
-    }
-    return ConcentrationVerdict.ok;
+    final byTopOne = topOneConcentrationScale.bandFor(topOneShare);
+    final byTopThree = topThreeConcentrationScale.bandFor(topThreeShare);
+    return byTopThree.key.index > byTopOne.key.index ? byTopThree : byTopOne;
   }
+
+  /// The key of [bandFor].
+  static ConcentrationVerdict verdictFor({
+    required double topOneShare,
+    required double topThreeShare,
+  }) => bandFor(topOneShare: topOneShare, topThreeShare: topThreeShare).key;
 }
