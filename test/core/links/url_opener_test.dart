@@ -1,3 +1,4 @@
+import 'package:bitcoin_dashboard/core/app_info.dart';
 import 'package:bitcoin_dashboard/core/links/url_opener.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,5 +99,57 @@ void main() {
           'an override that stayed behind would leave every link in the '
           'shipped app doing nothing at all',
     );
+  });
+
+  group('refuses every address that is not https', () {
+    const List<String> refused = <String>[
+      'javascript:alert(1)',
+      'JavaScript:alert(1)',
+      'file:///etc/passwd',
+      'intent://scan/#Intent;scheme=zxing;end',
+      'data:text/html,<b>x</b>',
+      'bitcoin:bc1qexample',
+      'http://example.org/article',
+      '/2026/05/btc-up',
+      '//example.org/article',
+      'https:example.org',
+      'https://',
+    ];
+
+    for (final address in refused) {
+      test(address, () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        container.read(urlOpenerProvider)(Uri.parse(address));
+        await pumpEventQueue();
+
+        expect(
+          calls,
+          isEmpty,
+          reason:
+              'the platform opens a URL in whatever claims its scheme; '
+              'only a web page may leave the app',
+        );
+        expect(isAllowedLinkUrl(Uri.parse(address)), isFalse);
+      });
+    }
+  });
+
+  test('lets https through, in any letter case of the scheme', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    container.read(urlOpenerProvider)(Uri.parse('HTTPS://example.org/a'));
+    await pumpEventQueue();
+
+    expect(argumentsOfTheOnlyCall()['url'], 'https://example.org/a');
+    expect(isAllowedLinkUrl(Uri.parse('https://example.org/a')), isTrue);
+  });
+
+  test('the About links pass the check', () {
+    expect(isAllowedLinkUrl(AppInfo.repositoryUrl), isTrue);
+    expect(isAllowedLinkUrl(AppInfo.newIssueUrl), isTrue);
+    expect(isAllowedLinkUrl(AppInfo.licenceUrl), isTrue);
   });
 }

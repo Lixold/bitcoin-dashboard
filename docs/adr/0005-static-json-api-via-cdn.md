@@ -199,6 +199,12 @@ have to invert rates. Three properties the client depends on:
 `id` is `SHA1(url + publishedAt)` truncated to 16 hex chars. Items are
 sorted newest first. Each language ships its own file.
 
+`url` is always an absolute URL that starts with `https://`, has a host
+and contains no whitespace or control characters. Items whose feed link
+has any other scheme, is relative or fails to parse are dropped by the
+Worker and counted in its log; the app applies the same rule again
+before it opens a link (see SECURITY.md).
+
 ### `data/network-health.json`
 
 ```json
