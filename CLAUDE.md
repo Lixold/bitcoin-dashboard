@@ -143,7 +143,8 @@ bitcoin-dashboard/
 │   └── package.json            # Shared deps + `npm test` for all Workers
 ├── tools/                      # Repository tooling that is not the app
 │   ├── cdn-watchdog/           # Scheduled check of the published payloads
-│   └── privacy-gate/           # CI check of the §1 guarantees (Privacy Gate)
+│   ├── privacy-gate/           # CI check of the §1 guarantees (Privacy Gate)
+│   └── release/                # CHANGELOG.md generator, release notes (ADR-0008)
 ├── docs/                       # Project documentation, in English (docs/README.md)
 │   ├── adr/                    # Architecture Decision Records (canonical)
 │   ├── product/                # Overview, roadmap, requirements
@@ -151,7 +152,7 @@ bitcoin-dashboard/
 │   ├── features/               # One note per module
 │   ├── research/               # Source and language research
 │   └── deployment/             # Distribution
-├── .github/workflows/          # ci.yml, deploy_workers.yml
+├── .github/workflows/          # ci.yml, deploy_workers.yml, release.yml
 └── android/ ios/ macos/ windows/ linux/ web/   # Platform projects
 ```
 
@@ -313,7 +314,8 @@ it:
 - `dart format .`, `flutter analyze`, and `flutter test` are clean
   locally; Worker changes additionally pass `npm --prefix workers test`,
   watchdog changes `npm --prefix tools/cdn-watchdog test`, privacy-gate
-  changes `npm --prefix tools/privacy-gate test`.
+  changes `npm --prefix tools/privacy-gate test`, release-tool changes
+  `npm --prefix tools/release test`.
 - No new outbound host, dependency, or stored field that is not
   covered by §1 and documented.
 
@@ -324,7 +326,7 @@ it:
 - **Never push directly to `main`.** `main` is protected. Work on a
   branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`, `ci/…`) and open a
   PR.
-- **All 17 required checks must be green before merge.** From
+- **All 18 required checks must be green before merge.** From
   [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
   | # | Check |
@@ -338,6 +340,7 @@ it:
   | 15 | Workers Tests |
   | 16 | Watchdog Tests |
   | 17 | Privacy Gate |
+  | 18 | Release Tools Tests |
 
   The Flutter jobs are chained (`format` → `analyze` → `test`/`build`),
   so an unformatted file skips every downstream job. Run
@@ -361,6 +364,15 @@ it:
   deliberately out of scope, and how it was verified.
 - Worker deploys are manual via the `Deploy Cloudflare Workers`
   workflow — merging a Worker change does not deploy it.
+- Releases are cut by the maintainer: a `chore(release): X.Y.Z` PR that
+  bumps `pubspec.yaml` and regenerates `CHANGELOG.md`, then a `vX.Y.Z`
+  tag, which runs `release.yml` and drafts the GitHub release. The steps
+  are in README.md, "Releases"; the reasoning in
+  [ADR-0008](docs/adr/0008-release-process.md). Never edit
+  `CHANGELOG.md` by hand — the release workflow refuses a file that
+  differs from what the tags generate. Because the changelog is read
+  from squash-merge titles, a PR title is a changelog line: write it for
+  the reader of the release notes.
 
 ### The CDN watchdog
 
@@ -402,6 +414,7 @@ npm --prefix workers test              # only when workers/ changed
 npm --prefix tools/cdn-watchdog test   # only when tools/cdn-watchdog/ changed
 node tools/privacy-gate/run.js         # always: the §1 guarantees
 npm --prefix tools/privacy-gate test   # only when tools/privacy-gate/ changed
+npm --prefix tools/release test        # only when tools/release/ changed
 ```
 
 ---

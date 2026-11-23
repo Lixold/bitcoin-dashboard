@@ -33,11 +33,19 @@ Windows, macOS, Android, iOS) on every pull request. That is a compile check:
 it does not sign, package or publish anything
 ([`ci.yml`](../../.github/workflows/ci.yml), [CLAUDE.md §6](../../CLAUDE.md)).
 
-There is no release pipeline yet. Versioning, the changelog and the first
-signed artifact are open work (issue #50). The tools that were considered are
-GitHub Actions, Codemagic and Fastlane; the choice is recorded in an ADR when it
-is made. A new action in a workflow also needs a change in the repository's
-action allow-list, which a pull request cannot make
+Releases are built by the tag-driven
+[`release.yml`](../../.github/workflows/release.yml) workflow on GitHub Actions
+([ADR-0008](../adr/0008-release-process.md)). Pushing a `vX.Y.Z` tag builds the
+macOS app, zips it with a SHA-256 checksum, and drafts a GitHub release with
+notes taken from the generated [`CHANGELOG.md`](../../CHANGELOG.md). The
+version scheme and the steps are in the README under
+[Releases](../../README.md#releases).
+
+The macOS artifact is a zipped `.app`, not yet the DMG in the table above, and
+it is neither signed nor notarised: the first builds are internal. Signing,
+notarisation and the artifacts for the other platforms are open work, added
+to the same workflow. A new action in a workflow also needs a change in the
+repository's action allow-list, which a pull request cannot make
 ([CLAUDE.md §6](../../CLAUDE.md)).
 
 The Cloudflare Workers are not part of the app release; they are deployed by
