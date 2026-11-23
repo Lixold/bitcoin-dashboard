@@ -208,7 +208,7 @@ describe("check 2 — packages", () => {
 });
 
 describe("check 3 — persistence", () => {
-  const pubspec = "dependencies:\n  hive: ^2.2.3\n  hive_flutter: ^1.1.0\n";
+  const pubspec = "dependencies:\n  hive_ce: ^2.24.0\n  hive_ce_flutter: ^2.3.4\n";
   const judge = (files, spec = pubspec) =>
     checkPersistence(files, spec, privacy);
 

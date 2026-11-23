@@ -1,6 +1,6 @@
 import 'package:bitcoin_dashboard/features/network/data/network_health_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 import '../../../support/harness.dart';
 

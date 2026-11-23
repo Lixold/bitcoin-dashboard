@@ -92,7 +92,7 @@ Link targets therefore belong here, not in the allowlist.
 
 ## What stays on the device
 
-Two local [Hive](https://pub.dev/packages/hive) boxes inside the
+Two local [Hive](https://pub.dev/packages/hive_ce) boxes inside the
 platform's per-app sandbox:
 
 <!-- boxes:begin -->

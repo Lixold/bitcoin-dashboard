@@ -24,8 +24,8 @@ dependencies:
   dio: ^5.9.2
 
   # Local cache / settings (key-value + JSON)
-  hive: ^2.2.3
-  hive_flutter: ^1.1.0
+  hive_ce: ^2.24.0
+  hive_ce_flutter: ^2.3.4
 
   # Charts (ADR — fl_chart MIT)
   fl_chart: ^1.2.0
