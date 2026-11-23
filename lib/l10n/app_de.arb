@@ -166,7 +166,7 @@
   "settingsCurrencyPickerTitle": "Währung wählen",
   "settingsCurrencyPickerUnavailable": "Die Währungsliste konnte nicht geladen werden. Beträge bleiben in USD, bis sie wieder da ist.",
   "settingsNumberFormat": "Zahlenformat",
-  "settingsNumberFormatDescription": "Folgt der gewählten Sprache.",
+  "settingsNumberFormatDescription": "Folgt der Sprache und der Region des Geräts.",
 
   "settingsVersion": "Version",
   "settingsLicence": "Lizenz",

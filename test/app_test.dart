@@ -22,6 +22,57 @@ Widget _harness({required VoidCallback onOpenSettings}) => MaterialApp(
 );
 
 void main() {
+  group('resolveLocale (#154)', () {
+    const supported = [Locale('en'), Locale('de')];
+
+    test('keeps the region of a language the app ships', () {
+      expect(
+        BitcoinDashboardApp.resolveLocale(const Locale('de', 'CH'), supported),
+        const Locale('de', 'CH'),
+      );
+      expect(
+        BitcoinDashboardApp.resolveLocale(const Locale('en', 'US'), supported),
+        const Locale('en', 'US'),
+      );
+    });
+
+    test('a language the app does not ship falls back to the first', () {
+      expect(
+        BitcoinDashboardApp.resolveLocale(const Locale('fr', 'FR'), supported),
+        const Locale('en'),
+      );
+    });
+
+    testWidgets('a de-CH locale loads the German strings', (tester) async {
+      late Locale seen;
+      late String title;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('de', 'CH'),
+          supportedLocales: AppL10n.supportedLocales,
+          localeResolutionCallback: BitcoinDashboardApp.resolveLocale,
+          localizationsDelegates: const [
+            AppL10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Builder(
+            builder: (context) {
+              seen = Localizations.localeOf(context);
+              title = AppL10n.of(context).settingsTitle;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(seen, const Locale('de', 'CH'));
+      expect(title, lookupAppL10n(const Locale('de')).settingsTitle);
+    });
+  });
+
   testWidgets('the four targets without an app menu get no menu bar', (
     tester,
   ) async {

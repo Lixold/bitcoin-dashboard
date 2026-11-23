@@ -12,18 +12,21 @@ LocaleDefaults _resolve(List<Locale> device) =>
 
 void main() {
   group('the mapping the issue names', () {
-    final cases = <Locale, (String, String)>{
-      const Locale('de', 'DE'): ('de', 'EUR'),
-      const Locale('de', 'CH'): ('de', 'CHF'),
-      const Locale('en', 'US'): ('en', 'USD'),
-      const Locale('fr', 'FR'): ('en', 'EUR'),
-      const Locale('ja', 'JP'): ('en', 'JPY'),
+    // #136 for language and currency, #154 for the region kept.
+    final cases = <Locale, (Locale, String)>{
+      const Locale('de', 'DE'): (const Locale('de', 'DE'), 'EUR'),
+      const Locale('de', 'CH'): (const Locale('de', 'CH'), 'CHF'),
+      const Locale('de', 'AT'): (const Locale('de', 'AT'), 'EUR'),
+      const Locale('en', 'US'): (const Locale('en', 'US'), 'USD'),
+      const Locale('fr', 'FR'): (const Locale('en'), 'EUR'),
+      const Locale('ja', 'JP'): (const Locale('en'), 'JPY'),
     };
-    for (final MapEntry(key: device, value: (language, currency))
+    for (final MapEntry(key: device, value: (locale, currency))
         in cases.entries) {
-      test('${device.toLanguageTag()} → $language / $currency', () {
+      test('${device.toLanguageTag()} → ${locale.toLanguageTag()} / '
+          '$currency', () {
         final result = _resolve([device]);
-        expect(result.locale, Locale(language));
+        expect(result.locale, locale);
         expect(result.fiatCurrency, currency);
       });
     }
@@ -31,12 +34,18 @@ void main() {
 
   test('the language comes from the first device locale the app ships', () {
     final result = _resolve(const [Locale('fr', 'FR'), Locale('de', 'DE')]);
-    expect(result.locale, const Locale('de'));
+    expect(result.locale, const Locale('de', 'DE'));
+  });
+
+  test('the region comes from the locale that supplied the language', () {
+    final result = _resolve(const [Locale('fr', 'CH'), Locale('de', 'AT')]);
+    expect(result.locale, const Locale('de', 'AT'));
+    expect(result.fiatCurrency, 'CHF');
   });
 
   test('the currency follows the primary locale, not the language match', () {
     final result = _resolve(const [Locale('fr', 'CH'), Locale('en', 'GB')]);
-    expect(result.locale, const Locale('en'));
+    expect(result.locale, const Locale('en', 'GB'));
     expect(result.fiatCurrency, 'CHF');
   });
 
@@ -61,6 +70,45 @@ void main() {
       Locale.fromSubtags(languageCode: 'de', scriptCode: 'Latn'),
     ]);
     expect(result.locale, const Locale('de'));
+  });
+
+  group('withDeviceRegion', () {
+    test('adds the region of the device locale of the same language', () {
+      expect(
+        LocaleDefaults.withDeviceRegion(const Locale('de'), const [
+          Locale('en', 'GB'),
+          Locale('de', 'ch'),
+        ]),
+        const Locale('de', 'CH'),
+      );
+    });
+
+    test('borrows no region from another language', () {
+      expect(
+        LocaleDefaults.withDeviceRegion(const Locale('en'), const [
+          Locale('de', 'CH'),
+        ]),
+        const Locale('en'),
+      );
+    });
+
+    test('keeps a region that was chosen', () {
+      expect(
+        LocaleDefaults.withDeviceRegion(const Locale('de', 'DE'), const [
+          Locale('de', 'CH'),
+        ]),
+        const Locale('de', 'DE'),
+      );
+    });
+
+    test('leaves the locale alone when the device names no region', () {
+      expect(
+        LocaleDefaults.withDeviceRegion(const Locale('de'), const [
+          Locale('de'),
+        ]),
+        const Locale('de'),
+      );
+    });
   });
 
   test('every mapped currency is one the FX payload carries', () {

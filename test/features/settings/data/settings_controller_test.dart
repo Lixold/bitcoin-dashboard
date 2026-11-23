@@ -27,7 +27,7 @@ void main() {
       Locale('de', 'CH'),
     ]).read(settingsControllerProvider);
 
-    expect(settings.locale, const Locale('de'));
+    expect(settings.locale, const Locale('de', 'CH'));
     expect(settings.fiatCurrency, 'CHF');
     expect(settings.themeMode, ThemeMode.system);
   });
@@ -51,8 +51,36 @@ void main() {
       Locale('de', 'DE'),
     ]).read(settingsControllerProvider);
 
-    expect(settings.locale, const Locale('de'));
+    expect(settings.locale, const Locale('de', 'DE'));
     expect(settings.fiatCurrency, 'USD');
+  });
+
+  test('a stored language takes the device region for it (#154)', () async {
+    await box().put('locale', 'de');
+
+    final settings = _container(const [
+      Locale('de', 'CH'),
+    ]).read(settingsControllerProvider);
+
+    expect(settings.locale, const Locale('de', 'CH'));
+  });
+
+  test('choosing a language stores it bare and shows it regional', () async {
+    final container = _container(const [Locale('de', 'CH')]);
+    final controller = container.read(settingsControllerProvider.notifier);
+
+    await controller.setLocale(const Locale('en'));
+    expect(
+      container.read(settingsControllerProvider).locale,
+      const Locale('en'),
+    );
+
+    await controller.setLocale(const Locale('de'));
+    expect(
+      container.read(settingsControllerProvider).locale,
+      const Locale('de', 'CH'),
+    );
+    expect(box().get('locale'), 'de');
   });
 
   test('detection writes nothing to the box', () {

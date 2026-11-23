@@ -14,7 +14,10 @@ class LocaleDefaults {
   ///
   /// **Language** is the first device locale whose language the app ships,
   /// so a reader whose list is `fr-FR, de-DE` gets German rather than the
-  /// fallback. When none matches, [fallbackLocale].
+  /// fallback. When none matches, [fallbackLocale]. The returned locale
+  /// keeps that device locale's region (#154): `de-CH` stays `de-CH`, so
+  /// numbers and dates are written the Swiss way while the translations
+  /// still come from `app_de.arb` — see [withDeviceRegion].
   ///
   /// **Currency** follows the region of the reader's *primary* device
   /// locale, not of the locale that supplied the language: the region says
@@ -37,9 +40,35 @@ class LocaleDefaults {
     final region = deviceLocales.firstOrNull?.countryCode?.toUpperCase();
 
     return LocaleDefaults(
-      locale: language == null ? fallbackLocale : Locale(language),
+      locale: language == null
+          ? fallbackLocale
+          : withDeviceRegion(Locale(language), deviceLocales),
       fiatCurrency: currencyByRegion[region] ?? fallbackCurrency,
     );
+  }
+
+  /// [locale] with the region of the first device locale that speaks its
+  /// language, or [locale] unchanged.
+  ///
+  /// The region only steers formatting: `intl` and the Material
+  /// localisations look `de_CH` up first and fall back to `de` where they
+  /// hold nothing for the region, and `AppL10n` resolves by language, so
+  /// every region is kept rather than a curated list (#154, decision 1).
+  /// A [locale] that already names a region is returned as it is — that
+  /// region was chosen, not detected. The region comes from a device
+  /// locale of the *same* language only: an English UI on a `de-CH`
+  /// device keeps English formatting, because `en_CH` is a combination
+  /// the reader never asked for.
+  static Locale withDeviceRegion(Locale locale, List<Locale> deviceLocales) {
+    if (locale.countryCode != null && locale.countryCode!.isNotEmpty) {
+      return locale;
+    }
+    final region = deviceLocales
+        .where((device) => device.languageCode == locale.languageCode)
+        .map((device) => device.countryCode)
+        .firstOrNull;
+    if (region == null || region.isEmpty) return locale;
+    return Locale(locale.languageCode, region.toUpperCase());
   }
 
   /// The language when the device speaks none the app ships (#136).

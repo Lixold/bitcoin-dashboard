@@ -169,6 +169,7 @@ Widget _app({
       theme: theme,
       locale: locale,
       supportedLocales: AppL10n.supportedLocales,
+      localeResolutionCallback: BitcoinDashboardApp.resolveLocale,
       localizationsDelegates: _delegates,
       routerConfig: router,
     );

@@ -19,6 +19,26 @@ import 'l10n/generated/app_localizations.dart';
 class BitcoinDashboardApp extends ConsumerWidget {
   const BitcoinDashboardApp({super.key});
 
+  /// Keeps the region of [locale] when the app ships its language (#154).
+  ///
+  /// The default resolution returns one of [supported] — `de` for a
+  /// `de-CH` reader — and with it every `NumberFormat` and `DateFormat`
+  /// that reads `Localizations.localeOf` writes `1.234,56` instead of the
+  /// Swiss `1’234.56`. `AppL10n` and the Material localisations pick their
+  /// strings by language and fall back from region to language on their
+  /// own, so handing them `de-CH` loads `app_de.arb` all the same. A
+  /// language the app does not ship goes through the default resolution.
+  static Locale resolveLocale(Locale? locale, Iterable<Locale> supported) {
+    if (locale != null &&
+        supported.any((s) => s.languageCode == locale.languageCode)) {
+      return locale;
+    }
+    return basicLocaleListResolution(
+      locale == null ? null : [locale],
+      supported,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsControllerProvider);
@@ -35,6 +55,7 @@ class BitcoinDashboardApp extends ConsumerWidget {
       themeMode: settings.themeMode,
       locale: settings.locale,
       supportedLocales: AppL10n.supportedLocales,
+      localeResolutionCallback: resolveLocale,
       localizationsDelegates: const [
         AppL10n.delegate,
         GlobalMaterialLocalizations.delegate,
