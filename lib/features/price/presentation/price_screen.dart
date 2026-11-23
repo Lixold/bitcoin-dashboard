@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/format/money_display_provider.dart';
+import '../../settings/data/money_display_provider.dart';
 import '../../../core/fx/fx_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_header.dart';

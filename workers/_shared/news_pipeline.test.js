@@ -14,6 +14,7 @@ import { strict as assert } from "node:assert";
 import {
   asText,
   atomLinkHref,
+  cleanDescription,
   isAllowedArticleUrl,
   isBitcoinItem,
   maskSourceName,
@@ -634,5 +635,51 @@ ${item(
     );
     assert.deepEqual(payload.news[0].tags, ["market"]);
     assert.equal(payload.news[0].description, "BTC-ECHO sieht Bitcoin stabil.");
+  });
+});
+
+describe("cleanDescription", () => {
+  // Through parseFeed, so the input is what fast-xml-parser actually hands
+  // the pipeline rather than a guess at it.
+  const descriptions = (body) =>
+    parseFeed(
+      `<rss><channel><item><title>t</title><link>https://example.com/a</link>
+      <description>${body}</description></item></channel></rss>`,
+    ).map((entry) => cleanDescription(entry.description));
+
+  it("keeps an escaped tag as text instead of stripping it", () => {
+    assert.deepEqual(
+      descriptions("Wrap it in &amp;lt;b&amp;gt; to bold it"),
+      ["Wrap it in <b> to bold it"],
+    );
+  });
+
+  it("decodes an entity once, not twice", () => {
+    assert.deepEqual(descriptions("Write &amp;amp;lt; for a less-than"), [
+      "Write &lt; for a less-than",
+    ]);
+  });
+
+  it("strips real markup and decodes the named entities inside it", () => {
+    assert.deepEqual(
+      descriptions("&lt;p&gt;K&amp;auml;ufer &lt;em&gt;kehren&lt;/em&gt; zur&amp;uuml;ck&lt;/p&gt;"),
+      ["Käufer kehren zurück"],
+    );
+  });
+
+  it("treats CDATA markup the same way", () => {
+    assert.deepEqual(
+      descriptions("<![CDATA[<p>a &lt;b&gt; tag, K&auml;ufer</p>]]>"),
+      ["a <b> tag, Käufer"],
+    );
+  });
+
+  it("drops the feed footer after the markup is gone", () => {
+    assert.deepEqual(
+      descriptions(
+        "<![CDATA[<p>Bitcoin rises.</p><p>The post <a href=\"https://example.com\">Bitcoin rises</a> appeared first on Example.</p>]]>",
+      ),
+      ["Bitcoin rises."],
+    );
   });
 });

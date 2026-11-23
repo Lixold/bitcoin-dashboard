@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:bitcoin_dashboard/core/format/money_display_provider.dart';
+import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/core/format/money_format.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_provider.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
@@ -8,7 +8,7 @@ import 'package:bitcoin_dashboard/features/settings/data/settings_controller.dar
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/harness.dart';
+import '../../../support/harness.dart';
 
 FxRates _rates() => FxRates.fromJson(const <String, dynamic>{
   '_meta': <String, dynamic>{

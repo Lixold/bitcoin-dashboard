@@ -8,18 +8,20 @@
 //
 // All keyword strings are lowercase and diacritic-free. The matcher
 // Unicode-folds both keyword and haystack before comparing, so
-// "Bärenmarkt" / "barenmarkt" / "BAERENMARKT" all hit the same entry.
+// "Bärenmarkt" / "barenmarkt" / "BÄRENMARKT" all hit the same entry.
+// Folding drops the diacritic; it does not transliterate, so the spelling
+// "Baerenmarkt" is a different word and does not hit.
 
 import { runNewsPipeline } from "../../_shared/news_pipeline.js";
 
-const FEEDS = [
+export const FEEDS = [
   ["Blocktrainer", "https://www.blocktrainer.de/feed/"],
   ["BitcoinBlog.de", "https://bitcoinblog.de/feed/"],
   ["BTC-ECHO", "https://www.btc-echo.de/feed/"],
   ["CryptoMonday", "https://cryptomonday.de/feed/"],
 ];
 
-const LEXICON = {
+export const LEXICON = {
   positive: [
     "anstieg", "gewinne", "rally", "bullenmarkt", "hoch",
     "wachstum", "adoption",
