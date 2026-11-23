@@ -20,6 +20,11 @@ class AppSpacing {
   /// a step of the scale.
   static const double pillGlyphGap = 10;
 
+  /// The space between a status pill's outline and its content, left and
+  /// right. Like [pillGlyphGap] it sits off the 4 px steps, so it is named
+  /// after its role rather than rounded onto the scale.
+  static const double pillPaddingHorizontal = 14;
+
   /// Horizontal page margin: 16 px on phones, 32 px from 768 px upward.
   static const double screenMarginMobile = 16;
   static const double screenMarginTablet = 32;
