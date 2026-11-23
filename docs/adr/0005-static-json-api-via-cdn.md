@@ -105,6 +105,49 @@ been read the other way:
   field a client formats against; the app does not assume USD, and until FX
   conversion ships it renders what this field says.
 
+#### `volume30d` — the 30-day volume mean
+
+`volume24h` alone does not say whether trading is high or low, so the file
+also carries the mean it is read against:
+
+```json
+"volume30d": { "mean": 31492307904, "days": 30 }
+```
+
+- **`mean`** is the mean daily trading volume, in `currency`, rounded to a
+  whole amount (`volume24h` is an integer too).
+- **`days`** is the number of daily samples the mean was taken over. It is
+  `30` for a full window and smaller when the source series is short or has
+  gaps. A client calls the figure a 30-day mean only when `days` is `30`; a
+  mean over six days is not one.
+- **`volume30d` is `null`** when no sample was available — the upstream
+  request that feeds it failed, or returned no usable point. `market.json`
+  is still written in that case; only the mean is missing.
+
+The samples come from the `total_volumes` of the CoinGecko `market_chart`
+request `cron-history` already makes for `history-1Y.json` — no extra
+upstream call and no state kept in R2. That series holds one point per
+calendar day at 00:00 UTC, each the volume of the 24 hours ending there,
+followed by one live point at the time of the request — the same rolling
+24-hour figure `volume24h` carries, read there in a separate request, so the
+two are close but not identical. The mean covers the daily points of the 30 days before
+that live point, so it never contains the value it is compared with: on a
+run at 09:36 UTC on 23 November it averages the days that ended at
+00:00 UTC on 25 October through 23 November (the example above is that run,
+computed from the capture in `workers/cron-history/fixtures/`). The window
+is calendar days, not a trailing 720 hours, because the source is daily.
+
+Two consequences for whoever writes the statement that reads it:
+
+- **The newest sample overlaps the live figure.** The day that ended at
+  00:00 UTC today and the 24 hours behind the live point share the hours
+  between midnight and the run. The mean never contains the live value, but
+  it is not fully independent of it either.
+- **`days` can read `29` for a run or two after midnight.** Until CoinGecko
+  publishes the new day's point, the oldest midnight falls just outside the
+  window. That is the contract working — the mean covers 29 days and says
+  so — not a defect to smooth over.
+
 ### `data/history-{range}.json`
 
 ```json
@@ -135,7 +178,7 @@ fails is not written, so the previous file stays in place and its
 healthy range returns (1D 288, 1W 169, 1M 721, 3M 2161, 1Y 366, measured on
 the CDN) and ascends strictly; `market.json` carries `ath` and `marketCap`
 as numbers. A client may still meet a `null` in any other `market.json`
-field.
+field, `volume30d` included.
 
 Currency conversion happens client-side using `fx-rates.json`.
 

@@ -10,6 +10,11 @@
 //   data/history-3M.json, data/history-1Y.json
 //   data/market.json
 //
+// `market.json` also carries `volume30d`, the mean daily volume of the 30
+// days before the current figure, derived from the `total_volumes` of the
+// 1Y request this Worker already makes — no extra upstream call. See
+// volumeMean30d below and ADR-0005.
+//
 // History timestamps are milliseconds since the Unix epoch (UTC), passed
 // through from CoinGecko unmodified. See ADR-0005 and mapPriceSeries below.
 //
@@ -178,13 +183,69 @@ export function validateMarket(payload) {
     : null;
 }
 
-async function fetchHistory(rangeKey, env) {
+// === 30-day volume mean (#93) ==============================================
+//
+// `volume24h` alone cannot say whether today's trading is high or low. The
+// 1Y `market_chart` response carries `total_volumes` as one point per
+// calendar day at 00:00 UTC — each the 24 h volume of the day that ended
+// there — followed by one live point at the time of the request: the same
+// rolling 24 h figure `volume24h` carries, read in a separate request. The
+// mean is taken over the daily points of the 30 days before that live
+// point, so it never includes the figure it is compared with.
+
+/** The window the mean covers, in days. */
+export const VOLUME_MEAN_DAYS = 30;
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Mean daily volume over the `VOLUME_MEAN_DAYS` days before the newest
+ * point of CoinGecko's `total_volumes` (`[[ts_ms, volume], …]`).
+ *
+ * Returns `{ mean, days }`: `days` is the number of daily samples the mean
+ * was taken over — 30 for a full window, fewer when the series is short or
+ * has gaps, so a mean over six days never reads as a 30-day mean. `mean`
+ * is rounded to a whole amount (`volume24h` is an integer too). A
+ * timestamp seen twice counts once. Returns `null` when no
+ * sample is left. Pure: no I/O, no clock — the window is anchored on the
+ * series' own newest point.
+ */
+export function volumeMean30d(rawVolumes) {
+  const points = [];
+  for (const pair of Array.isArray(rawVolumes) ? rawVolumes : []) {
+    if (!Array.isArray(pair)) continue;
+    const ts = toFiniteNumber(pair[0]);
+    const volume = toFiniteNumber(pair[1]);
+    if (ts === null || volume === null || volume < 0) continue;
+    points.push([ts, volume]);
+  }
+  points.sort((a, b) => a[0] - b[0]);
+  // One sample per timestamp, so `days` never counts a day twice.
+  const unique = points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0]);
+  if (unique.length < 2) return null;
+
+  // The newest point is the live figure; the window is the 30 days before.
+  const anchor = unique[unique.length - 1][0];
+  const from = anchor - VOLUME_MEAN_DAYS * DAY_MS;
+  const samples = unique
+    .slice(0, -1)
+    .filter(([ts]) => ts >= from && ts < anchor)
+    .slice(-VOLUME_MEAN_DAYS);
+  if (samples.length === 0) return null;
+
+  const sum = samples.reduce((acc, [, volume]) => acc + volume, 0);
+  return { mean: Math.round(sum / samples.length), days: samples.length };
+}
+
+function fetchMarketChart(rangeKey, env) {
   const days = RANGE_TO_DAYS[rangeKey];
   const url =
     `${COINGECKO_BASE}/coins/bitcoin/market_chart` +
     `?vs_currency=usd&days=${days}`;
-  const raw = await getJson(url, authHeaders(env));
+  return getJson(url, authHeaders(env));
+}
 
+function toHistory(rangeKey, raw) {
   const { timestamps, prices } = mapPriceSeries(raw.prices);
 
   return {
@@ -196,7 +257,7 @@ async function fetchHistory(rangeKey, env) {
   };
 }
 
-async function fetchMarket(env) {
+async function fetchMarket(env, volume30d) {
   // /coins/bitcoin doesn't expose BTC dominance, so we make one extra /global
   // call. Both run in parallel — total of two requests for the market block.
   const coinUrl =
@@ -219,6 +280,7 @@ async function fetchMarket(env) {
     currency: "usd",
     marketCap: md.market_cap ? md.market_cap.usd : null,
     volume24h: md.total_volume ? md.total_volume.usd : null,
+    volume30d,
     ath: md.ath ? md.ath.usd : null,
     athDate: md.ath_date ? md.ath_date.usd : null,
     atl: md.atl ? md.atl.usd : null,
@@ -238,10 +300,19 @@ export async function runAll(env) {
   // last good file stays on R2.
   const tasks = [];
 
+  // One request per range. The 1Y response also feeds the volume mean of
+  // market.json, so it is shared rather than fetched twice.
+  const charts = Object.fromEntries(
+    Object.keys(RANGE_TO_DAYS).map((rangeKey) => [
+      rangeKey,
+      fetchMarketChart(rangeKey, env),
+    ]),
+  );
+
   for (const rangeKey of Object.keys(RANGE_TO_DAYS)) {
     tasks.push(
       (async () => {
-        const history = await fetchHistory(rangeKey, env);
+        const history = toHistory(rangeKey, await charts[rangeKey]);
         const rejected = validateHistory(rangeKey, history);
         if (rejected) {
           throw new Error(`history-${rangeKey} not written: ${rejected}`);
@@ -259,7 +330,13 @@ export async function runAll(env) {
 
   tasks.push(
     (async () => {
-      const market = await fetchMarket(env);
+      // A failed or unusable 1Y response costs the mean, not market.json:
+      // the snapshot is written with `volume30d: null` and the history task
+      // reports the failure.
+      const volume30d = await charts["1Y"]
+        .then((raw) => volumeMean30d(raw?.total_volumes))
+        .catch(() => null);
+      const market = await fetchMarket(env, volume30d);
       const rejected = validateMarket(market);
       if (rejected) {
         throw new Error(`market not written: ${rejected}`);

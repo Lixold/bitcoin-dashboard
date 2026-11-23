@@ -21,6 +21,8 @@ import {
   runAll,
   validateHistory,
   validateMarket,
+  VOLUME_MEAN_DAYS,
+  volumeMean30d,
 } from "./index.js";
 
 // Real-shaped CoinGecko `market_chart` excerpt: `[ts_ms, price]` pairs at the
@@ -364,4 +366,203 @@ describe("runAll — a rejected payload is not written", () => {
     await assert.rejects(runAll(env), /All history\/market tasks failed/);
     assert.deepEqual(written, []);
   });
+});
+
+// === 30-day volume mean (#93) ==============================================
+
+// CoinGecko `market_chart?vs_currency=usd&days=365`, captured 2026-11-23
+// 09:36 UTC, values untouched: one point per day at 00:00 UTC plus the live
+// point at the time of the request.
+function upstreamCapture(name) {
+  const url = new URL(`../fixtures/${name}`, import.meta.url);
+  return JSON.parse(readFileSync(url, "utf8"));
+}
+
+const DAY = 86_400_000;
+// 2026-11-23T00:00:00Z — a midnight, as CoinGecko's daily points are.
+const MIDNIGHT = Date.UTC(2026, 10, 23);
+
+// `count` daily points ending at MIDNIGHT, then one live point 9 h later.
+function dailyVolumes(count, volumeOf = (i) => 1_000 + i) {
+  const daily = Array.from({ length: count }, (_, i) => [
+    MIDNIGHT - (count - 1 - i) * DAY,
+    volumeOf(i),
+  ]);
+  return [...daily, [MIDNIGHT + 9 * 3_600_000, 999_999]];
+}
+
+describe("volumeMean30d — full series", () => {
+  const volumes = upstreamCapture("coingecko-market-chart-365.json").total_volumes;
+
+  it("takes the 30 daily points before the live one from the capture", () => {
+    const result = volumeMean30d(volumes);
+    // The 30 points before the live one: 2026-10-25 … 2026-11-23, 00:00 UTC.
+    const expected = volumes.slice(-31, -1);
+    assert.equal(
+      new Date(expected[0][0]).toISOString(),
+      "2026-10-25T00:00:00.000Z",
+    );
+    const mean = expected.reduce((a, [, v]) => a + v, 0) / expected.length;
+    assert.deepEqual(result, { mean: Math.round(mean), days: VOLUME_MEAN_DAYS });
+  });
+
+  it("never includes the live point it is compared with", () => {
+    const withSpike = volumes.map((p, i) =>
+      i === volumes.length - 1 ? [p[0], 1e15] : p,
+    );
+    assert.deepEqual(volumeMean30d(withSpike), volumeMean30d(volumes));
+  });
+
+  it("reads 30 days of a longer series, not all of it", () => {
+    const result = volumeMean30d(dailyVolumes(365, (i) => (i < 335 ? 0 : 60)));
+    assert.deepEqual(result, { mean: 60, days: 30 });
+  });
+
+  it("returns a whole amount", () => {
+    const result = volumeMean30d(dailyVolumes(30, (i) => (i === 0 ? 1 : 0)));
+    assert.equal(result.mean, 0);
+    assert.ok(Number.isInteger(volumeMean30d(volumes).mean));
+  });
+
+  it("keeps 30 samples when the newest point is a midnight", () => {
+    const series = dailyVolumes(40).slice(0, -1); // no live point after it
+    assert.equal(volumeMean30d(series).days, 30);
+  });
+
+  it("counts a timestamp seen twice as one day", () => {
+    const series = dailyVolumes(30, () => 300);
+    series.splice(5, 0, [series[5][0], 300]);
+    series.reverse(); // and does not rely on the order CoinGecko sends
+    assert.deepEqual(volumeMean30d(series), { mean: 300, days: 30 });
+  });
+});
+
+describe("volumeMean30d — short series", () => {
+  it("says how many days a short series covers", () => {
+    assert.deepEqual(volumeMean30d(dailyVolumes(6, () => 600)), {
+      mean: 600,
+      days: 6,
+    });
+  });
+
+  it("counts a gap as a missing day rather than widening the window", () => {
+    const gapped = dailyVolumes(30).filter((_, i) => i !== 10 && i !== 11);
+    assert.equal(volumeMean30d(gapped).days, 28);
+  });
+
+  it("drops samples that are not finite, non-negative numbers", () => {
+    const series = dailyVolumes(5, () => 500);
+    series[0] = [series[0][0], null];
+    series[1] = [series[1][0], -1];
+    series[2] = "not a pair";
+    assert.deepEqual(volumeMean30d(series), { mean: 500, days: 2 });
+  });
+
+  it("returns null when nothing is left to average", () => {
+    for (const input of [undefined, null, [], [[MIDNIGHT, 1]], [["x", "y"]]]) {
+      assert.equal(volumeMean30d(input), null);
+    }
+  });
+
+  it("returns null when every daily point is older than 30 days", () => {
+    const stale = [[MIDNIGHT - 40 * DAY, 1], [MIDNIGHT, 2]];
+    assert.equal(volumeMean30d(stale), null);
+  });
+});
+
+describe("runAll — market.json carries the volume mean", () => {
+  const COIN = {
+    market_data: {
+      market_cap: { usd: 1578083556466 },
+      total_volume: { usd: 27529010209 },
+      ath: { usd: 126080 },
+    },
+  };
+  const GLOBAL = { data: { market_cap_percentage: { btc: 58.4 } } };
+
+  let stored;
+  let env;
+  let respond;
+
+  beforeEach(() => {
+    stored = {};
+    env = {
+      BUCKET: {
+        put: async (key, body) => {
+          stored[key] = JSON.parse(body);
+        },
+      },
+    };
+    mock.method(console, "log", () => {});
+    mock.method(console, "warn", () => {});
+    mock.method(console, "error", () => {});
+    mock.method(globalThis, "fetch", async (url) => {
+      const body = respond(String(url));
+      if (body instanceof Error) throw body;
+      return { ok: true, status: 200, json: async () => body };
+    });
+  });
+
+  afterEach(() => mock.restoreAll());
+
+  function hourly(count) {
+    const { timestamps, prices } = series(count);
+    return { prices: timestamps.map((ts, i) => [ts, prices[i]]) };
+  }
+
+  it("publishes the mean of the 1Y volumes and fetches 1Y once", async () => {
+    const capture = upstreamCapture("coingecko-market-chart-365.json");
+    respond = (url) => {
+      if (url.includes("/global")) return GLOBAL;
+      if (url.includes("/market_chart")) {
+        return new URL(url).searchParams.get("days") === "365"
+          ? capture
+          : hourly(2161);
+      }
+      return COIN;
+    };
+
+    await runAll(env);
+
+    assert.deepEqual(
+      stored["data/market.json"].volume30d,
+      volumeMean30d(capture.total_volumes),
+    );
+    assert.equal(stored["data/market.json"].volume30d.days, 30);
+    assert.equal(stored["data/history-1Y.json"].prices.length, 366);
+    const yearCalls = globalThis.fetch.mock.calls.filter((c) =>
+      String(c.arguments[0]).includes("days=365"),
+    );
+    assert.equal(yearCalls.length, 1);
+  });
+
+  it("writes market.json with a null mean when the 1Y request fails", async () => {
+    respond = (url) => {
+      if (url.includes("/global")) return GLOBAL;
+      if (url.includes("days=365")) return new Error("connection reset");
+      if (url.includes("/market_chart")) return hourly(2161);
+      return COIN;
+    };
+
+    await runAll(env);
+
+    assert.equal(stored["data/market.json"].volume30d, null);
+    assert.equal(stored["data/market.json"].volume24h, 27529010209);
+    assert.ok(!("data/history-1Y.json" in stored));
+  });
+
+  for (const body of [null, "not json", { total_volumes: "x" }]) {
+    it(`writes market.json with a null mean for a 1Y body of ${JSON.stringify(body)}`, async () => {
+      respond = (url) => {
+        if (url.includes("/global")) return GLOBAL;
+        if (url.includes("days=365")) return body;
+        if (url.includes("/market_chart")) return hourly(2161);
+        return COIN;
+      };
+
+      await runAll(env);
+
+      assert.equal(stored["data/market.json"].volume30d, null);
+    });
+  }
 });
