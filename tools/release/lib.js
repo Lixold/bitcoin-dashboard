@@ -222,7 +222,7 @@ export function renderNotes({ version, section, artifact, sha256 }) {
     `## What's new in ${version}`,
     section,
     "## Installing on macOS — this build is not signed",
-    "This is an internal build. It is **not signed with an Apple Developer ID and not " +
+    "This is an early pre-release build. It is **not signed with an Apple Developer ID and not " +
       "notarised**, so macOS will refuse to open it the first time and say it cannot " +
       "verify the developer or check the app for malicious software. That warning is " +
       "expected for this build; it does not mean the download is damaged.",

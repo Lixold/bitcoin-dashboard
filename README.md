@@ -214,8 +214,8 @@ written `MAJOR.MINOR.PATCH+BUILD`. A release is tagged `vMAJOR.MINOR.PATCH`.
 |---|---|
 | `MAJOR` | breaks something a user already has: settings or cached data that are not carried over, a minimum OS version raised, a section removed |
 | `MINOR` | adds something a user can see — a `feat` or `slice` commit since the last release |
-| `PATCH` | only fixes or speeds up what was there — `fix` and `perf` commits |
-| `BUILD` | always — by one per release, never reset. It is the build number macOS, iOS and Android require to rise with every upload |
+| `PATCH` | only fixes, speeds up or reverts what was there — `fix`, `perf` and `revert` commits |
+| `BUILD` | always — by one per release, never reset. It is the build number macOS, iOS and Android require to rise with every upload. A convention: no tool checks it yet |
 
 While `MAJOR` is `0` the app is in initial development: a breaking change
 raises `MINOR`, and every release is marked as a pre-release. `1.0.0` is the
@@ -230,7 +230,8 @@ and the previous one: `feat` and `slice` under *Features*, `fix` under
 breaking (`type!:` or a `BREAKING CHANGE:` footer) on top. `chore`, `ci`,
 `docs`, `test`, `refactor`, `style` and `build` change nothing a user sees
 and are left out. The release workflow regenerates the file from the tags
-and refuses to build when the committed one differs.
+and refuses to build when the committed one differs. A breaking change is
+listed both on top and under its own section.
 
 ### Cutting a release
 
@@ -241,9 +242,10 @@ and refuses to build when the committed one differs.
    node tools/release/changelog.js --release
    ```
 
-   and commit both files as `chore(release): X.Y.Z`. Merge it when nothing
-   else has merged since it was branched — the changelog is generated from
-   exactly that history.
+   and commit both files as `chore(release): X.Y.Z`. Merge it only when
+   nothing else has merged into `main` since `--release` ran, and keep every
+   other commit on the release branch a `chore` — the changelog is generated
+   from exactly that history.
 2. Tag the merge commit and push the tag:
 
    ```bash
