@@ -492,10 +492,12 @@ loosen the comparison.
   the intent of the pull request, and look at the new images before
   committing them.
 - **Reading a red golden.** The `Flutter Test & Coverage` log names the
-  failing test and the share of pixels that differ. Run that test locally
-  on Linux: `flutter_test` writes the master, the test image and the diffs
-  into a `failures/` directory beside it (git-ignored). Failure images are
-  not uploaded from CI.
+  failing test and the share of pixels that differ. `flutter_test` writes
+  the master, the test image and the diffs into a `failures/` directory
+  beside the test (git-ignored), and when the test step fails the job
+  uploads every such directory as the `golden-failures` artifact of the
+  run, kept for seven days (#180). A run with no red golden uploads
+  nothing. To reproduce one, run that test locally on Linux.
 
 ---
 
