@@ -88,6 +88,14 @@ masked: a BTC-ECHO mention in a Blocktrainer item still reads as `btc`.
 Spellings that differ from the feed name after folding — a non-breaking
 hyphen in `BTC‑ECHO`, an undecoded entity in a title — are not masked.
 
+*Amended 2026-11-23 (#174).* Titles are now decoded like descriptions:
+`cleanTitle` resolves the HTML character references fast-xml-parser leaves
+in place (`&#8220;`, `&auml;`) once and collapses the whitespace, before the
+filter, the classifiers and the payload read the title. No tags are
+stripped from a title. An entity in a title therefore no longer escapes the
+mask; a spelling that differs after decoding, such as the non-breaking
+hyphen, still does.
+
 **Sentiment.** Count the positive and the negative lexicon hits in title and
 description. More positive hits give `positive`, more negative hits
 `negative`, otherwise `neutral`. Matching is on whole words after folding

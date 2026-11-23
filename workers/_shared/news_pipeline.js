@@ -22,6 +22,7 @@ import { XMLParser } from "fast-xml-parser";
 import {
   compileAlternation,
   countMatches,
+  decodeEntities,
   fold,
   getText,
   isoUtcSeconds,
@@ -268,6 +269,22 @@ export function cleanDescription(raw) {
 }
 
 /**
+ * Reduce a parsed feed title to the plain text the pipeline reads (#174).
+ *
+ * A title is text, not markup, but publishers escape it as HTML: what
+ * fast-xml-parser hands over still carries numeric character references
+ * such as `&#8220;` and named ones such as `&auml;`, because the parser
+ * resolves only the five XML entities. They are decoded once — no tags
+ * are stripped, so a title that names `<b>` keeps it — and the whitespace
+ * is collapsed, so a `&nbsp;` or a line break in the feed does not reach
+ * the app as a gap. The filter, the classifiers and the shipped title all
+ * read the decoded form.
+ */
+export function cleanTitle(raw) {
+  return decodeEntities(raw).replace(/\s+/g, " ").trim();
+}
+
+/**
  * Remove a trailing WordPress "appeared first on" footer from `text`.
  *
  * Looks for the last occurrence of the closing phrase and the last opening
@@ -345,7 +362,7 @@ async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
   let droppedUrls = 0;
 
   for (const entry of entries.slice(0, MAX_ITEMS_PER_FEED)) {
-    const title = entry.title;
+    const title = cleanTitle(entry.title);
     const link = entry.url;
     if (!title || !link) continue;
     if (!isAllowedArticleUrl(link)) {
