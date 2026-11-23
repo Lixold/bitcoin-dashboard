@@ -359,3 +359,25 @@ jobs:
 
       - name: Run the gate
         run: node tools/privacy-gate/run.js
+
+  # -------------------------------------------------------------------------
+  # 11. Release tools unit tests (#50)
+  #     The changelog generator and the release-notes writer run only when a
+  #     release is tagged, so a regression would otherwise surface on the
+  #     release day. Same Node-native runner, no dependencies. The tests
+  #     build throwaway git repositories, so the job needs git and nothing
+  #     else; the checkout itself may stay shallow.
+  # -------------------------------------------------------------------------
+  release-tools-test:
+    name: Release Tools Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Run tests
+        run: npm --prefix tools/release test
