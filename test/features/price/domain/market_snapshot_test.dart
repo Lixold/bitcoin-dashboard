@@ -56,6 +56,28 @@ void main() {
       expect(snapshot.ath, 126080);
     });
 
+    test('a volume30d of an unknown shape drops the mean, not the payload', () {
+      for (final odd in <Object>[
+        'thirty days',
+        [1, 2],
+        {'mean': '31492307904', 'days': 30},
+        {'mean': 31492307904, 'days': 29.5},
+      ]) {
+        final snapshot = MarketSnapshot.fromJson({
+          'fetchedAt': '2026-11-23T20:15:09+00:00',
+          'ath': 126080,
+          'volume30d': odd,
+        });
+
+        expect(
+          snapshot.volumeMean == null || snapshot.volumeMeanDays == null,
+          isTrue,
+          reason: '$odd',
+        );
+        expect(snapshot.ath, 126080, reason: '$odd');
+      }
+    });
+
     test('a short window keeps its day count', () {
       final snapshot = MarketSnapshot.fromJson(const {
         'fetchedAt': '2026-11-24T00:05:00+00:00',

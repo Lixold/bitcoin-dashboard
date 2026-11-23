@@ -60,8 +60,13 @@ class MarketSnapshot {
       throw const FormatException('market.json is missing fetchedAt');
     }
     // `null` when the producer could not compute a mean — a state, not a
-    // broken payload (ADR-0005).
-    final volume30d = json['volume30d'] as Map<String, dynamic>?;
+    // broken payload (ADR-0005). Read defensively: a mean in a shape this
+    // model does not know costs the volume statement, not the ATH and the
+    // share beside it.
+    final rawVolume30d = json['volume30d'];
+    final volume30d = rawVolume30d is Map<String, dynamic>
+        ? rawVolume30d
+        : null;
 
     return MarketSnapshot(
       // The producer writes an explicit `+00:00` offset, so the parse
@@ -75,8 +80,8 @@ class MarketSnapshot {
       btcDominance: _number(json['btcDominance']),
       marketCap: _number(json['marketCap']),
       volume24h: _number(json['volume24h']),
-      volumeMean: _number(volume30d?['mean']),
-      volumeMeanDays: _int(volume30d?['days']),
+      volumeMean: _lenientNumber(volume30d?['mean']),
+      volumeMeanDays: _lenientInt(volume30d?['days']),
     );
   }
 
@@ -138,7 +143,13 @@ class MarketSnapshot {
 
   static double? _number(Object? value) => (value as num?)?.toDouble();
 
-  static int? _int(Object? value) => (value as num?)?.toInt();
+  static double? _lenientNumber(Object? value) =>
+      value is num ? value.toDouble() : null;
+
+  /// A day count is whole; a fraction is not one the producer writes.
+  static int? _lenientInt(Object? value) => value is int
+      ? value
+      : (value is num && value == value.roundToDouble() ? value.toInt() : null);
 
   static DateTime? _date(Object? value) {
     final raw = value as String?;

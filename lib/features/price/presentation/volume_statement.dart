@@ -108,18 +108,29 @@ class _VolumeEvidence extends ConsumerWidget {
           // resolved, the bars are left out rather than drawn unlabelled.
           // The percentage above does not depend on either.
           if (currency != null && !money.isPending) ...[
-            _VolumeBar(
-              label: l10n.priceVolumeEvidenceToday,
-              share: volume.today / scale * 100,
-              fill: tone.colorFor(theme.brightness),
-              amount: money.formatCompact(locale, volume.today, from: currency),
-            ),
-            const SizedBox(height: AppSpacing.s3),
-            _VolumeBar(
-              label: l10n.priceVolumeEvidenceMean(volume.days),
-              share: volume.mean / scale * 100,
-              fill: AppColors.neutralFor(theme.brightness),
-              amount: money.formatCompact(locale, volume.mean, from: currency),
+            _VolumeBars(
+              rows: [
+                (
+                  label: l10n.priceVolumeEvidenceToday,
+                  share: volume.today / scale * 100,
+                  fill: tone.colorFor(theme.brightness),
+                  amount: money.formatCompact(
+                    locale,
+                    volume.today,
+                    from: currency,
+                  ),
+                ),
+                (
+                  label: l10n.priceVolumeEvidenceMean(volume.days),
+                  share: volume.mean / scale * 100,
+                  fill: AppColors.neutralFor(theme.brightness),
+                  amount: money.formatCompact(
+                    locale,
+                    volume.mean,
+                    from: currency,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.s5),
           ],
@@ -138,25 +149,20 @@ class _VolumeEvidence extends ConsumerWidget {
   }
 }
 
-/// One labelled bar: which volume, its length on the shared scale, and
-/// the amount.
-class _VolumeBar extends StatelessWidget {
-  const _VolumeBar({
-    required this.label,
-    required this.share,
-    required this.fill,
-    required this.amount,
-  });
+/// One bar row: which volume, its length on the shared scale, the amount.
+typedef _BarRow = ({String label, double share, Color fill, String amount});
 
-  final String label;
-  final double share;
-  final Color fill;
-  final String amount;
+/// The two bars as one table, so both start and end on the same pixel.
+///
+/// The label and amount columns take the width of their longest entry
+/// rather than a fixed one: the mono face differs by platform and the
+/// strings by locale ("30-Tage-Schnitt", "38,6 Mrd. CHF"), and a fixed
+/// column sized in Chrome's fallback font truncates or wraps on the
+/// native targets. The bar gets what is left.
+class _VolumeBars extends StatelessWidget {
+  const _VolumeBars({required this.rows});
 
-  /// Width the labels and the amounts reserve, so both bars start and
-  /// end on the same pixel.
-  static const double labelWidth = 96;
-  static const double amountWidth = 72;
+  final List<_BarRow> rows;
 
   @override
   Widget build(BuildContext context) {
@@ -165,25 +171,48 @@ class _VolumeBar extends StatelessWidget {
       fontSize: 12,
       color: scheme.onSurface,
     );
-    return Row(
+    return Table(
+      columnWidths: const {
+        0: IntrinsicColumnWidth(),
+        1: FlexColumnWidth(),
+        2: IntrinsicColumnWidth(),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
-        SizedBox(
-          width: labelWidth,
-          child: Text(label, overflow: TextOverflow.ellipsis, style: style),
-        ),
-        const SizedBox(width: AppSpacing.s3),
-        Expanded(
-          child: ProgressMeter(percent: share, fill: fill, radius: 4),
-        ),
-        const SizedBox(width: AppSpacing.s3),
-        SizedBox(
-          width: amountWidth,
-          child: Text(
-            amount,
-            textAlign: TextAlign.right,
-            style: style.copyWith(fontFeatures: AppTypography.figureFeatures),
+        for (var i = 0; i < rows.length; i++)
+          TableRow(
+            children: [
+              Padding(
+                padding: EdgeInsets.only(
+                  right: AppSpacing.s3,
+                  top: i == 0 ? 0 : AppSpacing.s3,
+                ),
+                child: Text(rows[i].label, softWrap: false, style: style),
+              ),
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpacing.s3),
+                child: ProgressMeter(
+                  percent: rows[i].share,
+                  fill: rows[i].fill,
+                  radius: 4,
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: AppSpacing.s3,
+                  top: i == 0 ? 0 : AppSpacing.s3,
+                ),
+                child: Text(
+                  rows[i].amount,
+                  textAlign: TextAlign.right,
+                  softWrap: false,
+                  style: style.copyWith(
+                    fontFeatures: AppTypography.figureFeatures,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
       ],
     );
   }

@@ -65,7 +65,7 @@
   "priceVolumeInfoTrigger": "Das Handelsvolumen ist der Wert aller in 24 Stunden gehandelten Bitcoin. Der Schnitt umfasst die vollen Tage vor heute.",
   "priceVolumeUnitAbove": "über dem {days}-Tage-Schnitt",
   "priceVolumeUnitBelow": "unter dem {days}-Tage-Schnitt",
-  "priceVolumeUnitAt": "genau im {days}-Tage-Schnitt",
+  "priceVolumeUnitAt": "genau auf dem {days}-Tage-Schnitt",
   "priceVolumeEvidenceToday": "Letzte 24 Std.",
   "priceVolumeEvidenceMean": "{days}-Tage-Schnitt",
   "priceVolumeEvidenceWindow": "Schnitt über",

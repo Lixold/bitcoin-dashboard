@@ -46,6 +46,7 @@ after a failure it backs off exponentially up to five minutes.
   is not planned.
 - The 24-hour volume is read against its 30-day mean (`volume30d`, issue #93):
   the statement says how far today sits above or below that mean, in three
-  bands — quiet below −25 %, usual between, heavy from +25 % (issue #182). A
+  bands — quiet from −25 % down, usual between, heavy from +25 % up; both
+  bounds belong to the outer band (issue #182). A
   mean over fewer than 30 days names its real day count, and without a mean
   the volume is left out of the Price section rather than shown bare.
