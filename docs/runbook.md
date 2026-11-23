@@ -3,8 +3,9 @@
 What to do when operating the Cloudflare Workers that publish the batch
 payloads to `data.bitcoin-dashboard.app`. The design behind it is in
 [ADR-0003](adr/0003-backend-cloudflare-workers-r2.md) and the payload
-contract in [ADR-0005](adr/0005-static-json-api-via-cdn.md); this file
-does not restate them, it says what to run and what to look for.
+contract in [ADR-0005](adr/0005-static-json-api-via-cdn.md); those stay
+the source for the schedules, the layout and the cache policy. This file
+says what to run and what to look for.
 
 **Merging a Worker change does not deploy it.** The code on `main` and the
 code running on Cloudflare are two different things until someone runs the
@@ -18,8 +19,7 @@ Each command below carries one of two marks:
   it describes.
 - **Not run** — needs Cloudflare access, a GitHub secret or a deploy that
   only the maintainer holds. Its syntax was checked against
-  `wrangler --help` (Wrangler 4) or the GitHub REST API reference, nothing
-  more.
+  `wrangler --help` (Wrangler 4) or `gh … --help`, nothing more.
 
 ---
 
@@ -58,7 +58,9 @@ The Worker names on Cloudflare are the `name` in each `wrangler.toml`:
 
 ## 2. Cron cadence — when a deploy becomes visible
 
-The schedules are the `crons` in each `wrangler.toml`, all in UTC:
+The schedules are the `crons` in each `wrangler.toml`, all in UTC (the
+same table, with its reasoning, is in
+[ADR-0003](adr/0003-backend-cloudflare-workers-r2.md#cron-plan)):
 
 | Worker | Cron (UTC) | Writes | First run with new code |
 |---|---|---|---|
@@ -145,7 +147,7 @@ one refusal never blanks the others.
 |---|---|---|---|
 | `cron-news-en`, `cron-news-de` | one RSS feed | logged at **warn** (`[en] <feed> FAIL: … HTTP 429`), not error; no retry | written without that feed; the feed is missing from `_meta.validatedFeeds` |
 | `cron-history` | one range, or the market snapshot | logged at **error** (`Task <i> failed`); no retry | the failed file is not written, the last good copy stays on R2 |
-| `cron-network-stats` | one upstream (BTC Nodes, mempool.space) | retried twice, 30 s and 120 s later; then logged at error | written with that half `null`; both failing keeps the previous file |
+| `cron-network-stats` | one upstream (BTC Nodes, mempool.space) | retried twice, 30 s and 120 s later; then logged at error | written with that half empty (`fullNodes.count: null` or `miningPools: []`); both failing keeps the previous file |
 | `cron-fx-rates` | the whole run (one source) | the run fails | the previous file stays on R2 |
 
 The news Workers downgrade 429 to a warning because a publisher limiting a
@@ -158,20 +160,25 @@ carries every other feed.
 
 **Not acceptable — act on it:**
 
-- **The same feed refuses for hours.** Its items age out of the payload
-  and that publisher silently disappears from the app. Check
+- **The same feed refuses for hours.** The payload is rebuilt on every
+  tick, so that publisher's items are absent from every tick it fails and
+  the publisher silently disappears from the app. Check
   `_meta.validatedFeeds` over several ticks; a feed that stays missing is
   blocking the Worker, and changing or dropping it is a source decision
   ([ADR-0002](adr/0002-data-sources-and-apis.md),
   [research note](research/news-feed-sources.md)).
 - **Every feed of a language fails.** The run throws
-  `All <n> feeds failed`, nothing is written and `news-<lang>.json` stops
-  ageing forward — the watchdog reports it after 45 minutes.
+  `[<lang>] All <n> feeds failed`, nothing is written and the file's
+  `fetchedAt` stops moving. The watchdog reports it once the file is older
+  than 45 minutes; it runs hourly on a best-effort schedule, so expect the
+  issue within one to two hours.
 - **CoinGecko refuses `cron-history`.** It makes seven requests per run
   (five ranges plus `/coins/bitcoin` and `/global`; the 1Y response also
-  feeds the market snapshot) against the Demo tier's 30 per minute. Repeated
-  429s mean the key is missing or revoked (section 6) or another consumer
-  shares the IP's budget; look at `history Worker done. successes=…
+  feeds the market snapshot) against the Demo tier's 30 per minute. At that
+  rate a 429 points to keyless calls sharing the budget of Cloudflare's
+  egress IP with other callers; storing a key (section 6) gives the Worker
+  its own budget. A revoked key shows as refused requests (401), not as
+  429. Look at `history Worker done. successes=…
   failures=…` in the logs.
 
 ## 5. Stale data — Worker failure or upstream outage?
@@ -187,10 +194,19 @@ curl -sS -o /dev/null -D - https://data.bitcoin-dashboard.app/data/market.json |
 ```
 
 `HTTP/2 200`, `cf-cache-status: DYNAMIC` and a `last-modified` close to
-`fetchedAt` is healthy. A 403, 404 or 5xx on **every** file at once is the
-zone, the route or the R2 custom domain — not a producer; this was the
-pattern of the outage in #103. The watchdog reports 401, 403 and 429 as
-`blocked`, separately from `unreachable`.
+`fetchedAt` is healthy. When **every** file fails at once, the status
+decides where to look:
+
+- **401, 403 or 429** — the edge may be refusing *this caller*, not
+  serving nothing. In #103 the zone's Bot Fight Mode challenged the
+  watchdog's datacenter runner while the payloads were served normally to
+  every other caller. Repeat the request from a second network (a home
+  connection, a phone) before suspecting R2; if that one gets 200, look at
+  the zone's bot and WAF settings. A request from a CI runner or a cloud
+  machine can hit the same refusal. The watchdog reports these statuses as
+  `blocked`, separately from `unreachable`.
+- **404 or 5xx** — the route or the R2 custom domain; not a producer,
+  since a producer that fails leaves the previous object in place.
 
 **Step 2 — which payloads are old?** Run the age loop from section 3.
 
@@ -210,7 +226,9 @@ pattern of the outage in #103. The watchdog reports 401, 403 and 429 as
 
 A `fetchedAt` that does not move is always a Worker that did not write —
 either it failed or every one of its sources failed. A `fetchedAt` that
-moves with thin content is always the Worker reporting an upstream problem.
+moves with thin content is usually the Worker reporting an upstream
+problem — though a Worker bug, such as a filter that drops too much, looks
+the same; the logs tell them apart.
 
 **Step 3 — the Cloudflare logs.** Dashboard → *Workers & Pages* → the
 Worker → *Observability*. Every invocation is sampled (`head_sampling_rate
@@ -223,7 +241,9 @@ Worker → *Observability*. Every invocation is sampled (`head_sampling_rate
 | `All history/market tasks failed` | nothing written this tick |
 | `[<lang>] Uploaded <n> items from <x>/<y> feeds (failures=<k>)` | news run finished |
 | `[<lang>] <feed> FAIL: …` | that feed failed (warn for 429, error otherwise) |
+| `[<lang>] All <n> feeds failed` | nothing written this tick |
 | `<source>: attempt <i>/3 failed (…) — retrying in <s> s` | `cron-network-stats` retrying |
+| `Uploaded network-health.json: nodes=<ok\|missing> pools=<n> health=<label>` | `cron-network-stats` finished; `missing` or `pools=0` names the failed source |
 | `Both upstreams failed — previous network-health.json on R2 remains` | nothing written today |
 | `FX rates uploaded successfully (date=…)` | `cron-fx-rates` healthy |
 | `GET <url> timed out after 10000 ms` | upstream accepted the connection and did not answer |
@@ -298,8 +318,9 @@ Steps:
    npx wrangler@4 secret put COINGECKO_API_KEY --name bitcoin-dashboard-cron-history
    ```
 
-   This publishes a new version of the Worker with the current code and
-   the new secret; later deploys keep it.
+   This publishes a new version of the Worker from the code currently
+   deployed (not from `main`) with the new secret; later deploys keep
+   it.
 3. Wait for the next quarter hour and check that `market.json` and the
    history files moved (section 3).
 4. Only then revoke the old key at CoinGecko.
@@ -324,7 +345,8 @@ npx wrangler@4 secret list --name bitcoin-dashboard-cron-history
   previous object in place, so a failure shows as age, never as a
   half-written file.
 - **Cache behaviour:** the Workers set `Cache-Control` per file
-  (`max-age=900` for the 15-minute files, `86400` for the daily ones), but
+  (`max-age=900` for the 15-minute files, `86400` for the daily ones, as
+  in ADR-0003), but
   the edge does not cache them — every response is `cf-cache-status:
   DYNAMIC` (**run**, section 5 step 1). A new object is therefore visible
   on the next request. **Do not add a cache rule for JSON on this zone**
