@@ -66,7 +66,7 @@ these constraints.
 | State management | `flutter_riverpod` ([ADR-0004](docs/adr/0004-state-management-riverpod.md)) | ^3.3.1 |
 | Routing | `go_router` | ^17.5.0 |
 | HTTP | `dio` | ^5.9.2 |
-| Local cache / settings | `hive`, `hive_flutter` | ^2.2.3 / ^1.1.0 |
+| Local cache / settings | `hive_ce`, `hive_ce_flutter` ([ADR-0001](docs/adr/0001-flutter-tech-stack.md)) | ^2.24.0 / ^2.3.4 |
 | Charts | `fl_chart` | ^1.2.0 |
 | i18n / formatting | `intl`, `flutter_localizations` | ^0.20.2 |
 | Lints | `flutter_lints`, `riverpod_lint` | ^6.0.0 / ^3.1.3 |
@@ -440,7 +440,7 @@ imports `support/harness.dart` and has all of it.
 | `pumpApp` | A screen inside `ProviderScope` → `MaterialApp` → `Scaffold`, with the theme, the locale and the four localisation delegates wired |
 | `pumpRouterApp` | The same for a screen reached through a `GoRouter` |
 | `pumpAppRoot` | The real `BitcoinDashboardApp`, for tests whose subject is the app's own wiring — its router, its theme mode, its state restoration |
-| `setUpTestHive` | The Hive boxes a screen reads, on a temporary directory that dies with the test file |
+| `setUpTestHive` | The Hive boxes a screen reads, on a temporary directory that dies with the test file. `seedFrom: legacyBoxFixtures` starts them from the box files `hive` 2.2.3 wrote (#139) |
 | `asyncLoading` / `asyncError` / `asyncData` | The three states of a `FutureProvider`, as override callbacks |
 | `TestView` / `useView` | Window sizes named after what the app does at them |
 | `loadJsonFixture` | A captured CDN payload from `test/support/fixtures/` |
@@ -461,7 +461,10 @@ remember them:
   `test/support/fixtures/` are what the CDN actually served, values
   untouched. Nothing validates them against the payload contract: the
   watchdog's type check (`tools/cdn-watchdog/`) judges what the CDN
-  serves now, not these captures.
+  serves now, not these captures. `hive-2.2.3/` is the one directory
+  that holds no CDN payload: box files the old store wrote, captured
+  once to prove the current store opens them. Their settings values are
+  chosen, their cached entry is the captured `market.json`.
 
 **Not every widget test belongs on the harness.** `statement_test`,
 `segmented_control_test`, `brand_icon_test`, `settings_section_test` and
