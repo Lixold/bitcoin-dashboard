@@ -9,12 +9,12 @@
 //
 // The "one Worker per language" topology is preserved deliberately so each
 // language keeps its own ~10 ms CPU budget on the Cloudflare Free tier
-// (see ADR-0003). Adding a new language means a new dünner Worker with
+// (see ADR-0003). Adding a new language means a new thin Worker with
 // its own config, not a fatter pipeline.
 
 import { runNewsPipeline } from "../../_shared/news_pipeline.js";
 
-const FEEDS = [
+export const FEEDS = [
   ["Bitcoin Magazine", "https://bitcoinmagazine.com/feed"],
   ["Cointelegraph", "https://cointelegraph.com/rss"],
   ["The Block", "https://www.theblock.co/rss.xml"],
@@ -25,7 +25,7 @@ const FEEDS = [
   ["CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"],
 ];
 
-const LEXICON = {
+export const LEXICON = {
   positive: [
     "surge", "jump", "gain", "rally", "bull", "bullish",
     "up", "rise", "growth", "adoption",

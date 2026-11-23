@@ -22,7 +22,6 @@ import { XMLParser } from "fast-xml-parser";
 import {
   compileAlternation,
   countMatches,
-  decodeEntities,
   fold,
   getText,
   isoUtcSeconds,
@@ -253,6 +252,22 @@ function lastMatchIndex(re, text, before = Infinity) {
 }
 
 /**
+ * Reduce a parsed feed description to the plain text the pipeline reads.
+ *
+ * fast-xml-parser already unwraps CDATA and resolves the five basic XML
+ * entities, so what arrives here is the publisher's HTML: markup, and
+ * HTML entities such as `&auml;` or an escaped `&lt;b&gt;`. `stripHtml`
+ * removes the tags first and decodes the entities once afterwards (#140)
+ * — decoding before it would turn an escaped `&lt;b&gt;` into a tag and
+ * strip it, and decode `&amp;lt;` twice. The feed footer is boilerplate,
+ * not content: it goes before the filter, the classifiers and the
+ * shipped description read the text.
+ */
+export function cleanDescription(raw) {
+  return stripFeedFooter(stripHtml(raw));
+}
+
+/**
  * Remove a trailing WordPress "appeared first on" footer from `text`.
  *
  * Looks for the last occurrence of the closing phrase and the last opening
@@ -340,15 +355,7 @@ async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
     if (!entry.publishedAt) continue;
     if (entry.publishedAt.getTime() < cutoffMs) continue;
 
-    // fast-xml-parser already unwraps CDATA and resolves the five basic
-    // XML entities (&amp; &lt; &gt; &quot; &apos;). Publisher feeds
-    // occasionally smuggle HTML markup or German named entities
-    // (&auml; …) inside the description — `stripHtml` handles both.
-    // The feed footer is boilerplate, not content: it is stripped before
-    // the filter, the classifiers and the shipped description read it.
-    const descriptionFull = stripFeedFooter(
-      stripHtml(decodeEntities(entry.description || "")),
-    );
+    const descriptionFull = cleanDescription(entry.description || "");
     if (!isBitcoinItem(title, descriptionFull, name)) continue;
     const haystack = fold(title + " " + descriptionFull);
 

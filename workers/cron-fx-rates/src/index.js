@@ -4,13 +4,14 @@
 //
 // Replaces scripts/fetch_fx_rates.py. Pulls the ECB eurofxref-daily XML feed,
 // builds a full base->quote cross-rate matrix for ~30 currencies, and writes
-// it to R2 at data/fx-rates.json with a 24h CDN cache.
+// it to R2 at data/fx-rates.json with a one-day `Cache-Control`.
 //
 // Publication cadence on the ECB side: TARGET2 banking days, around 16:00
-// CET. The cron sits at 16:23 UTC — safely after publish in both CET (17:23
-// local) and CEST (18:23 local). On non-banking days the feed simply still
-// returns the previous day's rates with the previous day's `time=` attribute;
-// that's the behaviour we want, so no special-casing.
+// CET. The cron sits at 16:15 UTC (`wrangler.toml`) — safely after publish
+// in both CET (17:15 local) and CEST (18:15 local). On non-banking days
+// the feed simply still returns the previous day's rates with the previous
+// day's `time=` attribute; that's the behaviour we want, so no
+// special-casing.
 
 import { getText, isoUtcSeconds, putJson, roundTo } from "../../_shared/lib.js";
 
