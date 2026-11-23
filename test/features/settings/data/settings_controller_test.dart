@@ -83,6 +83,16 @@ void main() {
     expect(box().get('locale'), 'de');
   });
 
+  test('a stored region is read in upper case', () async {
+    await box().put('locale', 'de-ch');
+
+    final settings = _container(const [
+      Locale('de', 'DE'),
+    ]).read(settingsControllerProvider);
+
+    expect(settings.locale, const Locale('de', 'CH'));
+  });
+
   test('detection writes nothing to the box', () {
     _container(const [Locale('de', 'DE')]).read(settingsControllerProvider);
     expect(box().isEmpty, isTrue);

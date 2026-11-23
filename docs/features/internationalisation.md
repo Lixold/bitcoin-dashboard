@@ -107,8 +107,8 @@ nothing for the region, and `AppL10n` resolves by language, so `de-CH` reads
 its default resolution would reduce `de-CH` to the supported `de`.
 They are formatted with `intl`: `NumberFormat.currency` for
 prices, `NumberFormat.percentPattern` for percentages, `NumberFormat.compact`
-for large amounts such as the market capitalisation, `DateFormat.yMd` for dates
-and `DateFormat.jm` for times (12 or 24 hours by locale). Satoshis have no
+for large amounts such as the market capitalisation, `DateFormat.yMMMd` and
+`DateFormat.MMMd` for dates and `DateFormat.Hm` for times. Satoshis have no
 decimal separator and take the locale's grouping.
 
 **News.** There is no query endpoint. The app fetches `data/news-{lang}.json`

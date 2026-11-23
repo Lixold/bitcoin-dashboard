@@ -81,7 +81,11 @@ class SettingsController extends Notifier<AppSettings> {
     final raw = _box.get(_kLocale);
     if (raw == null || raw.isEmpty) return null;
     final parts = raw.split('-');
-    return parts.length == 1 ? Locale(parts[0]) : Locale(parts[0], parts[1]);
+    // The region is uppercased: the Material and Cupertino tables match
+    // `de_CH` case-sensitively and would fall back to `de` for `de_ch`.
+    return parts.length == 1
+        ? Locale(parts[0])
+        : Locale(parts[0], parts[1].toUpperCase());
   }
 
   ThemeMode? _readThemeMode() {

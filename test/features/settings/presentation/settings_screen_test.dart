@@ -161,6 +161,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The app's own MaterialApp keeps the region: every screen that formats
+    // through Localizations.localeOf reads de-CH, not the supported de.
+    expect(
+      Localizations.localeOf(tester.element(find.byType(SettingsScreen))),
+      const Locale('de', 'CH'),
+    );
     // German copy from app_de.arb, Swiss figures from intl's de_CH (#154).
     expect(find.text('Zahlenformat'), findsOneWidget);
     expect(find.textContaining('1’234.56'), findsOneWidget);
