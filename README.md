@@ -48,7 +48,7 @@ Bitcoin Dashboard reads market data, mempool state, sentiment, and curated news 
 | Framework | Flutter / Dart 3 |
 | Charts | fl_chart |
 | HTTP | dio |
-| Local Cache | Hive |
+| Local Cache | Hive (`hive_ce`) |
 | State Management | Riverpod |
 | Routing | go_router |
 

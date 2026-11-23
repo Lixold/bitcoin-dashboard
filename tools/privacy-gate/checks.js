@@ -378,7 +378,7 @@ export function checkPackages(locks) {
 /**
  * Storage packages the app must not depend on directly. Hive is the one
  * store, and it is judged by box name below. `path_provider` is on the list
- * even though `hive_flutter` pulls it in: a transitive dependency is fine,
+ * even though `hive_ce_flutter` pulls it in: a transitive dependency is fine,
  * a direct one means the app picks its own paths to write to.
  */
 const STORAGE_PACKAGES = new Set([

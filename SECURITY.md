@@ -124,7 +124,7 @@ A few project facts that shape what is and isn't a vulnerability:
   rely on the integrity of `fx-rates.json`. CDN integrity is therefore
   in scope.
 - **Local cache on device.** The app stores settings and cached data
-  in [Hive](https://pub.dev/packages/hive) boxes inside the platform's
+  in [Hive](https://pub.dev/packages/hive_ce) boxes inside the platform's
   per-app sandbox. Access to those files implies access to the user's
   account or device.
 - **Links leave the app; the browser makes the connection.** Where the

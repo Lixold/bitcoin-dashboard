@@ -5,7 +5,7 @@ import 'package:bitcoin_dashboard/features/settings/data/settings_controller.dar
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 import '../../../support/test_hive.dart';
 
