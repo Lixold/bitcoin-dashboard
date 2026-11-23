@@ -63,6 +63,8 @@ Bitcoin Dashboard reads market data, mempool state, sentiment, and curated news 
 
 Live data (price, mempool, fees, sentiment) is fetched **directly** by the app from public APIs — there is no API server in between. Aggregated and rate-limited sources (price history, FX rates, news, network stats) are produced by Cloudflare Workers on a cron schedule and published as static JSON to R2.
 
+Deploying a Worker, checking a payload after a deploy, telling a Worker failure from an upstream outage, and rotating the secrets are covered in the [operations runbook](docs/runbook.md). Merging a Worker change does not deploy it.
+
 ---
 
 ## Supported Platforms

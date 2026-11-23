@@ -203,6 +203,10 @@ layout, and the deploy path — are in
 ↔ CDN payload contract is in
 [ADR-0005](docs/adr/0005-static-json-api-via-cdn.md).
 
+Operating the pipeline — deploying, verifying a payload after a deploy,
+429s, stale data, secret rotation, R2 and the CDN — is in the
+[operations runbook](docs/runbook.md).
+
 ---
 
 ## 5. Development workflow: vertical slices
@@ -540,6 +544,7 @@ One subject, one canonical place. Everything else links to it.
 |---|---|
 | Architecture decisions | `docs/adr/` |
 | Product requirements, feature notes, system overview | `docs/product/`, `docs/features/`, `docs/architecture/` |
+| Operating the data pipeline (deploys, verification, incidents, secrets) | `docs/runbook.md` |
 | What each phase covers (the roadmap) | `docs/product/roadmap.md` |
 | Working rules, Definition of Done, conventions | this file |
 | Executable step sequences for agents | `.claude/skills/` |
