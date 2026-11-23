@@ -1,0 +1,14 @@
+{
+  "name": "bitcoin-dashboard-release",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Release tools: generate CHANGELOG.md from the Conventional Commits between release tags, check a release tag against pubspec.yaml and the changelog, and write the release notes. No dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=spec"
+  }
+}

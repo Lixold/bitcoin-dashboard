@@ -23,6 +23,7 @@ lives.
 | [ADR-0005](0005-static-json-api-via-cdn.md) | Client ↔ CDN API: static JSON objects | Accepted (v4) |
 | [ADR-0006](0006-news-filtering-and-lexicon-tagging.md) | News: Bitcoin keyword filter, lexicon tagging, one Worker per language | Accepted |
 | [ADR-0007](0007-information-architecture-and-navigation.md) | Information architecture: six sections, adaptive navigation, where preferences live | Accepted (v2) |
+| [ADR-0008](0008-release-process.md) | Release process: semantic versions, a generated changelog, tag-driven builds on GitHub Actions | Accepted |
 
 ## Format
 

@@ -1,0 +1,135 @@
+name: Release
+
+# Builds the macOS artifact for a release tag and drafts the GitHub release
+# with it (#50, ADR-0008). Triggered only by pushing a `vMAJOR.MINOR.PATCH`
+# tag; the maintainer tags, reads the draft and publishes it. Nothing here
+# signs, notarises or publishes: the release stays a draft until a person
+# publishes it.
+#
+# Only actions the CI workflow already uses: actions/checkout and
+# actions/setup-node and subosito/flutter-action. Creating the release is a
+# plain `gh` call, which the hosted runner image ships, so the release path
+# needs no change to the repository's action allow-list (CLAUDE.md §6).
+
+on:
+  push:
+    tags: ['v*']
+
+# One run per tag. A second push of the same tag waits instead of racing
+# the first for the same draft.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.41.9'
+  FLUTTER_CHANNEL: 'stable'
+
+jobs:
+  macos:
+    name: Release (macos)
+    runs-on: macos-latest
+    permissions:
+      # Creating the draft release and uploading its assets.
+      contents: write
+    steps:
+      # The full history and every tag: the changelog check regenerates
+      # each release from the commits between its tags.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Test the release tools
+        run: npm --prefix tools/release test
+
+      # Before the build, so a wrong tag fails in seconds: the tag must
+      # match pubspec.yaml, and CHANGELOG.md must be exactly what the tags
+      # generate — a hand edit, or a commit merged after the release pull
+      # request, stops the release here.
+      - name: Check the tag against pubspec.yaml and CHANGELOG.md
+        run: |
+          node tools/release/notes.js --tag="$GITHUB_REF_NAME"
+          node tools/release/changelog.js --check
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Enable desktop target
+        run: flutter config --enable-macos-desktop
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # The version and build number come from pubspec.yaml, which the
+      # check above has matched against the tag.
+      - name: Build
+        run: flutter build macos --release
+
+      # `ditto` keeps the symlinks and extended attributes inside the
+      # framework bundles that a plain `zip` would flatten.
+      - name: Package and checksum
+        id: package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          artifact="bitcoin-dashboard-${version}-macos.zip"
+          dist="$RUNNER_TEMP/dist"
+          mkdir -p "$dist"
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/macos/Build/Products/Release/bitcoin_dashboard.app "$dist/$artifact"
+          (cd "$dist" && shasum -a 256 "$artifact" > "$artifact.sha256")
+          sha256="$(cut -d ' ' -f 1 "$dist/$artifact.sha256")"
+          {
+            echo "version=$version"
+            echo "artifact=$artifact"
+            echo "dist=$dist"
+            echo "sha256=$sha256"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Write release notes
+        env:
+          ARTIFACT: ${{ steps.package.outputs.artifact }}
+          SHA256: ${{ steps.package.outputs.sha256 }}
+          DIST: ${{ steps.package.outputs.dist }}
+        run: |
+          node tools/release/notes.js --tag="$GITHUB_REF_NAME" \
+            --artifact="$ARTIFACT" --sha256="$SHA256" > "$DIST/notes.md"
+          cat "$DIST/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # A draft, marked pre-release while the major version is 0. A re-run
+      # for the same tag refreshes the draft's notes and assets; a release
+      # that was already published is never touched.
+      - name: Draft the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.package.outputs.version }}
+          ARTIFACT: ${{ steps.package.outputs.artifact }}
+          DIST: ${{ steps.package.outputs.dist }}
+        run: |
+          prerelease=()
+          if [[ "$VERSION" == 0.* ]]; then prerelease=(--prerelease); fi
+          if state="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [[ "$state" != "true" ]]; then
+              echo "::error::Release $GITHUB_REF_NAME is already published; refusing to change it."
+              exit 1
+            fi
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$DIST/notes.md"
+            gh release upload "$GITHUB_REF_NAME" --clobber \
+              "$DIST/$ARTIFACT" "$DIST/$ARTIFACT.sha256"
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag "${prerelease[@]}" \
+              --title "Bitcoin Dashboard $VERSION" \
+              --notes-file "$DIST/notes.md" \
+              "$DIST/$ARTIFACT" "$DIST/$ARTIFACT.sha256"
+          fi

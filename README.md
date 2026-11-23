@@ -161,9 +161,11 @@ bitcoin-dashboard/
 │   ├── cron-news-en/          # RSS EN → news-en.json
 │   ├── cron-news-de/          # RSS DE → news-de.json
 │   └── cron-network-stats/    # BTC Nodes + mempool.space → network-health.json
+├── tools/                     # Repository tooling: CDN watchdog, privacy
+│                              # gate, release tools (changelog, notes)
 ├── docs/                      # Requirements, feature notes, roadmap, ADRs
-├── .github/workflows/         # CI (format, analyze, test, builds, workers)
-│                              # + manual Worker deploys
+├── .github/workflows/         # CI (format, analyze, test, builds, workers),
+│                              # manual Worker deploys, tag-driven releases
 └── test/                      # Unit & widget tests, mirroring lib/
 ```
 
@@ -193,6 +195,81 @@ the [product overview](docs/product/overview.md), the
 
 Currency conversion is performed **client-side**:
 `price_local = price_usd × fx_rates["USD"][selected_currency]`
+
+---
+
+## Releases
+
+Releases are cut from `main` by the maintainer and published on GitHub
+Releases. macOS is built first; the other targets follow once this path is
+proven ([distribution](docs/deployment/distribution.md),
+[ADR-0008](docs/adr/0008-release-process.md)).
+
+### Version scheme
+
+The version lives in one place: `version:` in [`pubspec.yaml`](pubspec.yaml),
+written `MAJOR.MINOR.PATCH+BUILD`. A release is tagged `vMAJOR.MINOR.PATCH`.
+
+| Part | Raised when a release … |
+|---|---|
+| `MAJOR` | breaks something a user already has: settings or cached data that are not carried over, a minimum OS version raised, a section removed |
+| `MINOR` | adds something a user can see — a `feat` or `slice` commit since the last release |
+| `PATCH` | only fixes, speeds up or reverts what was there — `fix`, `perf` and `revert` commits |
+| `BUILD` | always — by one per release, never reset. It is the build number macOS, iOS and Android require to rise with every upload. A convention: no tool checks it yet |
+
+While `MAJOR` is `0` the app is in initial development: a breaking change
+raises `MINOR`, and every release is marked as a pre-release. `1.0.0` is the
+first public launch (phase 5 of the [roadmap](docs/product/roadmap.md)).
+
+### Changelog
+
+[`CHANGELOG.md`](CHANGELOG.md) is generated from the Conventional Commits on
+`main` and never edited by hand. Each release is the commits between its tag
+and the previous one: `feat` and `slice` under *Features*, `fix` under
+*Fixes*, `perf` and `revert` under their own headings, and anything marked
+breaking (`type!:` or a `BREAKING CHANGE:` footer) on top. `chore`, `ci`,
+`docs`, `test`, `refactor`, `style` and `build` change nothing a user sees
+and are left out. The release workflow regenerates the file from the tags
+and refuses to build when the committed one differs. A breaking change is
+listed both on top and under its own section.
+
+### Cutting a release
+
+1. Open a release pull request from `main` (branch `chore/release-X.Y.Z`):
+   raise `version:` in `pubspec.yaml` by the scheme above, then run
+
+   ```bash
+   node tools/release/changelog.js --release
+   ```
+
+   and commit both files as `chore(release): X.Y.Z`. Merge it only when
+   nothing else has merged into `main` since `--release` ran, and keep every
+   other commit on the release branch a `chore` — the changelog is generated
+   from exactly that history.
+2. Tag the merge commit and push the tag:
+
+   ```bash
+   git tag vX.Y.Z <merge commit> && git push origin vX.Y.Z
+   ```
+
+3. The [`Release`](.github/workflows/release.yml) workflow checks the tag
+   against `pubspec.yaml` and `CHANGELOG.md`, builds the macOS app, and
+   drafts a GitHub release with `bitcoin-dashboard-X.Y.Z-macos.zip`, its
+   `.sha256` checksum, and release notes taken from the changelog.
+4. Read the draft, then publish it.
+
+If the workflow stops at the check, delete the tag
+(`git push origin :refs/tags/vX.Y.Z`), fix the release pull request, and tag
+again.
+
+### Unsigned macOS builds
+
+The macOS builds are **not signed with an Apple Developer ID and not
+notarised**; signing is open work. macOS refuses to open them at first. Open
+the app once, then choose **Open Anyway** under **System Settings → Privacy &
+Security** (on macOS 14 and earlier: Control-click the app and choose
+**Open**). Every release's notes repeat these steps and carry the checksum to
+compare the download against (`shasum -a 256 <file>`).
 
 ---
 
