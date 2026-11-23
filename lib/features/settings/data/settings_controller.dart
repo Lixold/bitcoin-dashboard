@@ -30,14 +30,22 @@ class SettingsController extends Notifier<AppSettings> {
   /// back to what the device locale suggests (F09.3, #136). The detected
   /// values are not written back: the box holds what the reader chose, and
   /// a reader who has chosen nothing keeps following the device.
+  ///
+  /// A stored language without a region takes the device's region for that
+  /// language (#154): choosing German on a `de-CH` device keeps Swiss
+  /// number formatting rather than switching to Germany's.
   @override
   AppSettings build() {
+    final device = ref.read(deviceLocalesProvider);
     final detected = LocaleDefaults.resolve(
-      ref.read(deviceLocalesProvider),
+      device,
       supportedLocales: AppL10n.supportedLocales,
     );
+    final stored = _readLocale();
     return AppSettings(
-      locale: _readLocale() ?? detected.locale,
+      locale: stored == null
+          ? detected.locale
+          : LocaleDefaults.withDeviceRegion(stored, device),
       themeMode: _readThemeMode() ?? ThemeMode.system,
       fiatCurrency: _box.get(_kFiatCurrency) ?? detected.fiatCurrency,
     );
@@ -45,9 +53,16 @@ class SettingsController extends Notifier<AppSettings> {
 
   // -- mutations -----------------------------------------------------------
 
+  /// Stores [locale] as chosen; the state carries it with the device
+  /// region added, as [build] would on the next launch.
   Future<void> setLocale(Locale locale) async {
     await _box.put(_kLocale, locale.toLanguageTag());
-    state = state.copyWith(locale: locale);
+    state = state.copyWith(
+      locale: LocaleDefaults.withDeviceRegion(
+        locale,
+        ref.read(deviceLocalesProvider),
+      ),
+    );
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -66,7 +81,11 @@ class SettingsController extends Notifier<AppSettings> {
     final raw = _box.get(_kLocale);
     if (raw == null || raw.isEmpty) return null;
     final parts = raw.split('-');
-    return parts.length == 1 ? Locale(parts[0]) : Locale(parts[0], parts[1]);
+    // The region is uppercased: the Material and Cupertino tables match
+    // `de_CH` case-sensitively and would fall back to `de` for `de_ch`.
+    return parts.length == 1
+        ? Locale(parts[0])
+        : Locale(parts[0], parts[1].toUpperCase());
   }
 
   ThemeMode? _readThemeMode() {

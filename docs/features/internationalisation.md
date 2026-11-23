@@ -70,13 +70,19 @@ lib/l10n/
 **Locale detection at launch** (F09.3):
 
 1. Read the device's preferred locales.
-2. The language is the first of them the app ships; otherwise English.
+2. The language is the first of them the app ships; otherwise English. The
+   app locale keeps that device locale's region (`de-CH` stays `de-CH`), so
+   numbers and dates are written the way the region writes them (F09.8,
+   F09.9) while the strings still come from the language's ARB file.
 3. The currency follows the region of the *primary* device locale, from the
    table below; a region that is missing, or whose currency `fx-rates.json`
    does not carry, gives USD. de-DE gives German and EUR, de-CH German and
    CHF, fr-FR English and EUR, ja-JP English and JPY.
 4. Load the stored settings; a stored value overrides the detected one,
-   field by field.
+   field by field. A stored language without a region takes the region of
+   the device locale of the same language, so choosing German on a `de-CH`
+   device keeps Swiss formatting; an English UI on that device stays
+   English-formatted, because no device locale asks for `en-CH`.
 
 The detected values are not written to the settings box. The box holds what
 the reader chose; a reader who has chosen nothing keeps following the device.
@@ -92,10 +98,17 @@ The pure mapping is `LocaleDefaults` in `lib/features/settings/domain/`.
 Only currencies of the ECB set are mapped; a test holds the table against
 the captured `fx-rates.json`.
 
-**Numbers and dates** are formatted with `intl`: `NumberFormat.currency` for
+**Numbers and dates** follow the full app locale, region included. Every
+region is kept rather than a curated list: `intl` and the Material
+localisations look up `de_CH` first and fall back to `de` where they hold
+nothing for the region, and `AppL10n` resolves by language, so `de-CH` reads
+`app_de.arb` and writes `1’234.56`, while `de-DE` writes `1.234,56`. The
+`MaterialApp` keeps the region through `BitcoinDashboardApp.resolveLocale`;
+its default resolution would reduce `de-CH` to the supported `de`.
+They are formatted with `intl`: `NumberFormat.currency` for
 prices, `NumberFormat.percentPattern` for percentages, `NumberFormat.compact`
-for large amounts such as the market capitalisation, `DateFormat.yMd` for dates
-and `DateFormat.jm` for times (12 or 24 hours by locale). Satoshis have no
+for large amounts such as the market capitalisation, `DateFormat.yMMMd` and
+`DateFormat.MMMd` for dates and `DateFormat.Hm` for times. Satoshis have no
 decimal separator and take the locale's grouping.
 
 **News.** There is no query endpoint. The app fetches `data/news-{lang}.json`

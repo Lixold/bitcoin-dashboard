@@ -4,6 +4,7 @@ import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
 import 'package:bitcoin_dashboard/core/links/url_opener.dart';
 import 'package:bitcoin_dashboard/core/router/app_router.dart';
 import 'package:bitcoin_dashboard/core/theme/app_typography.dart';
+import 'package:bitcoin_dashboard/features/settings/data/device_locales_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/settings_screen.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/settings_section.dart';
@@ -147,6 +148,40 @@ void main() {
     await _tapAndSettle(tester, find.text('German'));
 
     expect(find.textContaining('1.234,56'), findsOneWidget);
+  });
+
+  testWidgets('a Swiss device keeps Swiss grouping, also after a choice', (
+    tester,
+  ) async {
+    await _pumpSettings(
+      tester,
+      overrides: [
+        deviceLocalesProvider.overrideWithValue(const [Locale('de', 'CH')]),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    // The app's own MaterialApp keeps the region: every screen that formats
+    // through Localizations.localeOf reads de-CH, not the supported de.
+    expect(
+      Localizations.localeOf(tester.element(find.byType(SettingsScreen))),
+      const Locale('de', 'CH'),
+    );
+    // German copy from app_de.arb, Swiss figures from intl's de_CH (#154).
+    expect(find.text('Zahlenformat'), findsOneWidget);
+    expect(find.textContaining('1’234.56'), findsOneWidget);
+    expect(find.textContaining('1.234,56'), findsNothing);
+
+    // Choosing German explicitly does not trade the region for Germany's.
+    await tester.tap(find.text('Sprache'));
+    await tester.pumpAndSettle();
+    await _tapAndSettle(tester, find.text('Englisch'));
+    expect(find.textContaining('1,234.56'), findsOneWidget);
+
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
+    await _tapAndSettle(tester, find.text('German'));
+    expect(find.textContaining('1’234.56'), findsOneWidget);
   });
 
   testWidgets('a row stacks its control under the text on a phone', (

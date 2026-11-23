@@ -285,7 +285,7 @@
     "description": "Stands in for the list when fx-rates.json is unreachable or quotes nothing. The current setting is not changed by this."
   },
   "settingsNumberFormat": "Number format",
-  "settingsNumberFormatDescription": "Follows the selected language.",
+  "settingsNumberFormatDescription": "Follows the language and the device region.",
 
   "settingsVersion": "Version",
   "settingsLicence": "Licence",
