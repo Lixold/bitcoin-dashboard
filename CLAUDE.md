@@ -467,6 +467,36 @@ widget actually needs, and pumping a component through the whole app
 wiring hides that. Reach for the harness when the subject is a screen;
 build the tree by hand when it is a component.
 
+### Golden tests
+
+The price screen and the navigation shell are pinned as images
+(`price_screen_golden_test.dart`, `app_shell_golden_test.dart`, #49): light
+and dark, at `TestView.tallPhone` and `TestView.tallDesktop`, in English, in
+the data state built by `test/support/price_scene.dart` from the captured
+fixtures, with the clock frozen. The images sit in a `goldens/` directory
+beside each test and are compared exactly — there is no tolerance, and a
+golden that differs between two runs on the same code is a defect of the
+test (an animation not settled, an image not awaited), never a reason to
+loosen the comparison.
+
+- **They guard layout and tokens, not typography.** Text renders in Ahem,
+  the default test font of `flutter_test`, and no font is loaded for the
+  tests, so every glyph is a solid block. Spacing, sizes, colours and the
+  order and placement of elements are pinned; glyph shapes and real text
+  widths — so the wrapping and truncation of real strings — are not. A
+  green golden is never a typography check.
+- **Regenerate on Linux,** the platform of the CI runner, with the Flutter
+  version pinned in `ci.yml`: `flutter test --update-goldens <file>`.
+  Rasterisation differs between platforms, so goldens written on macOS or
+  Windows fail in CI. Regenerate only when the change to the picture is
+  the intent of the pull request, and look at the new images before
+  committing them.
+- **Reading a red golden.** The `Flutter Test & Coverage` log names the
+  failing test and the share of pixels that differ. Run that test locally
+  on Linux: `flutter_test` writes the master, the test image and the diffs
+  into a `failures/` directory beside it (git-ignored). Failure images are
+  not uploaded from CI.
+
 ---
 
 ## 8. Language
