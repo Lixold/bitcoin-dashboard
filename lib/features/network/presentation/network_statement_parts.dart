@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/brand_icon.dart';
@@ -36,8 +37,8 @@ class NetworkNoticePill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            BrandIcon(UiGlyph.alert, size: 16, color: color),
-            const SizedBox(width: 10),
+            BrandIcon(UiGlyph.alert, size: AppSizes.pillGlyph, color: color),
+            const SizedBox(width: AppSpacing.pillGlyphGap),
             Flexible(
               child: Text(
                 text.toUpperCase(),
