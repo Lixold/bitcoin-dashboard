@@ -160,6 +160,16 @@ export const MARKET_FIELDS = [
   { at: ["athDate"], type: "string", nullable: true },
   { at: ["btcDominance"], type: "number", nullable: true },
   { at: ["marketCap"], type: "number", nullable: true },
+  { at: ["volume24h"], type: "number", nullable: true },
+  {
+    at: ["volume30d"],
+    type: "object",
+    nullable: true,
+    fields: [
+      { at: ["mean"], type: "number", nullable: true },
+      { at: ["days"], type: "number", nullable: true },
+    ],
+  },
 ];
 
 /**

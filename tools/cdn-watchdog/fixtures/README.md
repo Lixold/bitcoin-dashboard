@@ -23,3 +23,8 @@ The type and time-axis checks (#42) leave its report unchanged: its fields
 carry the types the app reads, and a `null` count is a type the model
 allows — that half the screen has nothing to render stays the volume
 check's finding.
+
+`cdn-2026-11-23/` — `market.json` alone, fetched 2026-11-23 at 20:15 UTC
+with the same `curl`, after #93 was deployed. It is the first capture that
+carries `volume30d`, and the field list of `market` resolves against it
+since #182 added the two volume fields. Its freshness is not asserted on.
