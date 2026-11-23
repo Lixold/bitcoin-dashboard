@@ -8,6 +8,7 @@ Every release of the app, newest first. The version scheme is described under "R
 
 ### Features
 
+- **price:** state trading volume against its 30-day mean (#187)
 - **cron-history:** add a 30-day mean for volume24h (#181)
 - **settings:** keep the device region in the app locale for number formatting (#178)
 - **network:** state where the hashrate stands against its all-time high (#155)
