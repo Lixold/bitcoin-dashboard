@@ -25,4 +25,29 @@ void main() {
     final glyphRight = tester.getTopRight(glyph).dx;
     expect(textLeft - glyphRight, AppSpacing.pillGlyphGap);
   });
+
+  testWidgets('the notice pill pads its content from the pill token', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: NetworkNoticePill(text: 'notice', color: Colors.orange),
+        ),
+      ),
+    );
+
+    final pill = find.descendant(
+      of: find.byType(NetworkNoticePill),
+      matching: find.byType(Container),
+    );
+    final content = find.descendant(of: pill, matching: find.byType(Row));
+    // The outline sits inside the padding, so the content starts one
+    // border width further in.
+    final decoration = tester.widget<Container>(pill).decoration!;
+    final border = (decoration as BoxDecoration).border! as Border;
+    final inset = AppSpacing.pillPaddingHorizontal + border.left.width;
+    expect(tester.getTopLeft(content).dx - tester.getTopLeft(pill).dx, inset);
+    expect(tester.getTopRight(pill).dx - tester.getTopRight(content).dx, inset);
+  });
 }

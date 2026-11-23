@@ -27,7 +27,7 @@ class NetworkNoticePill extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: 14,
+          horizontal: AppSpacing.pillPaddingHorizontal,
           vertical: AppSpacing.s2,
         ),
         decoration: BoxDecoration(
