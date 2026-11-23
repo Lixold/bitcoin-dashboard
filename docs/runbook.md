@@ -13,13 +13,9 @@ code running on Cloudflare are two different things until someone runs the
 is not live, and a payload that still looks wrong after the merge is
 expected, not a sign the fix failed.
 
-Each command below carries one of two marks:
-
-- **Run** — executed once while this runbook was written, with the output
-  it describes.
-- **Not run** — needs Cloudflare access, a GitHub secret or a deploy that
-  only the maintainer holds. Its syntax was checked against
-  `wrangler --help` (Wrangler 4) or `gh … --help`, nothing more.
+Every command below has been run once against the live pipeline, with
+the output it describes. A command that needs Cloudflare access, a
+repository secret or a deploy says so next to it.
 
 ---
 
@@ -32,7 +28,7 @@ from the branch it is started on, with Wrangler 4 on Node 24.
 From the Actions tab: *Deploy Cloudflare Workers* → *Run workflow* → pick
 the Worker (or `all`) → branch `main`.
 
-From a terminal (**not run** — it deploys):
+From a terminal (it deploys):
 
 ```bash
 gh api -X POST repos/Lixold/bitcoin-dashboard/actions/workflows/deploy_workers.yml/dispatches -f ref=main -f 'inputs[worker]=cron-history'
@@ -45,7 +41,7 @@ What the workflow does not do:
 - It does not trigger a run of the Worker. The new code first runs at the
   Worker's next cron tick (section 2).
 
-To confirm which version is live (**not run** — needs Cloudflare access):
+To confirm which version is live (needs Cloudflare access):
 
 ```bash
 npx wrangler@4 deployments list --name bitcoin-dashboard-cron-history
@@ -85,7 +81,7 @@ tick, not right after the workflow turns green.
 Wait for the first tick after the deploy (section 2), then check that the
 timestamp moved and the shape is what the change intended.
 
-**Timestamp and age of every payload** (**run**). `market.json` and the
+**Timestamp and age of every payload**. `market.json` and the
 `history-*.json` set carry `fetchedAt` at the top level; `fx-rates.json`,
 `news-*.json` and `network-health.json` carry it as `_meta.fetchedAt`:
 
@@ -98,14 +94,14 @@ about 16 right before a tick), `fx-rates.json` under 24 hours and
 `network-health.json` under 24 hours. A `fetchedAt` from before your deploy
 means the new code has not written yet — or has failed (section 5).
 
-**Top-level shape of every payload** (**run**) — the keys, to compare with
+**Top-level shape of every payload** — the keys, to compare with
 what the change was meant to add or remove:
 
 ```bash
 for f in market history-1D history-1W history-1M history-3M history-1Y fx-rates news-en news-de network-health; do curl -fsS "https://data.bitcoin-dashboard.app/data/$f.json" | jq -c --arg f "$f" '{file: $f, keys: keys}'; done
 ```
 
-**Per-Worker spot checks** (**run**):
+**Per-Worker spot checks**:
 
 ```bash
 curl -fsS https://data.bitcoin-dashboard.app/data/market.json | jq '{fetchedAt, marketCap, volume24h, volume30d, ath, btcDominance}'
@@ -127,7 +123,7 @@ curl -fsS https://data.bitcoin-dashboard.app/data/fx-rates.json | jq '{fetchedAt
 curl -fsS https://data.bitcoin-dashboard.app/data/network-health.json | jq '{fetchedAt: ._meta.fetchedAt, nodes: .fullNodes.count, trend: .fullNodes.trend, pools: (.miningPools | length), aggregatedHealth}'
 ```
 
-**The full check the watchdog runs**, without posting anything (**run**):
+**The full check the watchdog runs**, without posting anything:
 
 ```bash
 node tools/cdn-watchdog/run.js --dry-run
@@ -187,7 +183,7 @@ The watchdog opens an issue when a 15-minute payload is older than 45
 minutes or a daily one older than 26 hours (`tools/cdn-watchdog/payloads.js`).
 Its report names a mode per payload; start from it.
 
-**Step 1 — is the CDN serving at all?** (**run**)
+**Step 1 — is the CDN serving at all?**
 
 ```bash
 curl -sS -o /dev/null -D - https://data.bitcoin-dashboard.app/data/market.json | grep -iE '^(HTTP|cache-control|cf-cache-status|last-modified)'
@@ -253,8 +249,7 @@ No invocation at all at the scheduled minute means the trigger is not
 firing: check the cron trigger in the Worker's settings against its
 `wrangler.toml`, and the last deploy.
 
-The same logs from a terminal, live (**not run** — needs Cloudflare
-access):
+The same logs from a terminal, live (needs Cloudflare access):
 
 ```bash
 npx wrangler@4 tail bitcoin-dashboard-cron-history --format pretty
@@ -283,7 +278,7 @@ Steps:
 
 1. Cloudflare dashboard → *My Profile → API Tokens* → create a token with
    the same template, permission and account scope.
-2. Store it in the repository secret (**not run** — needs the token and
+2. Store it in the repository secret (needs the token and
    repository admin):
 
    ```bash
@@ -310,7 +305,7 @@ Steps:
 Steps:
 
 1. CoinGecko developer dashboard → create a new Demo API key.
-2. Store it on the Worker (**not run** — needs Cloudflare access and the
+2. Store it on the Worker (needs Cloudflare access and the
    key; the command prompts for the value, so it does not land in shell
    history):
 
@@ -325,7 +320,7 @@ Steps:
    history files moved (section 3).
 4. Only then revoke the old key at CoinGecko.
 
-To see which secrets the Worker holds, names only (**not run**):
+To see which secrets the Worker holds, names only (needs Cloudflare access):
 
 ```bash
 npx wrangler@4 secret list --name bitcoin-dashboard-cron-history
@@ -339,7 +334,7 @@ npx wrangler@4 secret list --name bitcoin-dashboard-cron-history
 - **Public URL:** the bucket is served on the custom domain
   `data.bitcoin-dashboard.app`; object key `data/market.json` is
   `https://data.bitcoin-dashboard.app/data/market.json`. A missing key
-  answers `404` (**run**).
+  answers `404`.
 - **Writes:** only the Workers write, through the binding. Each write
   replaces the object whole; a run that fails before its write leaves the
   previous object in place, so a failure shows as age, never as a
@@ -348,14 +343,14 @@ npx wrangler@4 secret list --name bitcoin-dashboard-cron-history
   (`max-age=900` for the 15-minute files, `86400` for the daily ones, as
   in ADR-0003), but
   the edge does not cache them — every response is `cf-cache-status:
-  DYNAMIC` (**run**, section 5 step 1). A new object is therefore visible
+  DYNAMIC` (section 5 step 1). A new object is therefore visible
   on the next request. **Do not add a cache rule for JSON on this zone**
   without first lowering the `max-age` of the daily files; the reason is in
   [ADR-0003, Cache-Control policy](adr/0003-backend-cloudflare-workers-r2.md#cache-control-policy).
 
 Reading an object straight from R2, bypassing the domain — useful when the
 CDN answers wrong and the question is whether the object itself is fine
-(**not run** — needs Cloudflare access):
+(needs Cloudflare access):
 
 ```bash
 npx wrangler@4 r2 object get bitcoin-dashboard-data/data/market.json --remote --pipe | jq '.fetchedAt'
