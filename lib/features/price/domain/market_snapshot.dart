@@ -38,9 +38,8 @@ enum PayloadFreshness { fresh, stale, longStale }
 /// `fetchedAt`. Without it nothing on screen can say how old it is, and a
 /// figure whose age is unknown is worse than an absent one.
 ///
-/// `volume24h`, `atl`, `atlDate` and the supply figures are in the
-/// payload and are not parsed here — see the issue for why each stays
-/// out.
+/// `atl`, `atlDate` and the supply figures are in the payload and are not
+/// parsed here — see the issue for why each stays out.
 class MarketSnapshot {
   const MarketSnapshot({
     required this.fetchedAt,
@@ -49,6 +48,9 @@ class MarketSnapshot {
     this.athDate,
     this.btcDominance,
     this.marketCap,
+    this.volume24h,
+    this.volumeMean,
+    this.volumeMeanDays,
   });
 
   /// Reads the document published at `data/market.json`.
@@ -57,6 +59,9 @@ class MarketSnapshot {
     if (fetchedAt == null) {
       throw const FormatException('market.json is missing fetchedAt');
     }
+    // `null` when the producer could not compute a mean — a state, not a
+    // broken payload (ADR-0005).
+    final volume30d = json['volume30d'] as Map<String, dynamic>?;
 
     return MarketSnapshot(
       // The producer writes an explicit `+00:00` offset, so the parse
@@ -69,6 +74,9 @@ class MarketSnapshot {
       athDate: _date(json['athDate']),
       btcDominance: _number(json['btcDominance']),
       marketCap: _number(json['marketCap']),
+      volume24h: _number(json['volume24h']),
+      volumeMean: _number(volume30d?['mean']),
+      volumeMeanDays: _int(volume30d?['days']),
     );
   }
 
@@ -102,6 +110,18 @@ class MarketSnapshot {
   /// Total crypto market capitalisation, in [currency].
   final double? marketCap;
 
+  /// Bitcoin traded over the last 24 hours, in [currency].
+  final double? volume24h;
+
+  /// Mean daily volume of the days before [volume24h], in [currency] —
+  /// `volume30d.mean` in the payload.
+  final double? volumeMean;
+
+  /// How many daily samples [volumeMean] was taken over — `volume30d.days`.
+  /// 30 for a full window; fewer means the mean is not a 30-day mean and
+  /// must not be called one.
+  final int? volumeMeanDays;
+
   /// How current this payload is at [now].
   ///
   /// Both bounds are strict: a payload of exactly 45 minutes is not yet
@@ -117,6 +137,8 @@ class MarketSnapshot {
   Duration ageAt(DateTime now) => now.toUtc().difference(fetchedAt);
 
   static double? _number(Object? value) => (value as num?)?.toDouble();
+
+  static int? _int(Object? value) => (value as num?)?.toInt();
 
   static DateTime? _date(Object? value) {
     final raw = value as String?;

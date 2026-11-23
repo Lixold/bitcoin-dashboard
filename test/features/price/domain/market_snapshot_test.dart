@@ -20,6 +20,52 @@ void main() {
     });
   });
 
+  group('the volume mean (#93)', () {
+    test(
+      'reads volume24h and volume30d from the capture that carries them',
+      () {
+        final snapshot = MarketSnapshot.fromJson(
+          loadJsonFixture('market-volume.json'),
+        );
+
+        expect(snapshot.volume24h, 38602982005);
+        expect(snapshot.volumeMean, 31492307904);
+        expect(snapshot.volumeMeanDays, 30);
+      },
+    );
+
+    test('a capture from before #93 has the volume and no mean', () {
+      final snapshot = MarketSnapshot.fromJson(loadJsonFixture('market.json'));
+
+      expect(snapshot.volume24h, 34469991545);
+      expect(snapshot.volumeMean, isNull);
+      expect(snapshot.volumeMeanDays, isNull);
+    });
+
+    test('volume30d null is a missing mean, not a broken payload', () {
+      final snapshot = MarketSnapshot.fromJson(const {
+        'fetchedAt': '2026-11-23T20:15:09+00:00',
+        'volume24h': 38602982005,
+        'volume30d': null,
+        'ath': 126080,
+      });
+
+      expect(snapshot.volume24h, 38602982005);
+      expect(snapshot.volumeMean, isNull);
+      expect(snapshot.volumeMeanDays, isNull);
+      expect(snapshot.ath, 126080);
+    });
+
+    test('a short window keeps its day count', () {
+      final snapshot = MarketSnapshot.fromJson(const {
+        'fetchedAt': '2026-11-24T00:05:00+00:00',
+        'volume30d': {'mean': 31492307904, 'days': 29},
+      });
+
+      expect(snapshot.volumeMeanDays, 29);
+    });
+  });
+
   group('a missing field is a state', () {
     test('an absent high leaves the share untouched', () {
       final snapshot = MarketSnapshot.fromJson(const {

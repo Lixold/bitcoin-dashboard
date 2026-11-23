@@ -44,6 +44,8 @@ after a failure it backs off exponentially up to five minutes.
 - The history payload is a price series, not candles. A candlestick view would
   need open, high, low and close values in a payload that does not exist, and
   is not planned.
-- A 30-day mean for the 24-hour volume (issue #93) is what makes the volume
-  figure assessable; until it exists the volume is left out of the Price
-  section.
+- The 24-hour volume is read against its 30-day mean (`volume30d`, issue #93):
+  the statement says how far today sits above or below that mean, in three
+  bands — quiet below −25 %, usual between, heavy from +25 % (issue #182). A
+  mean over fewer than 30 days names its real day count, and without a mean
+  the volume is left out of the Price section rather than shown bare.

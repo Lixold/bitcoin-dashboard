@@ -54,6 +54,18 @@ const FIXTURES = join(
 const capture = (key) =>
   JSON.parse(readFileSync(join(FIXTURES, `${key}.json`), "utf8"));
 
+/**
+ * `market.json` as served after #93 deployed: the first capture with
+ * `volume30d`, which the 2026-09-13 set predates.
+ */
+const marketAfterVolumeMean = () =>
+  JSON.parse(
+    readFileSync(
+      join(dirname(FIXTURES), "cdn-2026-11-23", "market.json"),
+      "utf8",
+    ),
+  );
+
 /** Ten minutes after the capture's own `fetchedAt`. */
 const CAPTURE_NOW = new Date("2026-09-13T20:25:00Z");
 
@@ -659,9 +671,12 @@ describe("the field lists", () => {
     "fx-rates": FX_FIELDS,
     "network-health": NETWORK_HEALTH_FIELDS,
   };
+  // `market` resolves against the newest capture: its field list grew
+  // with #182, and the 2026-09-13 set predates the fields it added.
+  const latest = { market: marketAfterVolumeMean };
   for (const [key, fields] of Object.entries(lists)) {
     it(`resolves every path of ${key} in the capture`, () => {
-      const json = capture(key);
+      const json = (latest[key] ?? (() => capture(key)))();
       for (const field of fields) {
         assert.notEqual(jsonType(at(json, field.at)), "missing", field.at.join("."));
       }
@@ -695,6 +710,29 @@ describe("the two checks #42 adds, against the capture", () => {
     });
     assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
     assert.match(findings[0].detail, /marketCap: expected number, got string/);
+  });
+
+  it("reports a volume mean that arrives as a string", () => {
+    const json = marketAfterVolumeMean();
+    json.volume30d.mean = String(json.volume30d.mean);
+    const [result] = evaluateAll(
+      [PAYLOADS.find((p) => p.key === "market")],
+      { market: { ok: true, json } },
+      new Date("2026-11-23T20:25:00Z"),
+    );
+    assert.deepEqual(result.findings.map((f) => f.mode), ["malformed"]);
+    assert.match(result.findings[0].detail, /volume30d\.mean: expected number, got string/);
+  });
+
+  it("passes a market capture whose volume mean is null", () => {
+    const json = marketAfterVolumeMean();
+    json.volume30d = null;
+    const [result] = evaluateAll(
+      [PAYLOADS.find((p) => p.key === "market")],
+      { market: { ok: true, json } },
+      new Date("2026-11-23T20:25:00Z"),
+    );
+    assert.deepEqual(result.findings, []);
   });
 
   it("reports a pool list that arrives as an object", () => {
