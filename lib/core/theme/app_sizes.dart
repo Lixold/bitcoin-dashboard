@@ -28,6 +28,10 @@ class AppSizes {
   /// a `displaySmall` line.
   static const double titleGlyph = 20;
 
+  /// The glyph set in front of a status pill's text, beside a `monoCaption`
+  /// line.
+  static const double pillGlyph = 16;
+
   // -- Loading skeletons -----------------------------------------------------
   //
   // A skeleton holds the space of what will arrive, so these sizes follow
