@@ -100,7 +100,7 @@ jobs:
 
       # A red golden writes its master, test image and diffs to a
       # `failures/` directory beside the test (CLAUDE.md §7). Uploaded only
-      # when the test step failed, kept for a week, and never sent anywhere
+      # when the test step failed, kept for `retention-days`, and never sent anywhere
       # but this run's artifacts.
       - name: Upload golden failure images
         if: failure() && steps.tests.outcome == 'failure'

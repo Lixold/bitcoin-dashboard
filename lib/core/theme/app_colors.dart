@@ -38,7 +38,7 @@ class AppColors {
   static const Color lightSurfaceVariant = Color(
     0xFFF6F1EA,
   ); // oklch(0.972 0.006 80)
-  static const Color lightOutline = Color(0xFFD6D1C8); // oklch(0.918 0.008 80)
+  static const Color lightOutline = Color(0xFFE6E1D8); // oklch(0.918 0.008 80)
   static const Color lightOnSurface = Color(
     0xFF221D17,
   ); // oklch(0.180 0.012 80)
