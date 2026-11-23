@@ -112,6 +112,88 @@
   "priceDominanceEvidenceBitcoin": "Bitcoin",
   "priceDominanceEvidenceRest": "Rest",
   "priceDominanceEvidenceMarketCap": "Market capitalisation",
+  "priceVolumeCategory": "Trading volume",
+  "priceVolumeVerdictQuiet": "Quiet trading",
+  "@priceVolumeVerdictQuiet": {
+    "description": "Verdict when today's volume is 25 % or more below its mean."
+  },
+  "priceVolumeVerdictUsual": "Usual trading",
+  "@priceVolumeVerdictUsual": {
+    "description": "Verdict when today's volume is within ±25 % of its mean."
+  },
+  "priceVolumeVerdictHeavy": "Heavy trading",
+  "@priceVolumeVerdictHeavy": {
+    "description": "Verdict when today's volume is 25 % or more above its mean."
+  },
+  "priceVolumeBadgeQuiet": "Volume low",
+  "priceVolumeBadgeUsual": "Volume normal",
+  "priceVolumeBadgeHeavy": "Volume high",
+  "priceVolumeInfoTrigger": "Trading volume is the value of all Bitcoin traded in 24 hours. The average covers the full days before today.",
+  "priceVolumeUnitAbove": "above the {days}-day average",
+  "@priceVolumeUnitAbove": {
+    "description": "Unit under the signed change figure. days is the number of days the mean covers: 30 normally, fewer when the series is short — never write a fixed 30.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "priceVolumeUnitBelow": "below the {days}-day average",
+  "@priceVolumeUnitBelow": {
+    "description": "See priceVolumeUnitAbove.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "priceVolumeUnitAt": "at the {days}-day average",
+  "@priceVolumeUnitAt": {
+    "description": "Change of exactly zero. See priceVolumeUnitAbove.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "priceVolumeEvidenceToday": "Last 24 h",
+  "@priceVolumeEvidenceToday": {
+    "description": "Label of the bar for today's 24-hour volume."
+  },
+  "priceVolumeEvidenceMean": "{days}-day average",
+  "@priceVolumeEvidenceMean": {
+    "description": "Label of the bar for the mean. See priceVolumeUnitAbove for days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "priceVolumeEvidenceWindow": "Average over",
+  "@priceVolumeEvidenceWindow": {
+    "description": "Label of the row that says how many days the mean covers."
+  },
+  "priceVolumeEvidenceWindowFull": "{days} full days",
+  "@priceVolumeEvidenceWindowFull": {
+    "description": "The mean covers the whole window.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "priceVolumeEvidenceWindowShort": "{days} of {full} days",
+  "@priceVolumeEvidenceWindowShort": {
+    "description": "The mean covers fewer days than the window, e.g. \"29 of 30 days\".",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "full": {
+        "type": "int"
+      }
+    }
+  },
 
   "priceTrendCategory": "Market movement",
   "@priceTrendCategory": {
