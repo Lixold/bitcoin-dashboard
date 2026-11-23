@@ -154,7 +154,7 @@ describe("each check bites", () => {
     const original = readFileSync(path, "utf8");
     writeFileSync(
       path,
-      original.replace("  hive: ", "  shared_preferences: ^2.5.0\n  hive: "),
+      original.replace("  hive_ce: ", "  shared_preferences: ^2.5.0\n  hive_ce: "),
     );
     try {
       const result = gate(dir);

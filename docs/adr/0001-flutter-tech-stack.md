@@ -1,7 +1,7 @@
 # ADR-0001 — Flutter as the cross-platform tech stack
 
 - **Date:** 2026-05-06
-- **Status:** Accepted (amended 2026-11-22 for the minimum versions)
+- **Status:** Accepted (amended 2026-11-22 for the minimum versions, 2026-11-23 for the local store)
 - **Decider:** Lixold
 
 ## Context
@@ -74,7 +74,7 @@ long-term support.
 | State management | Riverpod (classical API, no codegen in MVP) — see [ADR-0004](0004-state-management-riverpod.md) |
 | Charts | fl_chart (MIT) |
 | HTTP | dio |
-| Local cache & settings | Hive (`hive` + `hive_flutter`) — one box for settings, one per cached file |
+| Local cache & settings | Hive, as the maintained fork `hive_ce` + `hive_ce_flutter` — one box for settings, one for cached payloads; see the amendment below |
 | Static analysis | `flutter_lints`, `riverpod_lint`, `analysis_options.yaml` with `strict-casts` + `strict-inference` + `strict-raw-types` |
 | Internationalisation | `flutter_localizations` + `intl` + ARB files via `gen-l10n` (configured in `l10n.yaml`) |
 | Minimum versions | macOS 10.15, Windows 10, iOS 13, Android 7.0 (API 24) — see the amendment below |
@@ -88,6 +88,19 @@ pinned Flutter 3.41.9. Nothing in the stack needs the higher numbers, so the
 documentation now follows the projects rather than the other way round.
 Android's minimum is pinned as `minSdk = 24` in `android/app/build.gradle.kts`
 so that a Flutter upgrade cannot move it without a change here.
+
+*Amended 2026-11-23 (#139).* `hive` 2.2.3 and `hive_flutter` 1.1.0 have had
+no release since 2022. The store is now `hive_ce`, a maintained community
+fork with the same API, the same binary frame format and the same box file
+names, and `hive_ce_flutter`, whose `initFlutter()` resolves the same
+application documents directory. Box files an installed copy wrote with
+`hive` 2.2.3 open unchanged, so settings and cached payloads survive the
+update; the storage tests read files captured from `hive` 2.2.3 to keep it
+that way. `hive_ce_flutter` 2.4 and later require Flutter 3.44, so the
+pinned Flutter 3.41.9 resolves 2.3.4; it moves with the next Flutter pin.
+`shared_preferences` for settings plus a file cache was the alternative; it
+would replace one store with two and need a migration for settings, for no
+gain over a fork that reads the existing files.
 
 ## Consequences
 
