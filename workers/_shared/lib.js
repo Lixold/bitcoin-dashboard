@@ -286,6 +286,17 @@ const HTML_ENTITY_MAP = {
   szlig: "ß",
 };
 
+// The character for `cp`, or `fallback` when `cp` is no character a
+// payload may carry: NUL, a lone surrogate, or beyond U+10FFFF, where
+// `String.fromCodePoint` throws (#174). One malformed reference in a feed
+// would otherwise reject the whole feed, so it stays as written instead.
+function codePointOr(cp, fallback) {
+  if (!(cp > 0 && cp <= 0x10ffff) || (cp >= 0xd800 && cp <= 0xdfff)) {
+    return fallback;
+  }
+  return String.fromCodePoint(cp);
+}
+
 /**
  * Decode a small set of HTML entities + numeric character references.
  *
@@ -295,10 +306,8 @@ const HTML_ENTITY_MAP = {
  */
 export function decodeEntities(s) {
   return s
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) =>
-      String.fromCodePoint(parseInt(h, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (m, h) => codePointOr(parseInt(h, 16), m))
+    .replace(/&#(\d+);/g, (m, d) => codePointOr(parseInt(d, 10), m))
     .replace(/&([a-zA-Z]+);/g, (m, name) =>
       Object.prototype.hasOwnProperty.call(HTML_ENTITY_MAP, name)
         ? HTML_ENTITY_MAP[name]

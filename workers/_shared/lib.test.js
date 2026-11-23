@@ -149,6 +149,13 @@ describe("decodeEntities", () => {
     assert.equal(decodeEntities("Stra&szlig;e"), "Straße");
   });
 
+  it("keeps a reference to no valid character as written (#174)", () => {
+    assert.equal(decodeEntities("a&#99999999;b"), "a&#99999999;b");
+    assert.equal(decodeEntities("&#x110000;"), "&#x110000;");
+    assert.equal(decodeEntities("&#0;&#xD800;&#57343;"), "&#0;&#xD800;&#57343;");
+    assert.equal(decodeEntities("&#x10FFFF;"), "\u{10FFFF}");
+  });
+
   it("passes unknown named entities through unchanged", () => {
     assert.equal(decodeEntities("&notarealentity;"), "&notarealentity;");
   });

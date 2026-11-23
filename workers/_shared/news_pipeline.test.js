@@ -15,6 +15,7 @@ import {
   asText,
   atomLinkHref,
   cleanDescription,
+  cleanTitle,
   isAllowedArticleUrl,
   isBitcoinItem,
   maskSourceName,
@@ -680,6 +681,99 @@ describe("cleanDescription", () => {
         "<![CDATA[<p>Bitcoin rises.</p><p>The post <a href=\"https://example.com\">Bitcoin rises</a> appeared first on Example.</p>]]>",
       ),
       ["Bitcoin rises."],
+    );
+  });
+});
+
+describe("cleanTitle (#174)", () => {
+  // Through parseFeed, so the input is what fast-xml-parser actually hands
+  // the pipeline rather than a guess at it.
+  const titles = (title) =>
+    parseFeed(
+      `<rss><channel><item><title>${title}</title>
+      <link>https://example.com/a</link></item></channel></rss>`,
+    ).map((entry) => cleanTitle(entry.title));
+
+  it("decodes the numeric references the live feeds publish", () => {
+    // Captured from news-de.json and news-en.json, 2026-11-23.
+    assert.deepEqual(
+      titles("&#8220;Bitcoin ist unterbewertet&#8221;: Die ideale Einstiegschance"),
+      ["\u201cBitcoin ist unterbewertet\u201d: Die ideale Einstiegschance"],
+    );
+    assert.deepEqual(
+      titles("Bitcoin Price Fades Near $61,000 as Stocks Soar on Huang&#8217;s Return"),
+      ["Bitcoin Price Fades Near $61,000 as Stocks Soar on Huang\u2019s Return"],
+    );
+    assert.deepEqual(titles("Bitcoin to 5x &#8211; MSTR"), ["Bitcoin to 5x \u2013 MSTR"]);
+  });
+
+  it("decodes hexadecimal and named references", () => {
+    assert.deepEqual(titles("K&amp;auml;ufer &#x2014; zur&amp;uuml;ck"), [
+      "K\u00e4ufer \u2014 zur\u00fcck",
+    ]);
+  });
+
+  it("decodes an entity once, not twice", () => {
+    assert.deepEqual(titles("Write &amp;amp;lt; for a less-than"), [
+      "Write &lt; for a less-than",
+    ]);
+  });
+
+  it("decodes its own input exactly once", () => {
+    assert.equal(cleanTitle("&amp;lt;"), "&lt;");
+  });
+
+  it("keeps a reference to no valid character instead of throwing", () => {
+    assert.equal(cleanTitle("Bitcoin &#99999999; rises"), "Bitcoin &#99999999; rises");
+  });
+
+  it("keeps a tag named in the title instead of stripping it", () => {
+    assert.deepEqual(titles("Why &lt;b&gt; still matters"), ["Why <b> still matters"]);
+  });
+
+  it("collapses non-breaking spaces and line breaks", () => {
+    assert.deepEqual(titles("<![CDATA[Bitcoin&nbsp;&nbsp;rises\n  again]]>"), [
+      "Bitcoin rises again",
+    ]);
+  });
+
+  it("leaves a title without references unchanged", () => {
+    assert.deepEqual(titles("Bitcoin holds steady"), ["Bitcoin holds steady"]);
+  });
+});
+
+describe("runNewsPipeline — decoded titles (#174)", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    mock.restoreAll();
+  });
+
+  it("ships the title as plain text", async () => {
+    const rss = `<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Example</title>
+<item>
+  <title>&#8220;Bitcoin ist unterbewertet&#8221;: Die ideale Einstiegschance f&#252;r Anleger?</title>
+  <link>https://example.com/a</link>
+  <pubDate>${new Date(Date.now() - 60_000).toUTCString()}</pubDate>
+  <description>Kurs steigt.</description>
+</item>
+</channel></rss>`;
+    globalThis.fetch = () => Promise.resolve(new Response(rss, { status: 200 }));
+    mock.method(console, "log", () => {});
+
+    const payload = await runNewsPipeline(
+      {
+        lang: "de",
+        feeds: [["Example", "https://example.com/feed/"]],
+        lexicon: { positive: [], negative: [], tags: {} },
+      },
+      { BUCKET: { put: async () => {} } },
+    );
+
+    assert.deepEqual(
+      payload.news.map((n) => n.title),
+      ["\u201cBitcoin ist unterbewertet\u201d: Die ideale Einstiegschance f\u00fcr Anleger?"],
     );
   });
 });
