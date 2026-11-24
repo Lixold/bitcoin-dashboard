@@ -4,7 +4,10 @@ name: Deploy Cloudflare Workers
 # GitHub Actions tab; the selected Worker (or all five) is deployed to
 # Cloudflare via wrangler-action. No local terminal needed.
 #
-# Required repository secrets (Settings → Secrets and variables → Actions):
+# Required secrets, held by the `production` environment (Settings →
+# Environments → production), not as repository secrets. The environment
+# asks the maintainer to approve each run and admits only `main` and `v*`
+# tags, so no other branch or workflow can read the token (#199):
 #   CLOUDFLARE_API_TOKEN
 #       Token created from the "Edit Cloudflare Workers" template, plus the
 #       "Workers R2 Storage: Edit" permission (the R2 binding requires it).
@@ -67,6 +70,9 @@ jobs:
     name: Deploy ${{ matrix.worker }}
     needs: setup
     runs-on: ubuntu-latest
+    # The Cloudflare secrets live in this environment; a run waits for the
+    # maintainer's approval before any matrix job starts.
+    environment: production
     # fail-fast: false — one Worker failing must not abort the others when
     # the user selected "all". Each Worker stands on its own; partial
     # success is the right outcome on a transient CF API hiccup.

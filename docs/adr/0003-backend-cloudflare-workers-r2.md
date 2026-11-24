@@ -117,8 +117,10 @@ alternative.me                ▼
 
 - **Deploy:** the manual workflow `.github/workflows/deploy_workers.yml`
   (`workflow_dispatch`) deploys one Worker or all five through
-  `wrangler-action` (Wrangler 4 on Node 24). Its credentials are the
-  repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`;
+  `wrangler-action` (Wrangler 4 on Node 24). Its credentials,
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, are secrets of the
+  GitHub environment `production`, which requires the maintainer's
+  approval and admits only `main` and `v*` tags (#199);
   Worker-side secrets are set once with `wrangler secret put` and survive
   later deploys.
 - **Monitoring:** `tools/cdn-watchdog/` runs hourly on GitHub Actions
