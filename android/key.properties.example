@@ -1,7 +1,7 @@
 # Release signing for Android (#127). Copy this file to android/key.properties
 # and fill it in; key.properties is gitignored and must never be committed.
-# Release builds (flutter build appbundle --release, flutter build apk --release)
-# fail without it; debug builds do not read it.
+# Release builds (flutter build appbundle, flutter build apk --release,
+# flutter run --release) fail without it; debug builds do not read it.
 #
 # storeFile: absolute path, or relative to android/ (no ~). The upload keystore
 #            is PKCS12, alias "upload"; store and key password are the same.

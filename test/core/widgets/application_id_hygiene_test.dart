@@ -21,14 +21,14 @@ const Map<String, List<String>> _declarations = {
     'applicationId = "$_applicationId"',
   ],
   'android/app/src/main/kotlin/app/bitcoindashboard/MainActivity.kt': [
-    'package $_applicationId\n',
+    'package $_applicationId',
   ],
   'ios/Runner.xcodeproj/project.pbxproj': [
     'PRODUCT_BUNDLE_IDENTIFIER = $_applicationId;',
     'PRODUCT_BUNDLE_IDENTIFIER = $_applicationId.RunnerTests;',
   ],
   'macos/Runner/Configs/AppInfo.xcconfig': [
-    'PRODUCT_BUNDLE_IDENTIFIER = $_applicationId\n',
+    'PRODUCT_BUNDLE_IDENTIFIER = $_applicationId',
   ],
   'macos/Runner.xcodeproj/project.pbxproj': [
     'PRODUCT_BUNDLE_IDENTIFIER = $_applicationId.RunnerTests;',
@@ -38,7 +38,7 @@ const Map<String, List<String>> _declarations = {
 
 /// Any bundle identifier, application id or package line in those files.
 final RegExp _anyId = RegExp(
-  r'(?:PRODUCT_BUNDLE_IDENTIFIER\s*=\s*|applicationId\s*=\s*"|namespace\s*=\s*"|APPLICATION_ID\s+"|^package\s+)([A-Za-z0-9_.]+)',
+  r'(?:PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?|applicationId\s*=\s*"|namespace\s*=\s*"|APPLICATION_ID\s+"|^package\s+)([A-Za-z0-9_.]+)',
   multiLine: true,
 );
 
@@ -74,6 +74,31 @@ void main() {
         );
       }
     });
+  });
+
+  test('no platform project keeps an id from before #127', () {
+    const platforms = ['android', 'ios', 'macos', 'linux', 'windows'];
+    final oldIds = RegExp(r'app\.bitcoin_dashboard|bitcoinDashboard');
+    const generated = ['/build/', '/.gradle/', '/Pods/', '/ephemeral/'];
+    for (final platform in platforms) {
+      final files = Directory(platform)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => !generated.any(f.path.contains));
+      for (final file in files) {
+        final String source;
+        try {
+          source = file.readAsStringSync();
+        } on FileSystemException {
+          continue; // binary files: icons, the Gradle wrapper jar
+        }
+        expect(
+          oldIds.hasMatch(source),
+          isFalse,
+          reason: '${file.path} still names an id from before #127',
+        );
+      }
+    }
   });
 
   test('the Android release build is never signed with the debug key', () {

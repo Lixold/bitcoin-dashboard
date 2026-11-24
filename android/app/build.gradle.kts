@@ -35,12 +35,24 @@ val releaseSigningProblem: String? =
     }
 val releaseBuildRequested =
     gradle.startParameter.taskNames.any { it.substringAfterLast(':').contains("Release") }
-if (releaseBuildRequested && releaseSigningProblem != null) {
-    throw GradleException(
+fun releaseSigningFailure() =
+    GradleException(
         "Release signing is not configured: $releaseSigningProblem " +
             "Create android/key.properties from android/key.properties.example " +
             "(docs/deployment/distribution.md, \"Android signing\").",
     )
+// Every `flutter` command that builds a release names a *Release task, so it
+// stops here, before configuration finishes.
+if (releaseBuildRequested && releaseSigningProblem != null) throw releaseSigningFailure()
+// Backstop for Gradle runs that reach a release variant without naming it
+// (`./gradlew assemble`, abbreviated task names): stop before any task runs
+// rather than write an unsigned artifact.
+gradle.taskGraph.whenReady {
+    if (releaseSigningProblem != null &&
+        allTasks.any { it.project == project && it.name in setOf("packageRelease", "signReleaseBundle") }
+    ) {
+        throw releaseSigningFailure()
+    }
 }
 
 android {

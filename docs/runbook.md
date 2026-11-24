@@ -266,6 +266,9 @@ npx wrangler@4 tail bitcoin-dashboard-cron-news-en --format pretty --status erro
 ## 6. Secret rotation
 
 Two credentials, in two different places, guarding two different things.
+The Android upload key, which signs release builds rather than the data
+pipeline, is described in
+[distribution.md, "Android signing"](deployment/distribution.md#android-signing).
 
 ### `CLOUDFLARE_API_TOKEN` (with `CLOUDFLARE_ACCOUNT_ID`)
 

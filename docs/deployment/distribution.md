@@ -64,9 +64,9 @@ uploads with it once Google has applied the reset.
 - **Gradle reads the key** from `android/key.properties`, with the keys
   `storeFile` (absolute, or relative to `android/`), `storePassword`, `keyAlias`
   and `keyPassword`; [`android/key.properties.example`](../../android/key.properties.example)
-  shows the format. A release build (`flutter build appbundle --release`,
-  `flutter build apk --release`) without a complete file stops before any task
-  runs and names the file. There is no fallback to the debug key. Debug builds do
+  shows the format. A release build (`flutter build appbundle`,
+  `flutter build apk --release`, `flutter run --release`) without a complete
+  file stops before any task runs and names the file. There is no fallback to the debug key. Debug builds do
   not read the file, so the pull-request build in CI needs no secret.
 - **In CI** the key lives in the GitHub environment `production`, which holds
   every deploy and signing secret of the project: it requires the maintainer's
@@ -81,8 +81,8 @@ uploads with it once Google has applied the reset.
   | `ANDROID_UPLOAD_KEY_ALIAS` | `upload` |
   | `ANDROID_UPLOAD_KEY_PASSWORD` | the key password, the same as the store password |
 
-  The Android release job that reads them is open work, added to the release
-  workflow like the other platforms.
+  The Android release job that reads them is open work (#191), added to the
+  release workflow like the other platforms.
 
 ## Build and release automation
 
