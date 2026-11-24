@@ -1,4 +1,4 @@
-package app.bitcoin_dashboard.bitcoin_dashboard
+package app.bitcoindashboard
 
 import io.flutter.embedding.android.FlutterActivity
 
