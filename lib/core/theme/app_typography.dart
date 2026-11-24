@@ -215,6 +215,11 @@ class AppTypography {
     fontFeatures: figureFeatures,
   );
 
+  /// The tracking of a status pill's caption. Both pills set their text in
+  /// [monoCaption] and narrow its tracking to this; it is named after its
+  /// role because no other style uses it.
+  static const double pillCaptionLetterSpacing = 0.6;
+
   static const TextStyle monoLabel = TextStyle(
     fontFamilyFallback: monoStack,
     fontWeight: FontWeight.w500,

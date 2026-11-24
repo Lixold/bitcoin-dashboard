@@ -1,4 +1,5 @@
 import 'package:bitcoin_dashboard/core/theme/app_spacing.dart';
+import 'package:bitcoin_dashboard/core/theme/app_typography.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_statement_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,4 +33,20 @@ void main() {
       );
     });
   }
+
+  testWidgets('the notice pill tracks its caption from the pill token', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: PriceNoticePill(text: 'NOTICE')),
+      ),
+    );
+
+    final caption = tester.widget<Text>(find.text('NOTICE'));
+    expect(
+      caption.style!.letterSpacing,
+      AppTypography.pillCaptionLetterSpacing,
+    );
+  });
 }

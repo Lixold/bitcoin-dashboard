@@ -1,5 +1,6 @@
 import 'package:bitcoin_dashboard/core/theme/app_sizes.dart';
 import 'package:bitcoin_dashboard/core/theme/app_spacing.dart';
+import 'package:bitcoin_dashboard/core/theme/app_typography.dart';
 import 'package:bitcoin_dashboard/core/widgets/brand_icon.dart';
 import 'package:bitcoin_dashboard/features/network/presentation/network_statement_parts.dart';
 import 'package:flutter/material.dart';
@@ -49,5 +50,23 @@ void main() {
     final inset = AppSpacing.pillPaddingHorizontal + border.left.width;
     expect(tester.getTopLeft(content).dx - tester.getTopLeft(pill).dx, inset);
     expect(tester.getTopRight(pill).dx - tester.getTopRight(content).dx, inset);
+  });
+
+  testWidgets('the notice pill tracks its caption from the pill token', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: NetworkNoticePill(text: 'notice', color: Colors.orange),
+        ),
+      ),
+    );
+
+    final caption = tester.widget<Text>(find.text('NOTICE'));
+    expect(
+      caption.style!.letterSpacing,
+      AppTypography.pillCaptionLetterSpacing,
+    );
   });
 }
