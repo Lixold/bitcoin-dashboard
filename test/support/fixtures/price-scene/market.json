@@ -1,0 +1,18 @@
+{
+  "fetchedAt": "2026-11-24T08:00:08+00:00",
+  "currency": "usd",
+  "marketCap": 1215067921541,
+  "volume24h": 39044376326,
+  "volume30d": {
+    "mean": 32053896102,
+    "days": 30
+  },
+  "ath": 126080,
+  "athDate": "2025-10-06T10:57:42.000Z",
+  "atl": 67.81,
+  "atlDate": "2013-07-05T16:00:00.000Z",
+  "circulatingSupply": 20116631,
+  "totalSupply": 20116631,
+  "maxSupply": 21000000,
+  "btcDominance": 57.79123592144322
+}
