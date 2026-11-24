@@ -15,41 +15,48 @@ import 'fixtures.dart';
 
 /// The price screen in its data state, as the golden tests render it.
 ///
-/// Every document the screen reads from the CDN comes from a capture in
-/// `test/support/fixtures/`: the market snapshot, the FX rates and the
-/// history of every range that has one. The live price is the one input
-/// without a capture — Binance answers with a symbol and a price and no
-/// moment — so the tick below is constructed: the price
-/// `price_screen_test.dart` uses, observed half a minute before the clock.
+/// Every document the screen reads from the CDN comes from one capture set
+/// in `test/support/fixtures/price-scene/`, taken together: the market
+/// snapshot — with the `volume30d` block the volume statement reads — the
+/// FX rates and the history of every range that has one. The set lives in
+/// its own directory because the captures one level up are inputs of other
+/// tests: `market.json` there is the payload from before `volume30d`
+/// existed, and stays that way. The live price is the one input without a
+/// capture — Binance answers with a symbol and a price and no moment — so
+/// the tick below is constructed: the last close of the 1D capture,
+/// observed half a minute before the clock, so the hero price, the chart
+/// and the distance to the all-time high read the same market.
 ///
-/// The clock is frozen at [priceSceneNow], four minutes after the 1M
+/// The clock is frozen at [priceSceneNow], four minutes after the history
 /// capture the screen opens on, so every age the screen states is the same
-/// on every run. No single moment keeps every capture fresh: `market.json`
-/// was taken about 25 hours before the history, so the two market
-/// statements render with their stale-data notice. That is part of the
-/// pinned picture, not a defect of it.
-final DateTime priceSceneNow = DateTime.utc(2026, 9, 10, 19, 50);
+/// on every run. The market snapshot was taken four seconds after the
+/// history and the FX rates are the previous ECB day's, so every statement
+/// renders as fresh.
+final DateTime priceSceneNow = DateTime.utc(2026, 11, 24, 8, 4);
 
 /// The overrides that put the price screen into [priceSceneNow]'s data
 /// state, for `pumpApp` and `pumpRouterApp` alike.
 List<Override> priceSceneOverrides() => [
   priceLiveProvider.overrideWith(_oneTick),
   marketProvider.overrideWith(
-    (ref) async => MarketSnapshot.fromJson(loadJsonFixture('market.json')),
+    (ref) async =>
+        MarketSnapshot.fromJson(loadJsonFixture('price-scene/market.json')),
   ),
   fxRatesProvider.overrideWith(
-    (ref) async => FxRates.fromJson(loadJsonFixture('fx-rates.json')),
+    (ref) async =>
+        FxRates.fromJson(loadJsonFixture('price-scene/fx-rates.json')),
   ),
   historyProvider.overrideWith(
-    (ref, range) async =>
-        PriceHistory.fromJson(loadJsonFixture('${range.cacheKey}.json')),
+    (ref, range) async => PriceHistory.fromJson(
+      loadJsonFixture('price-scene/${range.cacheKey}.json'),
+    ),
   ),
 ];
 
 final PriceTick _tick = PriceTick(
   symbol: 'BTCUSDT',
-  price: 96442.50,
-  observedAt: DateTime.utc(2026, 9, 10, 19, 49, 30),
+  price: 60374.957145714376,
+  observedAt: DateTime.utc(2026, 11, 24, 8, 3, 30),
 );
 
 /// One tick on the wire, then silence.
