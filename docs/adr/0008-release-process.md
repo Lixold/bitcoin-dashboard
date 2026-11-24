@@ -103,7 +103,9 @@ scope.
   but a step to repeat.
 - The macOS build is unsigned. Gatekeeper blocks it until the user allows it
   under *Privacy & Security*; the release notes say how. Signing and
-  notarisation need an Apple Developer ID and repository secrets, and are
+  notarisation need an Apple Developer ID and secrets in the GitHub
+  environment `production`, which holds every deploy and signing secret
+  of the project (#199), and are
   decided when the first build leaves internal testing.
 - The other platforms have no artifact yet; each is added to the same
   workflow as its own job.

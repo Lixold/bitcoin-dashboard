@@ -15,7 +15,7 @@ expected, not a sign the fix failed.
 
 Every command below has been run once against the live pipeline, with
 the output it describes. A command that needs Cloudflare access, a
-repository secret or a deploy says so next to it.
+secret of the `production` environment or a deploy says so next to it.
 
 ---
 
@@ -23,12 +23,16 @@ repository secret or a deploy says so next to it.
 
 The workflow is [`.github/workflows/deploy_workers.yml`](../.github/workflows/deploy_workers.yml),
 started by hand (`workflow_dispatch`). It deploys one Worker or all five
-from the branch it is started on, with Wrangler 4 on Node 24.
+from `main`, with Wrangler 4 on Node 24. Its `deploy` job runs in the
+GitHub environment `production`, which holds the Cloudflare secrets
+(section 6): a run started on any other branch is refused, and a run from
+`main` waits until the maintainer approves the pending deployment in the
+run's page (*Review deployments* → *Approve and deploy*).
 
 From the Actions tab: *Deploy Cloudflare Workers* → *Run workflow* → pick
-the Worker (or `all`) → branch `main`.
+the Worker (or `all`) → branch `main` → approve the deployment.
 
-From a terminal (it deploys):
+From a terminal (it deploys once approved):
 
 ```bash
 gh api -X POST repos/Lixold/bitcoin-dashboard/actions/workflows/deploy_workers.yml/dispatches -f ref=main -f 'inputs[worker]=cron-history'
@@ -265,8 +269,10 @@ Two credentials, in two different places, guarding two different things.
 
 ### `CLOUDFLARE_API_TOKEN` (with `CLOUDFLARE_ACCOUNT_ID`)
 
-- **Lives in:** GitHub → repository *Settings → Secrets and variables →
-  Actions*. Used only by the deploy workflow.
+- **Lives in:** GitHub → repository *Settings → Environments →
+  `production`* → *Environment secrets*. Used only by the deploy workflow,
+  whose `deploy` job runs in that environment: each run waits for the
+  maintainer's approval, and only `main` and `v*` tags may deploy to it.
 - **Grants:** the *Edit Cloudflare Workers* template plus *Workers R2
   Storage: Edit*, scoped to the project's account (see the header of
   `deploy_workers.yml`).
@@ -278,15 +284,15 @@ Steps:
 
 1. Cloudflare dashboard → *My Profile → API Tokens* → create a token with
    the same template, permission and account scope.
-2. Store it in the repository secret (needs the token and
+2. Store it in the `production` environment secret (needs the token and
    repository admin):
 
    ```bash
-   gh secret set CLOUDFLARE_API_TOKEN --repo Lixold/bitcoin-dashboard
+   gh secret set CLOUDFLARE_API_TOKEN --env production --repo Lixold/bitcoin-dashboard
    ```
 
-3. Run the deploy workflow for one Worker (section 1) and confirm it is
-   green.
+3. Run the deploy workflow for one Worker (section 1), approve the
+   pending deployment, and confirm it is green.
 4. Only then roll or delete the old token in Cloudflare. Revoking it
    first leaves the repository unable to deploy until step 2 is done.
 
