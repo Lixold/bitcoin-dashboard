@@ -44,7 +44,7 @@ class NetworkNoticePill extends StatelessWidget {
                 text.toUpperCase(),
                 style: AppTypography.monoCaption.copyWith(
                   color: scheme.onSurface,
-                  letterSpacing: 0.6,
+                  letterSpacing: AppTypography.pillCaptionLetterSpacing,
                 ),
               ),
             ),

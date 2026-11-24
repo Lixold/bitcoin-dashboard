@@ -169,7 +169,7 @@ class PriceNoticePill extends StatelessWidget {
                 text,
                 style: AppTypography.monoCaption.copyWith(
                   color: isWarning ? scheme.onSurface : scheme.onSurfaceVariant,
-                  letterSpacing: 0.6,
+                  letterSpacing: AppTypography.pillCaptionLetterSpacing,
                 ),
               ),
             ),
