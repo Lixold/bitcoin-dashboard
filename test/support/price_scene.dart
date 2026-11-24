@@ -23,8 +23,9 @@ import 'fixtures.dart';
 /// tests: `market.json` there is the payload from before `volume30d`
 /// existed, and stays that way. The live price is the one input without a
 /// capture — Binance answers with a symbol and a price and no moment — so
-/// the tick below is constructed: the price `price_screen_test.dart` uses,
-/// observed half a minute before the clock.
+/// the tick below is constructed: the last close of the 1D capture,
+/// observed half a minute before the clock, so the hero price, the chart
+/// and the distance to the all-time high read the same market.
 ///
 /// The clock is frozen at [priceSceneNow], four minutes after the history
 /// capture the screen opens on, so every age the screen states is the same
@@ -54,7 +55,7 @@ List<Override> priceSceneOverrides() => [
 
 final PriceTick _tick = PriceTick(
   symbol: 'BTCUSDT',
-  price: 96442.50,
+  price: 60374.957145714376,
   observedAt: DateTime.utc(2026, 11, 24, 8, 3, 30),
 );
 
