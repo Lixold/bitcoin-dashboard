@@ -39,6 +39,7 @@ import {
   MARKET_FIELDS,
   MINUTE,
   NETWORK_HEALTH_FIELDS,
+  NEWS_FIELDS,
   PAYLOADS,
   SERIES_FUTURE_SLACK,
   SERIES_NEWEST_MAX_AGE,
@@ -670,6 +671,8 @@ describe("the field lists", () => {
     "history-1D": HISTORY_FIELDS,
     "fx-rates": FX_FIELDS,
     "network-health": NETWORK_HEALTH_FIELDS,
+    "news-en": NEWS_FIELDS,
+    "news-de": NEWS_FIELDS,
   };
   // `market` resolves against the newest capture: its field list grew
   // with #182, and the 2026-09-13 set predates the fields it added.
@@ -702,6 +705,14 @@ describe("the two checks #42 adds, against the capture", () => {
     });
     assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
     assert.match(findings[0].detail, /prices\[10\]: expected number, got string/);
+  });
+
+  it("reports a headline whose sentiment arrives as a number", () => {
+    const findings = run("news-de", (j) => {
+      j.news[0].sentiment = 1;
+    });
+    assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
+    assert.match(findings[0].detail, /news\[0\]\.sentiment: expected string, got number/);
   });
 
   it("reports a market figure that arrives as a string", () => {

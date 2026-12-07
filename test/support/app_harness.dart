@@ -17,6 +17,7 @@ import 'package:bitcoin_dashboard/features/network/domain/hashrate_record_snapsh
 import 'package:bitcoin_dashboard/features/network/domain/hashrate_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/mempool_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/network_health_snapshot.dart';
+import 'package:bitcoin_dashboard/features/news/data/news_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
@@ -217,6 +218,9 @@ List<Override> _offlineDefaults() => [
   historyProvider.overrideWith(
     (ref, range) => Completer<PriceHistory>().future,
   ),
+  // The family again: both languages, so a test that switches the locale
+  // cannot reach the CDN either.
+  newsProvider.overrideWith((ref, language) => Completer<NewsReading>().future),
 ];
 
 /// A price stream that never emits and never schedules a timer.
