@@ -344,13 +344,14 @@ function newsRow(language) {
         { at: ["_meta", "fetchedAt"], maxAge: FAST_MAX_AGE, watches: "producer" },
       ],
       volume: [
-        // Two, not five. This floor reports a collapse, not a thin day:
-        // the EN list has legitimately read 1, 3, 4, 5 and 24 over the
-        // last fortnight, and a floor that fires on a quiet Sunday
-        // teaches the reader to ignore the watchdog. What the *product*
-        // needs the list to carry is a different number and a different
-        // issue (#60).
-        minItems(["news"], 2),
+        // Five, for both languages (#175). Since the fill rule the
+        // pipeline tops a quiet day up to ten items from the last 72 h
+        // (ADR-0006), so a thin weekend no longer reaches this floor: a
+        // list below five means feeds failed or went stale, not that the
+        // publishers were quiet. Before the fill rule the EN list read
+        // two to five on every Sunday with all feeds answering, which is
+        // why the floor sat at two.
+        minItems(["news"], 5),
         selfCount(["news"], ["_meta", "itemCount"]),
       ],
     },

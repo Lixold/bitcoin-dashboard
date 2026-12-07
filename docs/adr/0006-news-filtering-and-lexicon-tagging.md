@@ -1,7 +1,7 @@
 # ADR-0006 — News: Bitcoin keyword filter, lexicon tagging, one Worker per language
 
 - **Date:** 2026-05-10 (Workers deployed); recorded 2026-11-13
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-07 for how many items a list carries)
 - **Decider:** Lixold
 - **Related:** [ADR-0002](0002-data-sources-and-apis.md),
   [ADR-0003](0003-backend-cloudflare-workers-r2.md),
@@ -110,11 +110,37 @@ the feed list and the lexicon for its language and calls
 `runNewsPipeline` from `workers/_shared/news_pipeline.js`. Everything that is
 not language-specific — parsing, filtering, de-duplication, payload shape,
 upload — lives in the shared pipeline. It reads at most 30 entries per feed,
-drops items older than 24 hours, skips a feed that fails and publishes the
-rest; a run fails only when every feed fails. A new language is a new
+selects the items by the fill rule below, skips a feed that fails and
+publishes the rest; a run fails only when every feed fails. A new language is a new
 shell with its own `wrangler.toml`, its own payload `data/news-<lang>.json`
 and a row in `tools/cdn-watchdog/payloads.js`; the app needs no release for a
 language whose payload it already knows how to read.
+
+**Fill rule.** *Amended 2026-12-07 (#175).* Every item published in the
+last 24 hours ships. If those are fewer than 10, the list is filled with the
+next-newest items, newest first, until it holds 10. No item older than
+72 hours ever ships: if 72 hours do not hold 10 items the list is shorter,
+and it is never padded otherwise. Both bounds are inclusive. The three
+numbers are `WINDOW_MS`, `MIN_ITEMS` and `MAX_AGE_MS` in
+`workers/_shared/news_pipeline.js`, one rule for every language and not
+configurable per Worker. Order, de-duplication, the keyword filter, the
+per-feed limit and the tagging are unchanged; items are read from the feeds
+back to 72 hours so the fill has older items to draw on. The payload is
+unchanged too: there is no marker for a filled item, because `publishedAt`
+already gives every item's age.
+
+The rule replaces a fixed 24-hour drop. With that window the English list
+fell to two to five items on every Sunday while all five feeds answered
+(2026-11-22: two items at 08:15 UTC, `failures=0`), and to one item on four
+Sundays between 2026-09-27 and 2026-10-11; on weekdays it carried 18 to 37.
+The German list was not thin at weekends but sat at 7 on an ordinary
+Tuesday, almost all from one source. More English feeds were rejected
+because new feeds publish little at weekends too, and a list of one or two
+items as the normal weekend state cannot be designed for. Accordingly the
+list no longer stands for "the last 24 hours": the app presents it as the
+latest headlines, each with its age. The watchdog floor for both files is 5
+(`tools/cdn-watchdog/payloads.js`): with the fill, a list below that means
+feeds failed or went stale, not a quiet day.
 
 **Rollout.** Languages go live in five waves — EN and DE; TR and PT-BR; ES,
 FR and JA; ZH, KO and IT; AR, RU, HI, BN and UR — ordered by source quality
@@ -143,11 +169,13 @@ are listed in [news feed sources](../research/news-feed-sources.md).
 - The filter keeps general crypto articles that happen to mention Bitcoin and
   drops Bitcoin articles that avoid every keyword.
 - How many items a language publishes depends on its feed mix and the
-  filter. The English feed has published as few as one item per run;
-  a floor and a feed mix are a policy question tracked in issue #60.
+  filter. The fill rule keeps a quiet day at 10 items, but a list can
+  carry items up to three days old, and a language whose feeds publish
+  fewer than 10 Bitcoin items in 72 hours still ships a shorter list.
 - Every language needs its own word lists, ideally reviewed by a native
   speaker. German has them; further languages start without.
 
 ## Open questions
 
-- [ ] Floor and feed mix for the news list (issue #60).
+- [x] Floor and feed mix for the news list (issue #60): the fill rule
+  above, with the existing feeds (#175).

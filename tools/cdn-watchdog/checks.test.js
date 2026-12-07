@@ -597,11 +597,21 @@ describe("the captured payloads of 2026-09-13", () => {
   const results = evaluateAll(PAYLOADS, fetched, CAPTURE_NOW);
   const byKey = Object.fromEntries(results.map((r) => [r.key, r.findings]));
 
-  it("passes every threshold for the nine healthy files", () => {
+  it("passes every threshold for the eight healthy files", () => {
     for (const key of Object.keys(byKey)) {
-      if (key === "network-health") continue;
+      if (key === "network-health" || key === "news-en") continue;
       assert.deepEqual(byKey[key], [], `${key} should be clean`);
     }
+  });
+
+  it("reports the three-item EN list of a Sunday under the fixed 24 h window", () => {
+    // 2026-09-13 was a Sunday, and the EN list carried three items with
+    // every feed answering. Under the fill rule of #175 a list that short
+    // means the feeds failed or went stale, so the floor of five reports
+    // it; the capture predates the rule and is kept untouched.
+    const findings = byKey["news-en"];
+    assert.deepEqual(findings.map((f) => f.mode), ["thin"]);
+    assert.match(findings[0].detail, /carries 3, floor is 5/);
   });
 
   it("catches the null node count that was live at capture time", () => {
@@ -645,7 +655,7 @@ describe("the two failure modes the Definition of Done names", () => {
       result.findings.map((f) => f.mode),
       ["thin"],
     );
-    assert.match(result.findings[0].detail, /carries 0, floor is 2/);
+    assert.match(result.findings[0].detail, /carries 0, floor is 5/);
   });
 
   it("reports a history file whose two arrays drifted apart", () => {
