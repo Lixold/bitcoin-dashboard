@@ -59,6 +59,10 @@ final newsProvider = FutureProvider.autoDispose
     .family<NewsReading, NewsLanguage>((ref, language) async {
       final cdn = ref.watch(cdnClientProvider);
       final cache = ref.watch(newsCacheProvider);
+      // Read before the timer is armed: the copy this read stores is
+      // stamped with it, so the refresh fifteen minutes on always finds
+      // that copy at or past its TTL and fetches.
+      final now = ref.watch(clockProvider)().toUtc();
       final gate = PollGate(ref);
       final timer = Timer(
         newsRefreshInterval,
@@ -74,9 +78,9 @@ final newsProvider = FutureProvider.autoDispose
       var stored = false;
       final feed = await cacheFirst(
         read: () => cache.read(language),
-        write: (payload, now) {
+        write: (payload, now) async {
+          await cache.write(language, payload, now);
           stored = true;
-          return cache.write(language, payload, now);
         },
         ttl: NewsCache.ttl,
         fetch: () {
@@ -84,7 +88,7 @@ final newsProvider = FutureProvider.autoDispose
           return cdn.fetchJson(language.path);
         },
         parse: NewsFeed.fromJson,
-        now: ref.watch(clockProvider)().toUtc(),
+        now: now,
       );
       return NewsReading(feed: feed, isFallback: fetched && !stored);
     }, retry: neverRetry);

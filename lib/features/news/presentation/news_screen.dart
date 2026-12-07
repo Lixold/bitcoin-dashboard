@@ -92,7 +92,8 @@ class NewsScreen extends ConsumerWidget {
     final l10n = AppL10n.of(context);
     // Read rather than called directly: both the stale rule and every
     // row's age are comparisons against now, and a test has to be able to
-    // say which now it means.
+    // say which now it means. The screen rebuilds with each refresh, so the
+    // ages move in the provider's fifteen-minute steps, not by the minute.
     final now = ref.watch(clockProvider)().toUtc();
     final feed = reading.feed;
 

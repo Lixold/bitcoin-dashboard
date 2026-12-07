@@ -9,6 +9,7 @@ import 'package:bitcoin_dashboard/features/news/presentation/news_row.dart';
 import 'package:bitcoin_dashboard/features/news/presentation/news_screen.dart';
 import 'package:bitcoin_dashboard/features/news/presentation/news_section_states.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/harness.dart';
@@ -195,18 +196,32 @@ void main() {
     expect(opened, [_en.items[1].url]);
   });
 
-  testWidgets('a row is one link named after its headline', (tester) async {
+  testWidgets('a row is one link named after its headline, and opens', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
-    await _pumpData(tester, _reading(_en));
+    final opened = <Uri>[];
+    await _pumpData(
+      tester,
+      _reading(_en),
+      extra: [urlOpenerProvider.overrideWithValue(opened.add)],
+    );
 
     final first = _en.items.first;
-    expect(
-      find.bySemanticsLabel(
-        '${first.title}. Bitcoin Magazine, 10 min ago, Positive. '
-        'Opens in browser.',
-      ),
-      findsOneWidget,
+    final link = find.bySemanticsLabel(
+      '${first.title}. Bitcoin Magazine, 10 min ago, Positive. '
+      'Opens in browser.',
     );
+    expect(link, findsOneWidget);
+
+    final data = tester.getSemantics(link).getSemanticsData();
+    expect(data.flagsCollection.isLink, isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+
+    tester.semantics.tap(
+      find.semantics.byLabel(RegExp('^${RegExp.escape(first.title)}')),
+    );
+    expect(opened, [first.url]);
     handle.dispose();
   });
 

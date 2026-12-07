@@ -39,13 +39,18 @@ class NewsRow extends ConsumerWidget {
     final l10n = AppL10n.of(context);
     final age = newsAgeAgo(l10n, NewsAge.between(item.publishedAt, now));
     final sentiment = item.sentiment.label(l10n);
+    void open() => ref.read(urlOpenerProvider)(item.url);
 
     return Semantics(
       link: true,
       label: l10n.newsRowSemantics(item.title, item.source, age, sentiment),
+      // `excludeSemantics` drops the InkWell's own tap action with its
+      // label, so the action is restated here: without it a screen reader
+      // announces a link that cannot be activated.
+      onTap: open,
       excludeSemantics: true,
       child: InkWell(
-        onTap: () => ref.read(urlOpenerProvider)(item.url),
+        onTap: open,
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
