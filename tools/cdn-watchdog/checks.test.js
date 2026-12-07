@@ -844,6 +844,10 @@ describe("the deliberately broken source", () => {
 
     assert.deepEqual(modes["market"], ["stale"]);
     assert.deepEqual(modes["news-en"], ["thin"]);
+    // The capture's own three items already sit below the floor of five
+    // (#175), so the mode alone would not show the injury: the count does.
+    const newsEn = results.find((r) => r.key === "news-en");
+    assert.match(newsEn.findings[0].detail, /carries 0, floor is 5/);
     // network-health carries the capture's own null node count; every
     // other file is served untouched, so a proof run also shows that the
     // healthy ones stay quiet.

@@ -109,9 +109,9 @@ list it hits, or none.
 the feed list and the lexicon for its language and calls
 `runNewsPipeline` from `workers/_shared/news_pipeline.js`. Everything that is
 not language-specific — parsing, filtering, de-duplication, payload shape,
-upload — lives in the shared pipeline. It reads at most 30 entries per feed,
-selects the items by the fill rule below, skips a feed that fails and
-publishes the rest; a run fails only when every feed fails. A new language is a new
+upload — lives in the shared pipeline. It reads at most 30 entries per
+feed, selects the items by the fill rule below, skips a feed that fails
+and publishes the rest; a run fails only when every feed fails. A new language is a new
 shell with its own `wrangler.toml`, its own payload `data/news-<lang>.json`
 and a row in `tools/cdn-watchdog/payloads.js`; the app needs no release for a
 language whose payload it already knows how to read.
