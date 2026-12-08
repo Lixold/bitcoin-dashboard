@@ -157,6 +157,22 @@ void _sourceTests() {
       expect(find.textContaining(r'$47,635.00'), findsOneWidget);
     });
 
+    testWidgets('a price under a minute old reads "just now", not "0 min"', (
+      tester,
+    ) async {
+      useView(tester, TestView.phone);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        now: _fourMinutesOn.subtract(const Duration(minutes: 3, seconds: 30)),
+        overrides: [priceLiveProvider.overrideWith(_emit(_mempoolTick))],
+      );
+      await tester.pump();
+
+      expect(find.text('mempool.space · BTC/USD · just now'), findsOneWidget);
+      expect(find.textContaining('0 min ago'), findsNothing);
+    });
+
     testWidgets('the fallback line is German in German', (tester) async {
       useView(tester, TestView.phone);
       await pumpApp(
@@ -169,6 +185,25 @@ void _sourceTests() {
       await tester.pump();
 
       expect(find.text('mempool.space · BTC/USD · vor 4 Min.'), findsOneWidget);
+    });
+
+    testWidgets('under a minute the German line reads "gerade eben"', (
+      tester,
+    ) async {
+      useView(tester, TestView.phone);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        locale: const Locale('de'),
+        now: _fourMinutesOn.subtract(const Duration(minutes: 3, seconds: 30)),
+        overrides: [priceLiveProvider.overrideWith(_emit(_mempoolTick))],
+      );
+      await tester.pump();
+
+      expect(
+        find.text('mempool.space · BTC/USD · gerade eben'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the line is set like the label above it', (tester) async {

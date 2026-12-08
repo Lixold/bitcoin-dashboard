@@ -22,6 +22,7 @@
   "priceAthCategory": "Abstand zum Allzeithoch",
   "priceDominanceCategory": "Bitcoins Anteil am Kryptomarkt",
   "priceMarketAsOf": "Stand {timestamp}",
+  "priceMarketAgeJustNow": "gerade eben",
   "priceMarketAgeMinutes": "vor {minutes} Min.",
   "priceMarketAgeHours": "vor {hours} Std.",
   "priceMarketAgeDays": "vor {days} Tagen",

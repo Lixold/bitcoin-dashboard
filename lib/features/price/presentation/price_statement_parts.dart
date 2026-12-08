@@ -302,9 +302,14 @@ String priceStamp(String locale, DateTime fetchedAt) =>
 
 /// An age in the largest unit that still says something.
 ///
-/// Minutes up to an hour, then hours up to a day, then days. "vor 4320
-/// Min." is technically the same fact and tells the reader nothing.
+/// Under a minute it says "just now", then minutes up to an hour, then
+/// hours up to a day, then days. "vor 4320 Min." is technically the same
+/// fact and tells the reader nothing; "0 min ago" is not something a
+/// person says. An age below zero — a source whose clock runs ahead of
+/// the device's — reads as "just now" too: the price is as fresh as it
+/// can be, and a negative minute count is not an age.
 String priceAge(AppL10n l10n, Duration age) {
+  if (age < const Duration(minutes: 1)) return l10n.priceMarketAgeJustNow;
   if (age.inHours < 1) return l10n.priceMarketAgeMinutes(age.inMinutes);
   if (age.inDays < 1) return l10n.priceMarketAgeHours(age.inHours);
   return l10n.priceMarketAgeDays(age.inDays);
