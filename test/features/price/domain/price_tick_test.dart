@@ -26,6 +26,55 @@ void main() {
     });
   });
 
+  group('from Binance', () {
+    final observedAt = DateTime.utc(2026, 5, 14, 14, 32);
+
+    test('reads the symbol and the decimal price, stamped as given', () {
+      final tick = PriceTick.fromBinanceTicker({
+        'symbol': 'BTCUSDT',
+        'price': '96442.50000000',
+      }, observedAt: observedAt);
+
+      expect(tick.source, PriceSource.binance);
+      expect(tick.symbol, 'BTCUSDT');
+      expect(tick.price, 96442.5);
+      expect(tick.observedAt, observedAt);
+    });
+
+    test('the smallest positive price is still a price', () {
+      final tick = PriceTick.fromBinanceTicker({
+        'symbol': 'BTCUSDT',
+        'price': '0.00000001',
+      }, observedAt: observedAt);
+      expect(tick.price, 0.00000001);
+    });
+
+    test('a missing or malformed field, or a price that is not positive and '
+        'finite, is a FormatException', () {
+      // `"0"` is #209: it parsed, became a tick, and the hero read $0.00.
+      for (final json in <Map<String, dynamic>>[
+        {'symbol': 'BTCUSDT'},
+        {'price': '96442.50'},
+        {'symbol': 1, 'price': '96442.50'},
+        {'symbol': 'BTCUSDT', 'price': 96442.5},
+        {'symbol': 'BTCUSDT', 'price': 'abc'},
+        {'symbol': 'BTCUSDT', 'price': ''},
+        {'symbol': 'BTCUSDT', 'price': '0'},
+        {'symbol': 'BTCUSDT', 'price': '0.00000000'},
+        {'symbol': 'BTCUSDT', 'price': '-0'},
+        {'symbol': 'BTCUSDT', 'price': '-1'},
+        {'symbol': 'BTCUSDT', 'price': 'NaN'},
+        {'symbol': 'BTCUSDT', 'price': 'Infinity'},
+      ]) {
+        expect(
+          () => PriceTick.fromBinanceTicker(json, observedAt: observedAt),
+          throwsA(isA<FormatException>()),
+          reason: '$json',
+        );
+      }
+    });
+  });
+
   group('from mempool.space', () {
     test('reads USD as the price and time as the moment', () {
       final tick = PriceTick.fromMempoolPrices({

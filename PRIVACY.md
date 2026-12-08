@@ -27,6 +27,7 @@ per host and component: a host used by two components has two rows.
 | `api.alternative.me` | `app` | Fear & Greed index | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
 | `data.bitcoin-dashboard.app` | `app` | Published payloads: market snapshot, price history, network health, FX rates | [ADR-0002](docs/adr/0002-data-sources-and-apis.md), [ADR-0005](docs/adr/0005-static-json-api-via-cdn.md) |
 | `api.coingecko.com` | `workers/cron-history` | Price history and market snapshot | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
+| `mempool.space` | `workers/cron-history` | Latest price, and the close of a week it has to fill, for the weekly long-range history | [ADR-0002](docs/adr/0002-data-sources-and-apis.md), [ADR-0009](docs/adr/0009-long-range-price-history.md) |
 | `www.ecb.europa.eu` | `workers/cron-fx-rates` | Daily euro reference rates | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
 | `bitcoinmagazine.com` | `workers/cron-news-en` | RSS feed | [ADR-0002](docs/adr/0002-data-sources-and-apis.md), [ADR-0006](docs/adr/0006-news-filtering-and-lexicon-tagging.md) |
 | `cointelegraph.com` | `workers/cron-news-en` | RSS feed | [ADR-0002](docs/adr/0002-data-sources-and-apis.md), [ADR-0006](docs/adr/0006-news-filtering-and-lexicon-tagging.md) |
@@ -41,6 +42,7 @@ per host and component: a host used by two components has two rows.
 | `mempool.space` | `workers/cron-network-stats` | Mining-pool shares over 24 h | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
 | `data.bitcoin-dashboard.app` | `tools/cdn-watchdog` | Reads the published payloads it checks | [CLAUDE.md §6](CLAUDE.md#the-cdn-watchdog) |
 | `api.github.com` | `tools/cdn-watchdog` | Opens and comments on its one issue, through the `gh` CLI | [CLAUDE.md §6](CLAUDE.md#the-cdn-watchdog) |
+| `mempool.space` | `tools/history-seed` | Full price history since 2010, read once to seed the weekly long-range history | [ADR-0002](docs/adr/0002-data-sources-and-apis.md), [ADR-0009](docs/adr/0009-long-range-price-history.md) |
 <!-- allowlist:end -->
 
 The Workers write their output to R2 through a Worker binding, not over a

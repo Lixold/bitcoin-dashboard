@@ -41,6 +41,10 @@ import {
   NETWORK_HEALTH_FIELDS,
   NEWS_FIELDS,
   PAYLOADS,
+  ALL_MAX_AGE,
+  ALL_MIN_POINTS,
+  ALL_NEWEST_MAX_AGE,
+  ALL_STARTS_BY,
   SERIES_FUTURE_SLACK,
   SERIES_NEWEST_MAX_AGE,
   SERIES_OLDEST_SLACK,
@@ -574,6 +578,7 @@ describe("the configuration table", () => {
       "history-1M",
       "history-3M",
       "history-1Y",
+      "history-ALL",
       "fx-rates",
       "news-en",
       "news-de",
@@ -592,10 +597,12 @@ describe("the configuration table", () => {
 });
 
 describe("the captured payloads of 2026-09-13", () => {
+  // `history-ALL` was first published after #44; the capture predates it.
+  const captured = PAYLOADS.filter((p) => p.key !== "history-ALL");
   const fetched = Object.fromEntries(
-    PAYLOADS.map((p) => [p.key, { ok: true, json: capture(p.key) }]),
+    captured.map((p) => [p.key, { ok: true, json: capture(p.key) }]),
   );
-  const results = evaluateAll(PAYLOADS, fetched, CAPTURE_NOW);
+  const results = evaluateAll(captured, fetched, CAPTURE_NOW);
   const byKey = Object.fromEntries(results.map((r) => [r.key, r.findings]));
 
   it("passes every threshold for the eight healthy files", () => {
@@ -830,6 +837,106 @@ describe("the two checks #42 adds, against the capture", () => {
       CAPTURE_NOW,
     );
     assert.deepEqual(result.findings.map((f) => f.mode), ["thin"]);
+  });
+});
+
+describe("history-ALL (#44)", () => {
+  // The seed built from the captured mempool.space body of 2026-12-08: the
+  // file as it is uploaded, before the CDN has served it (fixtures/README).
+  const seeded = () =>
+    JSON.parse(
+      readFileSync(
+        join(dirname(FIXTURES), "seed-2026-12-08", "history-ALL.json"),
+        "utf8",
+      ),
+    );
+  const SEED_NOW = new Date("2026-12-08T21:15:00Z");
+  const config = PAYLOADS.find((p) => p.key === "history-ALL");
+  const run = (json, now = SEED_NOW) =>
+    evaluateAll([config], { "history-ALL": { ok: true, json } }, now)[0]
+      .findings;
+
+  it("declares the thresholds #44 fixes", () => {
+    assert.equal(ALL_MAX_AGE, 48 * HOUR);
+    assert.equal(ALL_MIN_POINTS, 800);
+    assert.equal(new Date(ALL_STARTS_BY).toISOString(), "2010-08-01T00:00:00.000Z");
+    assert.equal(ALL_NEWEST_MAX_AGE, 3 * HOUR);
+  });
+
+  it("passes the seed", () => {
+    assert.deepEqual(run(seeded()), []);
+  });
+
+  it("checks the history field types", () => {
+    const json = seeded();
+    json.prices[3] = String(json.prices[3]);
+    assert.deepEqual(run(json).map((f) => f.mode), ["malformed"]);
+    assert.match(run(json)[0].detail, /prices\[3\]: expected number, got string/);
+  });
+
+  it("passes at 48 h and reports stale just after", () => {
+    const fetchedAt = Date.parse(seeded().fetchedAt);
+    // The series would read as stopped against `now` only through its
+    // anchor, which is the file's own fetchedAt; only freshness speaks.
+    assert.deepEqual(run(seeded(), new Date(fetchedAt + ALL_MAX_AGE)), []);
+    assert.deepEqual(
+      run(seeded(), new Date(fetchedAt + ALL_MAX_AGE + MINUTE)).map((f) => f.mode),
+      ["stale"],
+    );
+  });
+
+  it(`passes ${ALL_MIN_POINTS} weeks and reports ${ALL_MIN_POINTS - 1}`, () => {
+    const cut = (n) => {
+      const json = seeded();
+      // Keep the first point, so only the count changes.
+      const keep = (a) => [a[0], ...a.slice(a.length - (n - 1))];
+      json.timestamps = keep(json.timestamps);
+      json.prices = keep(json.prices);
+      return json;
+    };
+    assert.deepEqual(run(cut(ALL_MIN_POINTS)), []);
+    const findings = run(cut(ALL_MIN_POINTS - 1));
+    assert.deepEqual(findings.map((f) => f.mode), ["thin"]);
+    assert.match(findings[0].detail, /carries 799, floor is 800/);
+  });
+
+  it("passes a first point on 2010-08-01 00:00 UTC and reports one later", () => {
+    const json = seeded();
+    // The seed's second week begins 2010-07-26; its point may move to the
+    // Sunday that ends it once the first week is gone.
+    json.timestamps.shift();
+    json.prices.shift();
+    json.timestamps[0] = ALL_STARTS_BY;
+    assert.deepEqual(run(json), []);
+    json.timestamps[0] = ALL_STARTS_BY + 1;
+    const findings = run(json);
+    assert.deepEqual(findings.map((f) => f.checkId), ["order:timestamps:start"]);
+    assert.match(findings[0].detail, /starts 2010-08-01T00:00:00\.001Z, after 2010-08-01/);
+  });
+
+  it("reports a series cut short at its old end", () => {
+    const json = seeded();
+    json.timestamps = json.timestamps.slice(20);
+    json.prices = json.prices.slice(20);
+    assert.deepEqual(run(json).map((f) => f.checkId), ["order:timestamps:start"]);
+  });
+
+  it("reports two weeks out of order", () => {
+    const json = seeded();
+    [json.timestamps[400], json.timestamps[401]] = [json.timestamps[401], json.timestamps[400]];
+    assert.deepEqual(run(json).map((f) => f.checkId), ["order:timestamps:ascending"]);
+  });
+
+  it("reports a series that stopped moving under a current fetchedAt", () => {
+    const json = seeded();
+    json.timestamps[json.timestamps.length - 1] -= ALL_NEWEST_MAX_AGE + MINUTE;
+    assert.deepEqual(run(json).map((f) => f.checkId), ["order:timestamps:newest"]);
+  });
+
+  it("does not hold the series against a span it does not claim", () => {
+    // Sixteen years back is the point of the file, not a finding.
+    const findings = run(seeded());
+    assert.ok(!findings.some((f) => f.checkId === "order:timestamps:oldest"));
   });
 });
 

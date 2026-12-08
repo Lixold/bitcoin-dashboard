@@ -42,13 +42,31 @@ class PriceTick {
   ///
   /// Normalised to UTC on the way in, so every [PriceTick] carries the
   /// same kind of instant no matter which clock produced it.
+  ///
+  /// Binance sends the price as a decimal string. A missing symbol, a
+  /// price that is missing, not a string or not a decimal, and a price
+  /// that is not a positive finite number are a [FormatException]. Like
+  /// [PriceTick.fromMempoolPrices], it rejects a price that is not
+  /// positive, so a `"0"` fails the tick and the provider asks
+  /// mempool.space instead of rendering `$0.00` (#209).
   factory PriceTick.fromBinanceTicker(
     Map<String, dynamic> json, {
     required DateTime observedAt,
   }) {
+    final symbol = json['symbol'];
+    final raw = json['price'];
+    final price = raw is String ? double.tryParse(raw) : null;
+    // `!(price > 0)` rather than `price <= 0`: "NaN" parses, and NaN
+    // compares false both ways.
+    if (symbol is! String || price == null || !(price > 0) || !price.isFinite) {
+      throw FormatException(
+        'Binance ticker/price: expected a symbol and a positive decimal '
+        'price, got symbol=$symbol price=$raw',
+      );
+    }
     return PriceTick(
-      symbol: json['symbol'] as String,
-      price: double.parse(json['price'] as String),
+      symbol: symbol,
+      price: price,
       observedAt: observedAt.toUtc(),
       source: PriceSource.binance,
     );

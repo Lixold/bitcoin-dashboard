@@ -1,8 +1,8 @@
 # ADR-0003 — Backend: Cloudflare Workers + R2 + CDN
 
 - **Date:** 2026-05-06
-- **Updated:** 2026-11-22 — v6: records that the edge does not cache the payloads
-- **Status:** Accepted (v6; Workers deployed 2026-05-10)
+- **Updated:** 2026-12-08 — v7: `history-ALL.json`, seeded once and appended by `cron-history`
+- **Status:** Accepted (v7; Workers deployed 2026-05-10)
 - **Decider:** Lixold
 - **Supersedes:** v1–v3 (GitHub Actions cron jobs)
 - **Related:** [ADR-0002](0002-data-sources-and-apis.md), [ADR-0005](0005-static-json-api-via-cdn.md)
@@ -17,6 +17,7 @@
 | v4 | 2026-05-10 | Migration to Cloudflare Workers (JS); GitHub Actions removed; deployed |
 | v5 | 2026-11-13 | Text brought in line with what is deployed: Python scripts removed, shared helpers in `workers/_shared/`, `fast-xml-parser` for RSS, the cron schedules as configured, BTC Nodes as the node source, the `Cache-Control` values the Workers write, Worker settings (no public URLs, observability), the manual deploy workflow on Node 24 and Wrangler 4, and the CDN watchdog |
 | v6 | 2026-11-22 | Cache-Control policy: the edge does not cache the JSON payloads (verified), and what has to change before a cache rule may |
+| v7 | 2026-12-08 | `data/history-ALL.json`: seeded once by `tools/history-seed/`, appended daily by `cron-history` inside its existing trigger; the one object R2 holds that a Worker does not create ([ADR-0009](0009-long-range-price-history.md)) |
 
 ## Context
 
@@ -44,7 +45,7 @@ Two data categories, two retrieval paths:
 
 | Worker | Cron (UTC) | Output | Secret |
 |---|---|---|---|
-| `cron-history` | `*/15 * * * *` | `data/history-*.json`, `data/market.json` | `COINGECKO_API_KEY` (optional) |
+| `cron-history` | `*/15 * * * *` | `data/history-*.json`, `data/market.json`; `data/history-ALL.json` once a day | `COINGECKO_API_KEY` (optional) |
 | `cron-news-en` | `*/15 * * * *` | `data/news-en.json` | — |
 | `cron-news-de` | `*/15 * * * *` | `data/news-de.json` | — |
 | `cron-fx-rates` | `15 16 * * *` | `data/fx-rates.json` | — |
@@ -135,6 +136,7 @@ alternative.me                ▼
 bitcoin-dashboard-data/data/
 ├── market.json
 ├── history-{1D,1W,1M,3M,1Y}.json
+├── history-ALL.json              (seeded by hand, appended by cron-history)
 ├── fx-rates.json
 ├── news-{en,de,...}.json
 ├── network-health.json
@@ -147,7 +149,8 @@ The Workers write these values as the object's `Cache-Control` header:
 
 | File | `Cache-Control` |
 |---|---|
-| `market.json`, `history-*.json` | `public, max-age=900` (15 min) |
+| `market.json`, `history-{1D,1W,1M,3M,1Y}.json` | `public, max-age=900` (15 min) |
+| `history-ALL.json` | `public, max-age=3600` (1 h) |
 | `news-*.json` | `public, max-age=900` (15 min) |
 | `fx-rates.json` | `public, max-age=86400` (1 d) |
 | `network-health.json` | `public, max-age=86400` (1 d) |

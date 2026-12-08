@@ -313,6 +313,13 @@ jobs:
       - name: Run tests
         run: npm --prefix workers test
 
+      # The history-ALL seed (#44) imports the weekly bucketing from
+      # workers/_shared/ and the write guard from cron-history, so a Worker
+      # change can break it. It runs here, beside the code it depends on,
+      # rather than as a job of its own: no dependencies, offline.
+      - name: Run history seed tests
+        run: npm --prefix tools/history-seed test
+
   # -------------------------------------------------------------------------
   # 9. CDN watchdog unit tests (#43)
   #    The watchdog is not a Worker — it runs on a schedule from Actions and

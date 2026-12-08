@@ -134,8 +134,9 @@ bitcoin-dashboard/
 │   └── main.dart               # Entry point, Hive + ProviderScope init
 ├── test/                       # Mirrors lib/ path-for-path
 ├── workers/                    # Cloudflare Workers (cron-triggered)
-│   ├── _shared/                # lib.js, news_pipeline.js (+ *.test.js)
-│   ├── cron-history/           # CoinGecko → history-*.json + market.json
+│   ├── _shared/                # lib.js, news_pipeline.js, weekly_closes.js (+ *.test.js)
+│   ├── cron-history/           # CoinGecko → history-*.json + market.json;
+│   │                           # mempool.space → history-ALL.json (daily append)
 │   ├── cron-fx-rates/          # ECB XML → fx-rates.json (daily)
 │   ├── cron-news-en/           # RSS EN → news-en.json
 │   ├── cron-news-de/           # RSS DE → news-de.json
@@ -143,6 +144,7 @@ bitcoin-dashboard/
 │   └── package.json            # Shared deps + `npm test` for all Workers
 ├── tools/                      # Repository tooling that is not the app
 │   ├── cdn-watchdog/           # Scheduled check of the published payloads
+│   ├── history-seed/           # One-off seed of history-ALL.json (ADR-0009)
 │   ├── privacy-gate/           # CI check of the §1 guarantees (Privacy Gate)
 │   └── release/                # CHANGELOG.md generator, release notes (ADR-0008)
 ├── docs/                       # Project documentation, in English (docs/README.md)
@@ -315,7 +317,8 @@ it:
   locally; Worker changes additionally pass `npm --prefix workers test`,
   watchdog changes `npm --prefix tools/cdn-watchdog test`, privacy-gate
   changes `npm --prefix tools/privacy-gate test`, release-tool changes
-  `npm --prefix tools/release test`.
+  `npm --prefix tools/release test`, seed changes
+  `npm --prefix tools/history-seed test`.
 - No new outbound host, dependency, or stored field that is not
   covered by §1 and documented.
 
@@ -337,7 +340,7 @@ it:
   | 4–8 | Flutter Build — linux, windows, macos, android, ios |
   | 9 | Dependency Review |
   | 10–14 | Workers Lint — cron-history, cron-fx-rates, cron-network-stats, cron-news-en, cron-news-de |
-  | 15 | Workers Tests |
+  | 15 | Workers Tests (also runs `tools/history-seed`, which imports the Workers' code) |
   | 16 | Watchdog Tests |
   | 17 | Privacy Gate |
   | 18 | Release Tools Tests |
@@ -415,6 +418,8 @@ npm --prefix tools/cdn-watchdog test   # only when tools/cdn-watchdog/ changed
 node tools/privacy-gate/run.js         # always: the §1 guarantees
 npm --prefix tools/privacy-gate test   # only when tools/privacy-gate/ changed
 npm --prefix tools/release test        # only when tools/release/ changed
+npm --prefix tools/history-seed test   # when tools/history-seed/, workers/_shared/
+                                       # or workers/cron-history/ changed
 ```
 
 ---
