@@ -124,9 +124,9 @@ export function mapPriceSeries(rawPrices) {
  *
  * `ALL` is the weekly series of #44, measured on the mempool.space capture
  * of 2026-12-08 (`tools/history-seed/fixtures/`): 856 ISO weeks from
- * 2010-07-12 to the week of the capture. It grows by one a week; the guard
- * takes half of it, like the others, and `ALL_STARTS_BY` is the check that
- * catches a series cut short at its old end.
+ * the week of 2010-07-19 to the week of the capture. It grows by one a
+ * week; the guard takes half of it, like the others, and `ALL_STARTS_BY`
+ * is the check that catches a series cut short at its old end.
  */
 export const EXPECTED_POINTS = {
   "1D": 288,
@@ -139,7 +139,7 @@ export const EXPECTED_POINTS = {
 
 /**
  * The latest first timestamp `history-ALL.json` may carry: 2010-08-01
- * 00:00 UTC. mempool.space's series begins on 2010-07-18; a file that
+ * 00:00 UTC. mempool.space's series begins on 2010-07-19; a file that
  * starts later lost its oldest weeks — the end a truncated upstream body
  * loses, because the endpoint serves its points newest first.
  */
@@ -403,7 +403,8 @@ export function weeksToClose(lastTimestamp, latestTime) {
 
 /**
  * Bring `history-ALL.json` up to date, at most once per
- * `APPEND_INTERVAL_MS`. Returns a label for the run log; throws, writing
+ * `APPEND_INTERVAL_MS`. Returns a label for the run log, or `null` when the
+ * file is not due — a run that wrote nothing is not a success; throws, writing
  * nothing, when the stored file is missing, unreadable or invalid, when
  * more than `MAX_MISSING_WEEKS` weeks are missing, or when an upstream
  * request fails. `now` and `fetchPoint` are injectable for tests.
@@ -431,7 +432,7 @@ export async function appendWeeklyClose(
     throw new Error(`history-ALL not written: stored fetchedAt is not a timestamp; ${reseed}`);
   }
   if (now.getTime() - fetchedAt < APPEND_INTERVAL_MS) {
-    return "history-ALL (fresh, not due)";
+    return null;
   }
 
   const invalid = validateHistory("ALL", stored);
@@ -450,10 +451,20 @@ export async function appendWeeklyClose(
   }
 
   // One request per week to close, in order. A week whose answer lies in
-  // an earlier week is empty upstream and stays without a close.
+  // an earlier week is empty upstream and stays without a close. An answer
+  // from a later week breaks the contract the append rests on — the newest
+  // point *not after* the timestamp — and would leave every finished week
+  // with a stale close, so it stops the append.
   const closes = [];
   for (const week of closeWeeks) {
     const point = await fetchPoint((week + WEEK_MS) / 1000 - 1);
+    if (point.time >= week + WEEK_MS) {
+      throw new Error(
+        `history-ALL not written: asked for the close of the week of ` +
+          `${new Date(week).toISOString()}, mempool.space answered with ` +
+          `${new Date(point.time).toISOString()}, after it`,
+      );
+    }
     if (isoWeekStart(point.time) === week) closes.push(point);
   }
 
@@ -480,7 +491,9 @@ export async function appendWeeklyClose(
 export async function runAll(env) {
   // Per-task isolation — a transient CoinGecko hiccup on one range must not
   // erase the data we already have for the others. Each task is settled
-  // independently; the Worker only throws when literally nothing succeeded.
+  // independently; the Worker only throws when literally nothing was
+  // written. The history-ALL append, not due on all but one tick a day,
+  // counts as skipped on those ticks, not as a success.
   // A payload the write guard rejects fails its task the same way, so the
   // last good file stays on R2.
   const tasks = [];
@@ -538,10 +551,12 @@ export async function runAll(env) {
   const results = await Promise.allSettled(tasks);
 
   let successes = 0;
+  let skipped = 0;
   const failures = [];
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
-      successes += 1;
+      if (r.value === null) skipped += 1;
+      else successes += 1;
     } else {
       failures.push(r.reason && r.reason.message ? r.reason.message : String(r.reason));
       console.error(`Task ${i} failed:`, r.reason);
@@ -549,7 +564,8 @@ export async function runAll(env) {
   });
 
   console.log(
-    `history Worker done. successes=${successes} failures=${failures.length}`,
+    `history Worker done. successes=${successes} failures=${failures.length} ` +
+      `skipped=${skipped}`,
   );
   if (failures.length) {
     console.warn(`Failed tasks: ${failures.join("; ")}`);

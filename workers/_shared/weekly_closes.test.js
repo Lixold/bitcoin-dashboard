@@ -41,9 +41,14 @@ describe("isoWeekStart", () => {
   });
 
   it("holds for 2010, where the series begins", () => {
-    // 2010-07-18 (the first mempool.space point's day) was a Sunday.
+    // The series starts on Monday 2010-07-19; the Sunday before it closes
+    // the week of 2010-07-12.
     assert.equal(
-      iso(isoWeekStart(at("2010-07-18T00:00:00Z"))),
+      iso(isoWeekStart(at("2010-07-19T00:00:00Z"))),
+      "2010-07-19T00:00:00.000Z",
+    );
+    assert.equal(
+      iso(isoWeekStart(at("2010-07-18T23:59:59Z"))),
       "2010-07-12T00:00:00.000Z",
     );
   });

@@ -183,8 +183,8 @@ carries every other feed.
   rate a 429 points to keyless calls sharing the budget of Cloudflare's
   egress IP with other callers; storing a key (section 6) gives the Worker
   its own budget. A revoked key shows as refused requests (401), not as
-  429. Look at `history Worker done. successes=…
-  failures=…` in the logs.
+  429. Look at `history Worker done. successes=… failures=…
+  skipped=…` in the logs.
 
 ## 5. Stale data — Worker failure or upstream outage?
 
@@ -242,7 +242,8 @@ Worker → *Observability*. Every invocation is sampled (`head_sampling_rate
 
 | Log line | Means |
 |---|---|
-| `history Worker done. successes=7 failures=0` | `cron-history` healthy — five ranges, `market.json`, and `history-ALL.json` written or not yet due |
+| `history Worker done. successes=6 failures=0 skipped=1` | `cron-history` healthy — five ranges and `market.json` written; `history-ALL.json` not due (95 ticks of 96) |
+| `history Worker done. successes=7 failures=0 skipped=0` | the same, on the one tick a day that appends to `history-ALL.json` |
 | `history-ALL not written: … reseed it (docs/runbook.md)` | the long-range file is missing, unreadable, invalid or more than eight weeks behind; nothing was written — section 8 |
 | `Task <i> failed:` / `Failed tasks: …` | one range or the snapshot not written; the reason follows (HTTP status, timeout, `not written: …` from the write guard) |
 | `All history/market tasks failed` | nothing written this tick |

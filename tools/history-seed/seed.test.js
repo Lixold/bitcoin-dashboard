@@ -34,7 +34,7 @@ describe("buildHistoryAll — the captured history", () => {
   const body = capture();
   const payload = buildHistoryAll(body, NOW);
 
-  it("is the capture as measured in the issue", () => {
+  it("is the capture of 2026-12-08", () => {
     assert.equal(body.prices.length, 35606);
     assert.equal(iso(body.prices.at(-1).time * 1000), "2010-07-19T00:00:00.000Z");
   });

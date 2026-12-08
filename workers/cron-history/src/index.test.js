@@ -685,7 +685,7 @@ describe("appendWeeklyClose", () => {
       fetchPoint: upstream.fetchPoint,
     });
 
-    assert.match(label, /not due/);
+    assert.equal(label, null);
     assert.deepEqual(upstream.calls, []);
     assert.deepEqual(r2.puts, []);
   });
@@ -849,6 +849,23 @@ describe("appendWeeklyClose", () => {
     ]);
   });
 
+  it("writes nothing when a close arrives from a later week", async () => {
+    // The append rests on the endpoint answering with the newest point not
+    // after the timestamp. A nearest-point answer would land in the next
+    // week and leave the finished week with a stale close.
+    const file = storedAll({ last: NOW_WEEK - 2 * DAY, fetchedAt: due });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const upstream = hourlyUpstream();
+    const fetchPoint = async (sec) =>
+      upstream.fetchPoint(sec === NOW_WEEK / 1000 - 1 ? NOW_WEEK / 1000 : sec);
+
+    await assert.rejects(
+      appendWeeklyClose(r2, { now: NOW, fetchPoint }),
+      /answered with 2026-12-07T00:00:00\.000Z, after it/,
+    );
+    assert.deepEqual(r2.puts, []);
+  });
+
   it("writes nothing when an upstream request fails", async () => {
     const file = storedAll({ last: NOW_WEEK - 2 * WEEK_MS + DAY, fetchedAt: due });
     const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
@@ -895,13 +912,41 @@ describe("validateHistory — ALL", () => {
 });
 
 describe("runAll — history-ALL", () => {
+  afterEach(() => {
+    mock.timers.reset();
+    mock.restoreAll();
+  });
+
+  it("still throws when every CoinGecko task fails and history-ALL is not due", async () => {
+    mock.timers.enable({ apis: ["Date"], now: NOW });
+    mock.method(console, "log", () => {});
+    mock.method(console, "warn", () => {});
+    mock.method(console, "error", () => {});
+    const file = storedAll({
+      last: NOW_WEEK + HOUR_MS,
+      fetchedAt: NOW.getTime() - HOUR_MS,
+    });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    mock.method(globalThis, "fetch", async () => ({
+      ok: false,
+      status: 503,
+      json: async () => ({}),
+    }));
+
+    await assert.rejects(runAll(r2), /All history\/market tasks failed/);
+    assert.deepEqual(r2.puts, []);
+    assert.ok(
+      console.log.mock.calls.some((c) =>
+        /successes=0 failures=6 skipped=1/.test(String(c.arguments[0])),
+      ),
+    );
+  });
+
   // mempool.space's answer for the last second of 2026-12-06, captured
   // 2026-12-08, values untouched: the Sunday 23:00 UTC hourly point.
   const point = upstreamCapture("mempool-historical-price-point.json");
   // Monday 2026-12-07 00:30 UTC: the newest point is still last week's.
   const monday = new Date("2026-12-07T00:30:00Z");
-
-  afterEach(() => mock.restoreAll());
 
   it("asks mempool.space for the latest point and stores it", async () => {
     mock.timers.enable({ apis: ["Date"], now: monday });
