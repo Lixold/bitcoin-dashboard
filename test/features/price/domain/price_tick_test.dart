@@ -45,20 +45,25 @@ void main() {
       expect(tick.price, 47635.5);
     });
 
-    test('a missing or non-numeric field is a FormatException', () {
-      for (final json in <Map<String, dynamic>>[
-        {'time': 1796762703},
-        {'USD': 47635},
-        {'time': '1796762703', 'USD': 47635},
-        {'time': 1796762703, 'USD': '47635'},
-      ]) {
-        expect(
-          () => PriceTick.fromMempoolPrices(json),
-          throwsA(isA<FormatException>()),
-          reason: '$json',
-        );
-      }
-    });
+    test(
+      'a missing, non-numeric or non-positive field is a FormatException',
+      () {
+        for (final json in <Map<String, dynamic>>[
+          {'time': 1796762703},
+          {'USD': 47635},
+          {'time': '1796762703', 'USD': 47635},
+          {'time': 1796762703, 'USD': '47635'},
+          {'time': 1796762703, 'USD': 0},
+          {'time': 1796762703, 'USD': -1},
+        ]) {
+          expect(
+            () => PriceTick.fromMempoolPrices(json),
+            throwsA(isA<FormatException>()),
+            reason: '$json',
+          );
+        }
+      },
+    );
   });
 
   group('pair', () {

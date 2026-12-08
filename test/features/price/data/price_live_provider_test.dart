@@ -180,23 +180,16 @@ void main() {
   // schedule — without waiting in real time. Each test disposes its
   // container in the body: the binding checks for pending timers before
   // tearDown runs, and disposing is what cancels the provider's timer.
-  Future<ProviderContainer> listen(
-    WidgetTester tester,
-    _Wire wire, {
-    ProviderContainer? parent,
-  }) async {
+  Future<ProviderContainer> listen(WidgetTester tester, _Wire wire) async {
     final container = ProviderContainer(
-      parent: parent,
-      overrides: parent != null
-          ? const []
-          : [
-              clockProvider.overrideWithValue(() => _now),
-              dioProvider.overrideWith((ref) {
-                final dio = Dio()..httpClientAdapter = wire;
-                ref.onDispose(dio.close);
-                return dio;
-              }),
-            ],
+      overrides: [
+        clockProvider.overrideWithValue(() => _now),
+        dioProvider.overrideWith((ref) {
+          final dio = Dio()..httpClientAdapter = wire;
+          ref.onDispose(dio.close);
+          return dio;
+        }),
+      ],
     );
     container.listen(priceLiveProvider, (_, _) {});
     await settle(tester);

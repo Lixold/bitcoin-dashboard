@@ -213,6 +213,28 @@ void _sourceTests() {
       expect(find.textContaining('BTC/USD'), findsNothing);
       expect(find.textContaining('mempool.space ·'), findsNothing);
     });
+
+    testWidgets('a failure after a price keeps that price and its source, '
+        'in the error colour', (tester) async {
+      useView(tester, TestView.phone);
+      final ticks = StreamController<PriceTick>();
+      addTearDown(ticks.close);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        now: _fourMinutesOn,
+        overrides: [priceLiveProvider.overrideWith((ref) => ticks.stream)],
+      );
+      ticks.add(_mempoolTick);
+      await tester.pump();
+      ticks.addError(Exception('both unreachable'));
+      await tester.pump();
+
+      expect(find.text('mempool.space · BTC/USD · 4 min ago'), findsOneWidget);
+      expect(find.textContaining(r'$47,635.00'), findsOneWidget);
+      final label = tester.widget<Text>(find.textContaining('Live price ·'));
+      expect(label.style?.color, AppColors.negativeFor(Brightness.dark));
+    });
   });
 }
 

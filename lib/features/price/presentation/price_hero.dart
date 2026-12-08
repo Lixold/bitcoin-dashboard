@@ -21,8 +21,9 @@ import 'price_statement_parts.dart';
 /// **The price says where it comes from** (#134): a line under the label
 /// names the source that answered and the pair it quoted, and for the
 /// mempool.space fallback how old that price is. There is no line while
-/// loading or after both sources failed — nothing answered, so there is
-/// no source to name.
+/// loading, or when both sources failed before any price arrived — nothing
+/// answered, so there is no source to name. A failure after a price keeps
+/// that price on screen, with its source line, under the error colour.
 ///
 /// **Two things have to arrive before there is an amount to show**: the
 /// observation from a price source and, when the reader has picked something

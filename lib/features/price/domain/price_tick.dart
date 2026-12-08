@@ -64,15 +64,17 @@ class PriceTick {
   /// currencies stay unread; conversion goes through the same FX path for
   /// both sources.
   ///
-  /// A field that is missing or not a number is a [FormatException], so a
-  /// changed payload fails the tick rather than rendering a wrong price.
+  /// A field that is missing or not a number, or a price that is not
+  /// positive, is a [FormatException], so a changed payload fails the tick
+  /// rather than rendering a wrong price — a `$0.00` in the hero would read
+  /// as a price.
   factory PriceTick.fromMempoolPrices(Map<String, dynamic> json) {
     final usd = json['USD'];
     final time = json['time'];
-    if (usd is! num || time is! int) {
+    if (usd is! num || time is! int || usd <= 0) {
       throw FormatException(
-        'mempool.space /api/v1/prices: expected numeric USD and integer '
-        'time, got USD=$usd time=$time',
+        'mempool.space /api/v1/prices: expected a positive numeric USD and '
+        'an integer time, got USD=$usd time=$time',
       );
     }
     return PriceTick(
