@@ -45,9 +45,12 @@ The live price has a fallback (#134). Binance answers HTTP 451 to readers
 in locations it does not serve, the United States among them, and with one
 source the price stayed in its error state for them. Each tick now asks
 Binance first and, when that request fails for any reason — 451, 403, any
-other 4xx or 5xx, a timeout, a body that does not parse — asks
-mempool.space's `/api/v1/prices` in the same tick. Only when both fail is
-the tick a failure; the cadence and the backoff are unchanged.
+other 4xx or 5xx, a timeout, a body that does not parse, a price that is
+not a positive number — asks mempool.space's `/api/v1/prices` in the same
+tick. Both parsers reject a price that is not positive, so a `0` from
+either source fails the tick rather than reading as a price of zero
+(#209). Only when both fail is the tick a failure; the cadence and the
+backoff are unchanged.
 
 - **451 and 403 are sticky for the session.** Both mean the location is
   refused, and asking again will not change that, so after either the app
