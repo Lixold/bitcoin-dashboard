@@ -39,6 +39,7 @@ const _Reply _binance451 = _Reply(
 const _Reply _binance403 = _Reply(403, '');
 const _Reply _binance502 = _Reply(502, 'Bad Gateway');
 const _Reply _binanceMalformed = _Reply(200, '{"symbol":"BTCUSDT"}');
+const _Reply _binanceZero = _Reply(200, '{"symbol":"BTCUSDT","price":"0"}');
 const _Reply _mempoolDown = _Reply(503, '');
 
 /// The captured mempool.space answer, untouched.
@@ -277,6 +278,7 @@ void main() {
       ('timeout', const _Reply.timeout()),
       ('502', _binance502),
       ('malformed body', _binanceMalformed),
+      ('zero price', _binanceZero),
     ]) {
       testWidgets(
         'Binance $name: this tick comes from mempool.space, and the next '
