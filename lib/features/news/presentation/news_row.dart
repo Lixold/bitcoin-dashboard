@@ -85,8 +85,9 @@ class NewsRow extends ConsumerWidget {
                 maxLines: titleMaxLines,
                 overflow: TextOverflow.ellipsis,
                 // A headline is a heading, not prose: the body role at
-                // weight 600, which is where the design system's
-                // `.news-title` left the choice for this slice.
+                // weight 600 and line height 1.4 — the design system's
+                // `body-headline` type style, which its `NewsCard` row is
+                // built on.
                 style: AppTypography.bodyLarge.copyWith(
                   color: scheme.onSurface,
                   fontWeight: FontWeight.w600,
