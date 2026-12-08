@@ -36,7 +36,7 @@ enum NavSection implements BrandGlyph {
     asset: 'assets/icons/nav/miner.svg',
     hasShippedSlice: false,
   ),
-  news(id: 'news', asset: 'assets/icons/nav/news.svg', hasShippedSlice: false);
+  news(id: 'news', asset: 'assets/icons/nav/news.svg', hasShippedSlice: true);
 
   const NavSection({
     required this.id,

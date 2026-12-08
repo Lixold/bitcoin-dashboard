@@ -1,0 +1,379 @@
+{
+  "_meta": {
+    "fetchedAt": "2026-12-07T21:15:32+00:00",
+    "language": "en",
+    "feedCount": 5,
+    "itemCount": 29,
+    "validatedFeeds": [
+      "Bitcoin Magazine",
+      "Cointelegraph",
+      "The Block",
+      "NewsBTC"
+    ]
+  },
+  "news": [
+    {
+      "id": "e4f098634a43ea91",
+      "title": "Coinbase Gives $1 Million to Localhost Research for Quantum-Resistant Bitcoin Signatures",
+      "url": "https://bitcoinmagazine.com/news/coinbase-gives-million-quantum-resistant",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T21:10:16+00:00",
+      "tags": [
+        "regulation",
+        "technology",
+        "market",
+        "mining"
+      ],
+      "sentiment": "positive",
+      "description": "Bitcoin Magazine Coinbase Gives $1 Million to Localhost Research for Quantum-Resistant Bitcoin Signatures Coinbase (COIN) will give $1 million and eng"
+    },
+    {
+      "id": "b1a2b01cc72ed673",
+      "title": "BlackRock, Fidelity back plan to shield Bitcoin from quantum attacks",
+      "url": "https://cointelegraph.com/news/blackrock-fidelity-back-plan-bitcoin-quantum-attack?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T19:56:18+00:00",
+      "tags": [
+        "technology"
+      ],
+      "sentiment": "neutral",
+      "description": "Nine Bitcoin Security Consortium members have pledged resources to help implement post-quantum signatures on the Bitcoin network."
+    },
+    {
+      "id": "5844432fb8e907c5",
+      "title": "Bitcoin treasury firm Empery Digital sells remaining BTC to prioritize AI investments",
+      "url": "https://www.theblock.co/news/business/2026-12-07-bitcoin-treasury-firm-empery-digital-sells-remaining-btc-451139",
+      "source": "The Block",
+      "publishedAt": "2026-12-07T19:33:03+00:00",
+      "tags": [
+        "adoption"
+      ],
+      "sentiment": "neutral",
+      "description": ""
+    },
+    {
+      "id": "33372b533c8e2c20",
+      "title": "Binance Moves $15 Billion in Bitcoin to Quantum-Safe Addresses as CZ Says He Kept Buying",
+      "url": "https://bitcoinmagazine.com/news/binance-moves-15b-in-bitcoin-to-quantum",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T18:37:32+00:00",
+      "tags": [
+        "technology",
+        "market",
+        "mining"
+      ],
+      "sentiment": "negative",
+      "description": "Bitcoin Magazine Binance Moves $15 Billion in Bitcoin to Quantum-Safe Addresses as CZ Says He Kept Buying Binance has moved about 340,525 BTC, worth c"
+    },
+    {
+      "id": "558fe58be64a9dd6",
+      "title": "The Quantum Issue: Hourglass, A Radical Post-Quantum Compromise for the Satoshi Era Horde",
+      "url": "https://bitcoinmagazine.com/print/the-quantum-issue-hourglass-a-radical-post-quantum-compromise-for-the-satoshi-era-horde",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T17:50:19+00:00",
+      "tags": [
+        "regulation",
+        "technology",
+        "market",
+        "mining",
+        "adoption"
+      ],
+      "sentiment": "negative",
+      "description": "Bitcoin Magazine The Quantum Issue: Hourglass, A Radical Post-Quantum Compromise for the Satoshi Era Horde On-chain bitcoin possession has come with t"
+    },
+    {
+      "id": "10be16126ebd1667",
+      "title": "USDC Could Soon Back Crypto Futures Trades at ICE",
+      "url": "https://www.newsbtc.com/crypto-news/ice-usdc-crypto-futures-margin/",
+      "source": "NewsBTC",
+      "publishedAt": "2026-12-07T17:43:16+00:00",
+      "tags": [
+        "regulation",
+        "market",
+        "adoption"
+      ],
+      "sentiment": "positive",
+      "description": "Key takeaways ICE Futures U.S. has filed to allow USDC as customer margin collateral. The CFTC received the filing on December 6 and lists a 10-day re"
+    },
+    {
+      "id": "1e841fc253f96f10",
+      "title": "Bitcoin hovers below $50K as Tesla stock slides after SpaceX merger talks collapse",
+      "url": "https://cointelegraph.com/markets/bitcoin-hovers-below-50k-tesla-stock-drops-spacex-merger-breakdown?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T17:17:35+00:00",
+      "tags": [],
+      "sentiment": "positive",
+      "description": "Bitcoin sought to consolidate a relief bounce of up to 19.4% as US stocks fell after SpaceX and Tesla ended merger talks."
+    },
+    {
+      "id": "309612c7e5ec6178",
+      "title": "Strive scoops up another 758 BTC for $35 million, becomes largest public company bitcoin holder after Strategy",
+      "url": "https://www.theblock.co/news/business/2026-12-07-strive-scoops-up-758-btc-35-million-largest-public-company-bitcoin-holder-after-strategy-451115",
+      "source": "The Block",
+      "publishedAt": "2026-12-07T16:30:15+00:00",
+      "tags": [],
+      "sentiment": "positive",
+      "description": ""
+    },
+    {
+      "id": "ebf7593d34659c35",
+      "title": "BlackRock, Coinbase and Strategy back Bitcoin developers’ quantum security push",
+      "url": "https://www.theblock.co/news/ecosystems/2026-12-07-bitcoin-security-consortium-blackrock-coinbase-strategy-post-quantum-signatures-451113",
+      "source": "The Block",
+      "publishedAt": "2026-12-07T16:17:54+00:00",
+      "tags": [
+        "technology"
+      ],
+      "sentiment": "neutral",
+      "description": ""
+    },
+    {
+      "id": "67912c885ac14b4e",
+      "title": "Tesla (TSLA) Calls Off SpaceX (SPCX) Merger as Musk Spends Weekend Defending Bitcoin",
+      "url": "https://bitcoinmagazine.com/news/tesla-tsla-calls-off-spacex-spcx-merger",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T15:50:00+00:00",
+      "tags": [
+        "technology",
+        "market",
+        "adoption"
+      ],
+      "sentiment": "negative",
+      "description": "Bitcoin Magazine Tesla (TSLA) Calls Off SpaceX (SPCX) Merger as Musk Spends Weekend Defending Bitcoin Tesla (TSLA) said Monday that talks to merge wit"
+    },
+    {
+      "id": "b8519b3d9aa99445",
+      "title": "Elon Musk says Bitcoin has ‘plenty of time’ to address cryptographic threats as Tesla-SpaceX merger talks end",
+      "url": "https://www.theblock.co/news/ecosystems/2026-12-07-elon-musk-bitcoin-plenty-of-time-to-address-cryptographic-threats-tesla-spacex-merger-end-451105",
+      "source": "The Block",
+      "publishedAt": "2026-12-07T15:38:54+00:00",
+      "tags": [],
+      "sentiment": "neutral",
+      "description": ""
+    },
+    {
+      "id": "d771fb17ffb1ab92",
+      "title": "BlackRock, Coinbase, Strategy Back Developer Push for Post-Quantum Bitcoin Signatures",
+      "url": "https://bitcoinmagazine.com/news/blackrock-coinbase-strategy-back-quantum",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T15:23:36+00:00",
+      "tags": [
+        "regulation",
+        "technology",
+        "market",
+        "mining",
+        "adoption"
+      ],
+      "sentiment": "negative",
+      "description": "Bitcoin Magazine BlackRock, Coinbase, Strategy Back Developer Push for Post-Quantum Bitcoin Signatures The Bitcoin Security Consortium, a group of nin"
+    },
+    {
+      "id": "6f08fec07590a7f9",
+      "title": "H100 Loses 92.8 Bitcoin in Deribit Liquidations Days After Launching Active Trading Pool",
+      "url": "https://bitcoinmagazine.com/news/h100-loses-92-8-bitcoin-in-deribit",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T15:15:00+00:00",
+      "tags": [
+        "market",
+        "mining",
+        "adoption"
+      ],
+      "sentiment": "negative",
+      "description": "Bitcoin Magazine H100 Loses 92.8 Bitcoin in Deribit Liquidations Days After Launching Active Trading Pool H100 Group, the Stockholm-listed bitcoin tre"
+    },
+    {
+      "id": "90818c161f3ecfda",
+      "title": "Smarter Web Sells 805 Bitcoin at $44,400 to Clear Coinbase Loan",
+      "url": "https://bitcoinmagazine.com/news/smarter-web-sells-805-bitcoin-at-44400",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T14:30:00+00:00",
+      "tags": [
+        "technology",
+        "market",
+        "adoption"
+      ],
+      "sentiment": "negative",
+      "description": "Bitcoin Magazine Smarter Web Sells 805 Bitcoin at $44,400 to Clear Coinbase Loan The Smarter Web Company (SWC), the London-listed bitcoin treasury fir"
+    },
+    {
+      "id": "ff4a0335dcbc1096",
+      "title": "Here’s what happened in crypto today",
+      "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T14:10:09+00:00",
+      "tags": [
+        "regulation",
+        "market"
+      ],
+      "sentiment": "neutral",
+      "description": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and cry"
+    },
+    {
+      "id": "f7db38709eeb9fef",
+      "title": "Strive (ASST) Buys 758 Bitcoin for $34.6 Million, Claims No. 2 Public Holder Spot",
+      "url": "https://bitcoinmagazine.com/news/strive-asst-buys-758-bitcoin",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T13:55:00+00:00",
+      "tags": [
+        "market",
+        "adoption"
+      ],
+      "sentiment": "positive",
+      "description": "Bitcoin Magazine Strive (ASST) Buys 758 Bitcoin for $34.6 Million, Claims No. 2 Public Holder Spot Strive (ASST) bought 90 bitcoin during the week of "
+    },
+    {
+      "id": "d044cbf2073e467c",
+      "title": "Strategy (MSTR) Buys 500 Bitcoin at $48,270, Spends $293M on STRC",
+      "url": "https://bitcoinmagazine.com/news/strategy-buys-500-bitcoin-at-48270",
+      "source": "Bitcoin Magazine",
+      "publishedAt": "2026-12-07T13:36:39+00:00",
+      "tags": [
+        "technology",
+        "market",
+        "adoption"
+      ],
+      "sentiment": "negative",
+      "description": "Bitcoin Magazine Strategy (MSTR) Buys 500 Bitcoin at $48,270, Spends $293M on STRC Strategy (MSTR) bought 500 bitcoin for $24.1 million between Nov. 3"
+    },
+    {
+      "id": "8c52c639a56338b4",
+      "title": "Strategy buys 500 Bitcoin despite $24B in unrealized losses",
+      "url": "https://cointelegraph.com/news/strategy-buy-500-bitcoin-unrealized-losses?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T13:29:45+00:00",
+      "tags": [],
+      "sentiment": "neutral",
+      "description": "Strategy’s Bitcoin holdings rose to 853,000 BTC, while most of the $319.7 million it raised from common stock sales went toward preferred share buybac"
+    },
+    {
+      "id": "4afa54a99a2e77bf",
+      "title": "Michael Saylor’s Strategy buys another 500 BTC despite $24 billion in unrealized bitcoin losses amid AI fears",
+      "url": "https://www.theblock.co/news/business/2026-12-07-michael-saylor-strategy-buys-more-bitcoin-despite-billions-in-unrealized-losses-ai-fears-450894",
+      "source": "The Block",
+      "publishedAt": "2026-12-07T13:09:43+00:00",
+      "tags": [],
+      "sentiment": "neutral",
+      "description": ""
+    },
+    {
+      "id": "dab52a64d6fab64a",
+      "title": "Bitcoin’s AI security risks are harder to predict than quantum threats",
+      "url": "https://cointelegraph.com/news/bitcoins-ai-security-risk-vs-quantum-threat?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T13:08:46+00:00",
+      "tags": [
+        "technology"
+      ],
+      "sentiment": "neutral",
+      "description": "Developers can track advances in quantum hardware, but AI could uncover weaknesses in the math behind Bitcoin signatures, Ethan Heilman says."
+    },
+    {
+      "id": "e00fed373198a65c",
+      "title": "Quantum-exposed Bitcoin supply falls 3.7% as early miner moves $714M",
+      "url": "https://cointelegraph.com/news/quantum-exposed-bitcoin-falls-miner-moves-galaxy?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T11:38:28+00:00",
+      "tags": [
+        "mining"
+      ],
+      "sentiment": "neutral",
+      "description": "Galaxy Research traced 15,400 BTC to 308 block rewards from 2009 and 2010. Separately, Binance moved about $15 billion in BTC to eight new addresses."
+    },
+    {
+      "id": "df9b627f71f96b1c",
+      "title": "Smarter Web sells 805 BTC, cutting bitcoin treasury by 28% to clear Coinbase debt",
+      "url": "https://www.theblock.co/news/business/2026-12-07-smarter-web-sells-805-btc-cutting-bitcoin-treasury-by-28-to-clear-coinbase-debt-450886",
+      "source": "The Block",
+      "publishedAt": "2026-12-07T11:03:45+00:00",
+      "tags": [
+        "adoption"
+      ],
+      "sentiment": "neutral",
+      "description": ""
+    },
+    {
+      "id": "5874aba853123b3a",
+      "title": "BTC price rebounds 19% from $40.8K low: Three things to know in Bitcoin this week",
+      "url": "https://cointelegraph.com/markets/btc-price-rebounds-low-three-things-know-bitcoin-week?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T10:36:57+00:00",
+      "tags": [
+        "market"
+      ],
+      "sentiment": "neutral",
+      "description": "Bitcoin recovered toward $50,000 after Sunday’s weekly close as the debate around crypto quantum attack resistance continued."
+    },
+    {
+      "id": "48fd3fd26852b58e",
+      "title": "Ethereum Price Rebounds After 1.9 Million ETH Change Hands on Binance",
+      "url": "https://www.newsbtc.com/altcoin-news/ethereum-price-binance-spot-volume/",
+      "source": "NewsBTC",
+      "publishedAt": "2026-12-07T10:04:31+00:00",
+      "tags": [
+        "market",
+        "adoption"
+      ],
+      "sentiment": "positive",
+      "description": "Key takeaways ETH rebounded roughly 21% from its December 5 low of $1,243 to about $1,505 on Monday. Binance traded 1.9 million ETH on December 5, its"
+    },
+    {
+      "id": "9ff03b93f060af80",
+      "title": "Binance Moves $15.8 Billion in Bitcoin. How Real Is the Quantum Threat?",
+      "url": "https://www.newsbtc.com/bitcoin-news/binance-bitcoin-quantum-risk/",
+      "source": "NewsBTC",
+      "publishedAt": "2026-12-07T09:10:04+00:00",
+      "tags": [
+        "technology",
+        "market",
+        "mining",
+        "adoption"
+      ],
+      "sentiment": "negative",
+      "description": "Key takeaways Eight Binance listed addresses held approximately 340,526 BTC in blockchain explorer records reviewed on December 7. The holdings were w"
+    },
+    {
+      "id": "ab05df7766850bd7",
+      "title": "Bitcoin ETF assets plunge 21% in a week amid quantum, AI scare",
+      "url": "https://cointelegraph.com/markets/bitcoin-etf-assets-56-billion-quantum-fears?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "source": "Cointelegraph",
+      "publishedAt": "2026-12-07T08:40:22+00:00",
+      "tags": [
+        "market"
+      ],
+      "sentiment": "neutral",
+      "description": "US spot Bitcoin ETF assets fell to $56 billion as quantum computing fears rattled the market and weekly net outflows reached $1.8 billion."
+    },
+    {
+      "id": "62e21505259018d7",
+      "title": "Spot bitcoin ETFs shed $1.8 billion in second-largest weekly outflow on record",
+      "url": "https://www.theblock.co/news/markets/2026-12-07-spot-bitcoin-etfs-second-largest-weekly-outflow-450864",
+      "source": "The Block",
+      "publishedAt": "2026-12-07T06:11:51+00:00",
+      "tags": [],
+      "sentiment": "neutral",
+      "description": ""
+    },
+    {
+      "id": "84cd89331b2d451e",
+      "title": "Bitcoin Options Still Favor Downside Protection Near $47,000",
+      "url": "https://www.newsbtc.com/bitcoin-news/bitcoin-options-downside-protection/",
+      "source": "NewsBTC",
+      "publishedAt": "2026-12-07T04:17:32+00:00",
+      "tags": [
+        "market"
+      ],
+      "sentiment": "negative",
+      "description": "Key takeaways Deribit had $22.23 billion in outstanding Bitcoin options at 03:32 UTC on December 7, with calls making up about 56%. Friday’s implied v"
+    },
+    {
+      "id": "aadeeb8512aa7693",
+      "title": "Saylor says Bitcoin remains secure against quantum threats, hints at Strategy BTC purchase",
+      "url": "https://www.theblock.co/news/business/2026-12-06-michael-saylor-strategy-bitcoin-purchase-quantum-transition-450824",
+      "source": "The Block",
+      "publishedAt": "2026-12-06T22:39:01+00:00",
+      "tags": [],
+      "sentiment": "neutral",
+      "description": ""
+    }
+  ]
+}
