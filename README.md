@@ -10,7 +10,8 @@ Bitcoin Dashboard reads market data, mempool state, sentiment, and curated news 
 
 ## Features
 
-- **Live Price** — Real-time BTC price via Binance public API, in the currency
+- **Live Price** — Real-time BTC price via Binance public API (mempool.space
+  where Binance is unavailable), naming its source, in the currency
   you picked, with what one unit of it buys in sats
 - **On-Chain Metrics** — Mempool, fees, hashrate, difficulty via mempool.space
 - **Network Health** — How many reachable full nodes carry the network and how
@@ -185,7 +186,7 @@ the [product overview](docs/product/overview.md), the
 
 | Data | Source | How |
 |---|---|---|
-| Live BTC Price | Binance Public API | App fetches directly |
+| Live BTC Price | Binance Public API, mempool.space as fallback | App fetches directly |
 | Mempool / Fees / Hashrate | mempool.space | App fetches directly |
 | Fear & Greed Index | alternative.me | App fetches directly |
 | Price History | CDN `/data/history-{range}.json` | Cloudflare Worker → CoinGecko |

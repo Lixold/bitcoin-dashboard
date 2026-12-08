@@ -25,6 +25,7 @@ final PriceTick _tick = PriceTick(
   symbol: 'BTCUSDT',
   price: 86000,
   observedAt: DateTime.utc(2026, 11, 23, 20, 18, 30),
+  source: PriceSource.binance,
 );
 
 Stream<PriceTick> _oneTick(Ref ref) {

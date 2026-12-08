@@ -28,13 +28,24 @@ notes below.
 
 | Element | Source | Notes |
 |---|---|---|
-| Live price | Binance public API, called by the app | Every 60 seconds ([ADR-0002](../adr/0002-data-sources-and-apis.md)) |
+| Live price | Binance public API, called by the app; mempool.space `/api/v1/prices` when Binance fails | Every 60 seconds ([ADR-0002](../adr/0002-data-sources-and-apis.md)) |
 | History | `data/history-{range}.json`, from `cron-history` | Ranges 1D, 1W, 1M, 3M, 1Y; a series of timestamps and prices ([ADR-0005](../adr/0005-static-json-api-via-cdn.md)) |
 | Market snapshot | `data/market.json`, from `cron-history` | Market cap, volume, supply, all-time high and low, Bitcoin dominance |
 | Currency | `data/fx-rates.json`, from `cron-fx-rates` | About 30 currencies, converted on the device |
 
 The cache lifetimes are in ADR-0005. The price is polled every 60 seconds, and
 after a failure it backs off exponentially up to five minutes.
+
+**The source line.** Under the live price label a line says where the price
+comes from: `Binance · BTC/USDT`, or on the fallback
+`mempool.space · BTC/USD · 4 min ago`, with the age of the mempool.space price
+as relative time in the reader's language. The source names are proper names;
+the layout and the age come from the ARB files. The age is stated, not judged:
+no band and no warning tone. While loading, and when both sources failed before
+any price arrived, there is no line, because no source answered. A failure
+after a price keeps that price and its source line on screen. When the fallback is used and why
+Binance is skipped for the rest of the session after a 451 or 403 is in
+[ADR-0002](../adr/0002-data-sources-and-apis.md).
 
 ## Notes
 

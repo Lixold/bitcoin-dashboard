@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:bitcoin_dashboard/core/http/dio_provider.dart';
 import 'package:bitcoin_dashboard/core/time/clock.dart';
 import 'package:bitcoin_dashboard/features/price/data/binance_api.dart';
+import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +82,7 @@ void main() {
 
     expect(tick.symbol, 'BTCUSDT');
     expect(tick.price, 96442.50);
+    expect(tick.source, PriceSource.binance);
   });
 
   test('asks the endpoint ADR-0002 documents, and no other', () async {

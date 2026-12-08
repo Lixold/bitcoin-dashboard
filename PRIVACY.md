@@ -23,7 +23,7 @@ per host and component: a host used by two components has two rows.
 | Host | Component | Purpose | Covered by |
 |---|---|---|---|
 | `api.binance.com` | `app` | Live BTC price | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
-| `mempool.space` | `app` | Mempool and fees, difficulty adjustment, hashrate, hashrate record | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
+| `mempool.space` | `app` | Mempool and fees, difficulty adjustment, hashrate, hashrate record, live BTC price (fallback) | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
 | `api.alternative.me` | `app` | Fear & Greed index | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |
 | `data.bitcoin-dashboard.app` | `app` | Published payloads: market snapshot, price history, network health, FX rates | [ADR-0002](docs/adr/0002-data-sources-and-apis.md), [ADR-0005](docs/adr/0005-static-json-api-via-cdn.md) |
 | `api.coingecko.com` | `workers/cron-history` | Price history and market snapshot | [ADR-0002](docs/adr/0002-data-sources-and-apis.md) |

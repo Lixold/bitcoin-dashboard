@@ -18,8 +18,15 @@ import 'price_statement_parts.dart';
 /// The price, in the reader's currency, with the sats line under it and
 /// the rate it was converted with dated below that.
 ///
+/// **The price says where it comes from** (#134): a line under the label
+/// names the source that answered and the pair it quoted, and for the
+/// mempool.space fallback how old that price is. There is no line while
+/// loading, or when both sources failed before any price arrived — nothing
+/// answered, so there is no source to name. A failure after a price keeps
+/// that price on screen, with its source line, under the error colour.
+///
 /// **Two things have to arrive before there is an amount to show**: the
-/// observation from Binance and, when the reader has picked something
+/// observation from a price source and, when the reader has picked something
 /// other than the source currency, the rate from the CDN. A price shown
 /// before the rate lands would be dollars under a euro heading, or euros
 /// under a claim that the conversion failed; neither is true yet, so the
@@ -73,6 +80,10 @@ class PriceHero extends ConsumerWidget {
             ),
           ],
         ),
+        if (tick != null) ...[
+          const SizedBox(height: AppSpacing.s1),
+          _SourceLine(tick: tick, now: now),
+        ],
         const SizedBox(height: AppSpacing.s2),
         if (tick != null)
           _HeroAmount(tick: tick, money: money, now: now)
@@ -85,6 +96,43 @@ class PriceHero extends ConsumerWidget {
         else
           const _HeroSkeleton(),
       ],
+    );
+  }
+}
+
+/// Which source answered and which pair it quoted, and — for a source
+/// that dates its own price — how old that price is.
+///
+/// Set in the label's caption style and indented to the label's text, so
+/// it reads as the second half of that label: the first says when, this
+/// one says from where. The age is stated, not judged: no tone, no band
+/// (#134, decision 7).
+class _SourceLine extends StatelessWidget {
+  const _SourceLine({required this.tick, required this.now});
+
+  final PriceTick tick;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final source = tick.source.displayName;
+    final text = tick.source.statesItsOwnTime
+        ? l10n.priceSourceAged(
+            source,
+            tick.pair,
+            priceAge(l10n, tick.ageAt(now)),
+          )
+        : l10n.priceSource(source, tick.pair);
+    return Padding(
+      padding: const EdgeInsets.only(left: LiveDot.defaultSize + AppSpacing.s2),
+      child: Text(
+        text,
+        style: AppTypography.monoCaption.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

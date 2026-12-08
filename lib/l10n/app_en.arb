@@ -29,7 +29,23 @@
       "time": { "type": "String" }
     }
   },
-  "priceSourceBinance": "Source: Binance public API",
+  "priceSource": "{source} · {pair}",
+  "@priceSource": {
+    "description": "Line under the live price label naming where the price came from, for a source whose price is live by construction (Binance). `source` is the source's proper name, `pair` the market it quoted, e.g. \"Binance · BTC/USDT\".",
+    "placeholders": {
+      "source": { "type": "String" },
+      "pair": { "type": "String" }
+    }
+  },
+  "priceSourceAged": "{source} · {pair} · {age}",
+  "@priceSourceAged": {
+    "description": "The same line for a source that dates its own price (the mempool.space fallback), with the price's age, e.g. \"mempool.space · BTC/USD · 4 min ago\". `age` is one of the priceMarketAge* strings.",
+    "placeholders": {
+      "source": { "type": "String" },
+      "pair": { "type": "String" },
+      "age": { "type": "String" }
+    }
+  },
   "priceLoading": "Loading price…",
   "priceError": "Could not fetch price",
   "priceRetry": "Retry",
@@ -73,7 +89,7 @@
     }
   },
   "priceMarketErrorTitle": "Market data unreachable",
-  "priceMarketErrorBody": "The published market data could not be reached. The live price is unaffected — it comes straight from Binance.",
+  "priceMarketErrorBody": "The published market data could not be reached. The live price is unaffected — it comes straight from Binance or mempool.space.",
   "priceMarketRetry": "Try again",
 
   "priceAthVerdictAtOrAbove": "At the high",
@@ -268,7 +284,7 @@
   "priceTrendEmptyNotice": "No points for this range",
   "priceTrendEmptyInsight": "Nothing has been published for this range. The other ranges are unaffected and stay selectable.",
   "priceTrendErrorTitle": "History unreachable",
-  "priceTrendErrorBody": "The published history could not be reached. The live price is unaffected — it comes straight from Binance.",
+  "priceTrendErrorBody": "The published history could not be reached. The live price is unaffected — it comes straight from Binance or mempool.space.",
 
   "priceSatsPerUnit": "1 {symbol} = {sats} sats",
   "@priceSatsPerUnit": {
@@ -562,7 +578,7 @@
   "networkSectionErrorTitle": "Network data unavailable",
   "networkSectionErrorMessage": "The network statistics did not respond. The live price is not affected.",
   "@networkSectionErrorMessage": {
-    "description": "The error names what still works. The document feeds both statements, so its failure empties the section — but the price comes straight from Binance and is unaffected."
+    "description": "The error names what still works. The document feeds both statements, so its failure empties the section — but the price comes straight from Binance or mempool.space and is unaffected."
   },
   "networkSectionRetry": "Try again",
   "networkSectionLoading": "Loading network data…",
