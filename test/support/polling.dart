@@ -7,6 +7,7 @@ import 'package:bitcoin_dashboard/features/network/domain/difficulty_snapshot.da
 import 'package:bitcoin_dashboard/features/network/domain/hashrate_snapshot.dart';
 import 'package:bitcoin_dashboard/features/network/domain/mempool_snapshot.dart';
 import 'package:bitcoin_dashboard/features/price/data/binance_api.dart';
+import 'package:bitcoin_dashboard/features/price/data/mempool_price_api.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -51,23 +52,28 @@ void reportLifecycle(WidgetTester tester, AppLifecycleState target) {
 /// a provider re-fetches on its timer whether or not the last fetch came
 /// back, so the count is all a timing test needs. The price stream only
 /// schedules its next tick once a fetch has completed, so its client
-/// answers at once.
+/// answers at once. Its mempool.space fallback counts too, and answers at
+/// once as well — Binance never fails here, so a request to it is one
+/// the provider should not have made.
 class CountingApis {
   final mempool = _CountingMempoolApi();
   final hashrate = _CountingHashrateApi();
   final difficulty = _CountingDifficultyApi();
   final binance = _CountingBinanceApi();
+  final mempoolPrice = _CountingMempoolPriceApi();
 
   List<Override> get overrides => [
     mempoolApiProvider.overrideWithValue(mempool),
     hashrateApiProvider.overrideWithValue(hashrate),
     difficultyApiProvider.overrideWithValue(difficulty),
     binanceApiProvider.overrideWithValue(binance),
+    mempoolPriceApiProvider.overrideWithValue(mempoolPrice),
   ];
 
-  /// Requests made so far: price, mempool, hashrate, difficulty.
+  /// Requests made so far: price (either source), mempool, hashrate,
+  /// difficulty.
   ({int price, int mempool, int hashrate, int difficulty}) get calls => (
-    price: binance.calls,
+    price: binance.calls + mempoolPrice.calls,
     mempool: mempool.calls,
     hashrate: hashrate.calls,
     difficulty: difficulty.calls,
@@ -125,6 +131,22 @@ class _CountingBinanceApi implements BinanceApi {
       symbol: symbol,
       price: 100000,
       observedAt: DateTime.utc(2026, 11, 21),
+      source: PriceSource.binance,
+    );
+  }
+}
+
+class _CountingMempoolPriceApi implements MempoolPriceApi {
+  int calls = 0;
+
+  @override
+  Future<PriceTick> latestPrice() async {
+    calls++;
+    return PriceTick(
+      symbol: PriceTick.mempoolSymbol,
+      price: 100000,
+      observedAt: DateTime.utc(2026, 11, 21),
+      source: PriceSource.mempool,
     );
   }
 }

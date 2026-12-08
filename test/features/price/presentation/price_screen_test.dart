@@ -31,6 +31,7 @@ final PriceTick _tick = PriceTick(
   symbol: 'BTCUSDT',
   price: 96442.50,
   observedAt: DateTime.utc(2026, 5, 14, 14, 32),
+  source: PriceSource.binance,
 );
 
 /// One tick on the wire, then silence — the harness's default stream never
@@ -101,9 +102,118 @@ void main() {
     }
   });
 
+  _sourceTests();
   _trendTests();
   _marketTests();
   _currencyTests();
+}
+
+// -- Price source (#134) ----------------------------------------------------
+
+/// The captured mempool.space answer of 2026-12-08, as the app reads it.
+final PriceTick _mempoolTick = PriceTick.fromMempoolPrices(
+  loadJsonFixture('mempool-space-prices.json'),
+);
+
+/// Four minutes after the price mempool.space published.
+final DateTime _fourMinutesOn = DateTime.utc(2026, 12, 8, 20, 49, 3);
+
+Stream<PriceTick> Function(Ref) _emit(PriceTick tick) => (ref) {
+  final controller = StreamController<PriceTick>();
+  ref.onDispose(controller.close);
+  controller.add(tick);
+  return controller.stream;
+};
+
+void _sourceTests() {
+  group('source line', () {
+    testWidgets('names Binance and the pair it quoted, with no age', (
+      tester,
+    ) async {
+      useView(tester, TestView.phone);
+      await _pumpPrice(tester);
+      await tester.pump();
+
+      expect(find.text('Binance · BTC/USDT'), findsOneWidget);
+      expect(find.textContaining('ago'), findsNothing);
+      // The pair says USDT; the amount still reads as dollars.
+      expect(find.textContaining(r'$96,442.50'), findsOneWidget);
+    });
+
+    testWidgets('names mempool.space, its pair and how old its price is', (
+      tester,
+    ) async {
+      useView(tester, TestView.phone);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        now: _fourMinutesOn,
+        overrides: [priceLiveProvider.overrideWith(_emit(_mempoolTick))],
+      );
+      await tester.pump();
+
+      expect(find.text('mempool.space · BTC/USD · 4 min ago'), findsOneWidget);
+      expect(find.textContaining('Binance ·'), findsNothing);
+      expect(find.textContaining(r'$47,635.00'), findsOneWidget);
+    });
+
+    testWidgets('the fallback line is German in German', (tester) async {
+      useView(tester, TestView.phone);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        locale: const Locale('de'),
+        now: _fourMinutesOn,
+        overrides: [priceLiveProvider.overrideWith(_emit(_mempoolTick))],
+      );
+      await tester.pump();
+
+      expect(find.text('mempool.space · BTC/USD · vor 4 Min.'), findsOneWidget);
+    });
+
+    testWidgets('the line is set like the label above it', (tester) async {
+      useView(tester, TestView.phone);
+      await _pumpPrice(tester);
+      await tester.pump();
+
+      final line = tester.widget<Text>(find.text('Binance · BTC/USDT'));
+      expect(line.style?.fontSize, AppTypography.monoCaption.fontSize);
+      expect(
+        line.style?.letterSpacing,
+        AppTypography.monoCaption.letterSpacing,
+      );
+    });
+
+    testWidgets('while loading there is no source to name', (tester) async {
+      useView(tester, TestView.phone);
+      // The harness's default price stream never emits.
+      await pumpApp(tester, child: const PriceScreen());
+      await tester.pump();
+
+      expect(find.text('Loading price…'), findsOneWidget);
+      expect(find.textContaining('BTC/USD'), findsNothing);
+    });
+
+    testWidgets('when both sources failed there is no source to name', (
+      tester,
+    ) async {
+      useView(tester, TestView.phone);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        overrides: [
+          priceLiveProvider.overrideWith(
+            (ref) => Stream<PriceTick>.error(Exception('both unreachable')),
+          ),
+        ],
+      );
+      await tester.pump();
+
+      expect(find.text('Could not fetch price'), findsOneWidget);
+      expect(find.textContaining('BTC/USD'), findsNothing);
+      expect(find.textContaining('mempool.space ·'), findsNothing);
+    });
+  });
 }
 
 // -- Market statements ------------------------------------------------------
@@ -437,7 +547,7 @@ void _marketTests() {
 
       expect(find.text('Market data unreachable'), findsOneWidget);
       expect(
-        find.textContaining('comes straight from Binance'),
+        find.textContaining('comes straight from Binance or mempool.space'),
         findsOneWidget,
       );
       expect(find.text('TRY AGAIN'), findsOneWidget);
@@ -1261,6 +1371,7 @@ void _trendTests() {
           symbol: 'BTCUSDT',
           price: 96500,
           observedAt: DateTime.utc(2026, 5, 14, 14, 33),
+          source: PriceSource.binance,
         ),
       );
       await tester.pumpAndSettle();

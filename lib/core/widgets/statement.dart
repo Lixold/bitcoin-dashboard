@@ -158,7 +158,11 @@ class StatementCategory extends StatelessWidget {
 
 /// The 6 px dot that marks a figure as currently observed.
 class LiveDot extends StatelessWidget {
-  const LiveDot({super.key, required this.color, this.size = 6});
+  const LiveDot({super.key, required this.color, this.size = defaultSize});
+
+  /// The diameter a dot has unless a caller asks for another — also what a
+  /// line set under a dotted label indents by to align with its text.
+  static const double defaultSize = 6;
 
   final Color color;
   final double size;

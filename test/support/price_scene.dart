@@ -57,6 +57,7 @@ final PriceTick _tick = PriceTick(
   symbol: 'BTCUSDT',
   price: 60374.957145714376,
   observedAt: DateTime.utc(2026, 11, 24, 8, 3, 30),
+  source: PriceSource.binance,
 );
 
 /// One tick on the wire, then silence.
