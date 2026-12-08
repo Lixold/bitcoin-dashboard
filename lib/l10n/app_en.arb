@@ -61,6 +61,10 @@
       "timestamp": { "type": "String" }
     }
   },
+  "priceMarketAgeJustNow": "just now",
+  "@priceMarketAgeJustNow": {
+    "description": "Age of a price or payload less than a minute old, in place of \"0 min ago\"."
+  },
   "priceMarketAgeMinutes": "{minutes} min ago",
   "@priceMarketAgeMinutes": {
     "placeholders": {
