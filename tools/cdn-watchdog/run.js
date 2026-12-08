@@ -53,6 +53,15 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = join(HERE, "fixtures", "cdn-2026-09-13");
 
 /**
+ * Payloads the 2026-09-13 capture predates, and where their stand-in is.
+ * `history-ALL.json` was not on the CDN until #44 was seeded; its fixture
+ * is the seed built from the captured mempool.space body (fixtures/README).
+ */
+const FIXTURE_DIRS = {
+  "history-ALL": join(HERE, "fixtures", "seed-2026-12-08"),
+};
+
+/**
  * The app's own origin, from `CdnClient.host`. The watchdog reads exactly
  * the URL the app reads — no cache-busting query, no `no-cache` header.
  * If the edge ever serves the app a stale copy, the watchdog should see
@@ -149,7 +158,10 @@ export function brokenFixtures(configs, now) {
   const out = {};
   for (const config of configs) {
     const json = JSON.parse(
-      readFileSync(join(FIXTURE_DIR, `${config.key}.json`), "utf8"),
+      readFileSync(
+        join(FIXTURE_DIRS[config.key] ?? FIXTURE_DIR, `${config.key}.json`),
+        "utf8",
+      ),
     );
     if (config.key === "market") {
       json.fetchedAt = new Date(now.getTime() - 72 * 3_600_000).toISOString();

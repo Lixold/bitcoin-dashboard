@@ -4,7 +4,8 @@
 - **Status:** Accepted (updated 2026-05-10 to reflect Cloudflare Workers;
   2026-09-06 to record the CDN as an app-side host; 2026-09-13 to follow the
   node census from bitnodes.io to btcnodes.io; 2026-11-22 to name
-  `PRIVACY.md` as the host allowlist)
+  `PRIVACY.md` as the host allowlist; 2026-12-08 to add mempool.space as
+  the source of the long-range price history)
 - **Decider:** Lixold
 - **Depends on:** [ADR-0003](0003-backend-cloudflare-workers-r2.md)
 
@@ -103,11 +104,37 @@ the staleness rule that goes with it.
 | Data point | Worker | Source | Output |
 |---|---|---|---|
 | Price history | `cron-history` (every 15 min) | CoinGecko Demo API | `data/history-{range}.json` |
+| Long-range price history (weekly closes since 2010) | `tools/history-seed` (once), then `cron-history` (once a day, inside its 15-min tick) | mempool.space | `data/history-ALL.json` |
 | Market snapshot | `cron-history` (every 15 min) | CoinGecko Demo API | `data/market.json` |
 | FX rates (~30 currencies) | `cron-fx-rates` (daily) | ECB XML feed | `data/fx-rates.json` |
 | News (EN / DE; more languages planned) | `cron-news-en`, `cron-news-de` (every 15 min) | RSS feeds | `data/news-{lang}.json` |
 | Network health | `cron-network-stats` (daily) | BTCNodes.io, mempool.space | `data/network-health.json` |
 | Prognosis models *(Phase 4)* | TBD | CoinGecko + computed | `data/prognosis-{model}.json` |
+
+### Long-range price history
+
+CoinGecko's Demo tier stops at 365 days, which rules out an `ALL` chart
+range and the 200-week moving average. The weekly closes since 2010 come
+from mempool.space's price history instead
+(`GET /api/v1/historical-price?currency=USD`, #44): the full series is one
+key-less request, and the same endpoint with `&timestamp=<unix s>` answers
+with the newest single point not after that moment, which is all the daily
+append needs. The host is already contacted by the app and by
+`cron-network-stats`; this adds two components to its rows in
+`PRIVACY.md`, not a new host. How the file is seeded and kept current, and
+why the Worker never reads the full series, is
+[ADR-0009](0009-long-range-price-history.md).
+
+Rejected: exchange candles (a new host, and paging over many requests to
+reach 2010) and an R2 archive seeded once from a third-party dataset (a
+licence to check, and an import from somewhere this repository does not
+read otherwise).
+
+**Known risk.** mempool.space does not document where its prices before
+2015 come from. The series is plausible — it starts at $0.086 on
+2010-07-19 — but it cannot be traced to a named source. A reader of the
+long-range chart sees the shape of the early years, and no claim in the app
+should rest on a single early weekly close.
 
 ### News feeds (MVP and planned)
 
@@ -158,3 +185,5 @@ cross-rate matrix so the app needs no inversion logic.
   the cron cadence but a regression to one-per-minute would not fit
 - Some Phase 4 features depend on data sources that are still
   unconfirmed
+- mempool.space's prices before 2015 have no documented provenance (see
+  "Long-range price history")

@@ -131,6 +131,41 @@ export const SERIES_NEWEST_MAX_AGE = 15 * MINUTE;
 export const SERIES_OLDEST_SLACK = HOUR;
 export const SERIES_FUTURE_SLACK = 5 * MINUTE;
 
+// === The long-range history (#44) ==========================================
+
+/**
+ * Age at which `history-ALL.json` counts as silent. `cron-history` appends
+ * to it once its `fetchedAt` is a day old, inside the 15-minute tick, so a
+ * healthy file reads at most 24 h 15 min; 48 h is one certainly-missed
+ * append and most of a second. #44 fixes the number.
+ */
+export const ALL_MAX_AGE = 48 * HOUR;
+
+/**
+ * Weeks the file must carry. The seed built from mempool.space on
+ * 2026-12-08 held 856, and the file gains one a week; 800 leaves room for
+ * weeks the source has no point in and still refuses a file that lost a
+ * year. #44 fixes the number.
+ */
+export const ALL_MIN_POINTS = 800;
+
+/**
+ * The latest first timestamp the file may carry: 2010-08-01 00:00 UTC.
+ * mempool.space's series starts on 2010-07-19; `ALL_STARTS_BY` in
+ * cron-history guards the same date before a write.
+ */
+export const ALL_STARTS_BY = Date.UTC(2010, 7, 1);
+
+/**
+ * How far the file's newest point may sit behind its `fetchedAt`. The
+ * newest point is the latest hourly mempool.space price at the time of the
+ * write, so by construction it lags less than an hour — 3 min and 9 min
+ * when measured on 2026-12-08. Three hours is that hour plus two the source
+ * may miss; a file whose newest point lags further is a current
+ * `fetchedAt` over a series that stopped moving.
+ */
+export const ALL_NEWEST_MAX_AGE = 3 * HOUR;
+
 /** The span each history file claims — `RANGE_TO_DAYS` in cron-history. */
 export const HISTORY_RANGES = {
   "1D": 1 * DAY,
@@ -294,6 +329,22 @@ export const PAYLOADS = [
   ...historyRow("1M", 500),
   ...historyRow("3M", 1500),
   ...historyRow("1Y", 300),
+  {
+    key: "history-ALL",
+    path: "data/history-ALL.json",
+    freshness: [{ at: ["fetchedAt"], maxAge: ALL_MAX_AGE, watches: "producer" }],
+    volume: [
+      sameLength(["timestamps"], ["prices"]),
+      minItems(["timestamps"], ALL_MIN_POINTS),
+      fieldTypes(HISTORY_FIELDS),
+      timeAxis(["timestamps"], {
+        startsBy: ALL_STARTS_BY,
+        anchor: ["fetchedAt"],
+        newestMaxAge: ALL_NEWEST_MAX_AGE,
+        futureSlack: SERIES_FUTURE_SLACK,
+      }),
+    ],
+  },
   {
     key: "fx-rates",
     path: "data/fx-rates.json",
