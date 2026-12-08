@@ -27,7 +27,7 @@ scripts read. A new source lands in both, in the same pull request.
 
 | Data point | Source | Cadence |
 |---|---|---|
-| Live BTC price | Binance public API (`GET /api/v3/ticker/price?symbol=BTCUSDT`) | 60 s |
+| Live BTC price | Binance public API (`GET /api/v3/ticker/price?symbol=BTCUSDT`); fallback mempool.space (`GET /api/v1/prices`, `USD`) | 60 s |
 | Mempool, fees | mempool.space | 60 s |
 | Hashrate, difficulty, block info | mempool.space | 5 min |
 | Hashrate record (full daily series, `GET /api/v1/mining/hashrate/all`) | mempool.space | 1 h |
@@ -40,6 +40,31 @@ The hashrate record (#120) departs from the five-minute line for hashrate:
 it reads the whole series since 2009, about 430 KB, and the record can only
 change at a day boundary, so it is fetched once an hour. The host is the
 same mempool.space; no new outbound host.
+
+The live price has a fallback (#134). Binance answers HTTP 451 to readers
+in locations it does not serve, the United States among them, and with one
+source the price stayed in its error state for them. Each tick now asks
+Binance first and, when that request fails for any reason — 451, 403, any
+other 4xx or 5xx, a timeout, a body that does not parse — asks
+mempool.space's `/api/v1/prices` in the same tick. Only when both fail is
+the tick a failure; the cadence and the backoff are unchanged.
+
+- **451 and 403 are sticky for the session.** Both mean the location is
+  refused, and asking again will not change that, so after either the app
+  stops asking Binance until its process restarts. The flag lives in memory
+  only: nothing is persisted. Any other Binance failure is per tick.
+- **The fallback says how old it is.** mempool.space aggregates exchange
+  prices and refreshes every few minutes; its `time` field dates the price,
+  and the screen states that age next to the source. Binance's answer
+  carries no time, so its tick is dated when it arrived.
+- **The source is named.** The price line says which source answered and
+  which pair it quoted: `BTC/USDT` for Binance, `BTC/USD` for mempool.space.
+  Both convert through the same FX path; the `EUR` and other currencies in
+  the mempool.space payload are not read.
+- **Why mempool.space.** It is already a host the app talks to. Coinbase,
+  Kraken and Bitstamp would each be a new host and a new party that sees
+  readers' IP addresses. mempool.space as the only source was rejected: it
+  would make the price minutes old for every reader.
 
 ### Published data (Flutter reads the CDN)
 

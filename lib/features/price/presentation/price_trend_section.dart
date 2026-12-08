@@ -291,8 +291,8 @@ class _TrendLoading extends StatelessWidget {
 /// The published history could not be reached and nothing was cached.
 ///
 /// The statement and its range strip go together, and the copy names what
-/// still works: the hero above is a live socket to Binance and is not
-/// affected by a CDN document being unreachable.
+/// still works: the hero above polls Binance, or mempool.space when Binance
+/// fails, and is not affected by a CDN document being unreachable.
 class _TrendError extends StatelessWidget {
   const _TrendError({required this.onRetry});
 

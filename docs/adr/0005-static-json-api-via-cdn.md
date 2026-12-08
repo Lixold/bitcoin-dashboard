@@ -30,7 +30,7 @@ covers three concerns:
 
 | Data point | Source | Type | Cadence |
 |---|---|---|---|
-| Live BTC price | Binance direct | Live | 60 s |
+| Live BTC price | Binance direct; mempool.space direct as fallback | Live | 60 s |
 | Mempool / fees | mempool.space direct | Live | 60 s |
 | Fear & Greed | alternative.me direct | Live | 1 h |
 | Hashrate / difficulty | mempool.space direct | Live | 5 min |
@@ -336,6 +336,7 @@ absent, so the screen hangs that hint on `fullNodes.percentChange24h`.
 
 ```
 GET https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT
+GET https://mempool.space/api/v1/prices          # live price fallback (#134)
 GET https://mempool.space/api/mempool
 GET https://mempool.space/api/v1/fees/recommended
 GET https://mempool.space/api/v1/mining/hashrate/1m
