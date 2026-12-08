@@ -50,7 +50,18 @@ const KEYWORD_FILTER = [
 ];
 const KEYWORD_ALT = compileAlternation(KEYWORD_FILTER);
 const MAX_ITEMS_PER_FEED = 30;
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+// The fill rule (#175, ADR-0006). Every item of the last `WINDOW_MS` ships.
+// When that window holds fewer than `MIN_ITEMS`, the list is filled with the
+// next-newest items until it holds `MIN_ITEMS`, but never with an item older
+// than `MAX_AGE_MS`. A fixed 24 h window left the EN list at one to five
+// items on every weekend while all feeds answered; the fill keeps a quiet
+// day readable without padding the list with stale news. One rule for every
+// language, not configurable per Worker.
+const HOUR_MS = 60 * 60 * 1000;
+export const WINDOW_MS = 24 * HOUR_MS;
+export const MIN_ITEMS = 10;
+export const MAX_AGE_MS = 72 * HOUR_MS;
 const DESC_MAX_CHARS = 150;
 const NEWS_CACHE_CONTROL = "public, max-age=900";
 
@@ -405,6 +416,34 @@ async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
   return { name, inCount, kept, droppedUrls };
 }
 
+// === Fill rule =============================================================
+
+/**
+ * Pick the items that ship from `items`, already de-duplicated and sorted
+ * newest first, as of `nowMs`.
+ *
+ * Every item published at most `WINDOW_MS` before `nowMs` is kept. When
+ * those are fewer than `MIN_ITEMS`, the next-newest items follow, newest
+ * first, until the list holds `MIN_ITEMS`. No item published more than
+ * `MAX_AGE_MS` before `nowMs` ships: if that bound leaves fewer than
+ * `MIN_ITEMS`, the list is shorter. Both bounds are inclusive — an item
+ * exactly `WINDOW_MS` old is inside the window, one exactly `MAX_AGE_MS`
+ * old may still fill. An item dated after `nowMs` counts as inside the
+ * window, as it did under the fixed cutoff.
+ */
+export function selectNews(items, nowMs) {
+  const windowStart = nowMs - WINDOW_MS;
+  const oldest = nowMs - MAX_AGE_MS;
+  const out = [];
+  for (const item of items) {
+    const t = Date.parse(item.publishedAt);
+    if (t < oldest) break;
+    if (t < windowStart && out.length >= MIN_ITEMS) break;
+    out.push(item);
+  }
+  return out;
+}
+
 // === Public entry point ====================================================
 
 /**
@@ -420,6 +459,8 @@ async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
  * @param {number}  [cfg.timeoutMs]  Per-feed request timeout; defaults to
  *                                   `UPSTREAM_TIMEOUT_MS`
  * @param {object}  env              Worker `env` binding (must expose BUCKET)
+ * @param {number}  [nowMs]          The run's clock, in epoch milliseconds;
+ *                                   defaults to `Date.now()`. Tests pin it.
  *
  * Side effect: writes `data/news-{lang}.json` to R2. The function returns
  * the upload payload so callers (or future tests) can inspect what was
@@ -431,6 +472,7 @@ async function processFeed(name, url, classifiers, cutoffMs, timeoutMs) {
 export async function runNewsPipeline(
   { lang, feeds, lexicon, timeoutMs = UPSTREAM_TIMEOUT_MS },
   env,
+  nowMs = Date.now(),
 ) {
   // Compile regexes once per invocation. Cheap, and keeps every feed
   // working against the same set of regex objects (no per-feed compile
@@ -447,7 +489,9 @@ export async function runNewsPipeline(
     ),
   };
 
-  const cutoffMs = Date.now() - MAX_AGE_MS;
+  // Items are read back to the fill rule's outer bound, not to the 24 h
+  // window, so older items are there for `selectNews` to fill with.
+  const cutoffMs = nowMs - MAX_AGE_MS;
 
   // Independent feeds in parallel — `Promise.allSettled` keeps a single
   // failing feed from blocking the rest, and the per-request timeout keeps
@@ -502,22 +546,23 @@ export async function runNewsPipeline(
   }
 
   items.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
+  const news = selectNews(items, nowMs);
 
   const payload = {
     _meta: {
-      fetchedAt: isoUtcSeconds(new Date()),
+      fetchedAt: isoUtcSeconds(new Date(nowMs)),
       language: lang,
       feedCount: feeds.length,
-      itemCount: items.length,
+      itemCount: news.length,
       validatedFeeds,
     },
-    news: items,
+    news,
   };
 
   await putJson(env, `data/news-${lang}.json`, payload, NEWS_CACHE_CONTROL);
 
   console.log(
-    `[${lang}] Uploaded ${items.length} items from ` +
+    `[${lang}] Uploaded ${news.length} items from ` +
       `${validatedFeeds.length}/${feeds.length} feeds ` +
       `(failures=${failureCount})`,
   );

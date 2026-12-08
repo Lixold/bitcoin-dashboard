@@ -6,7 +6,9 @@
 // best left to a deploy-time smoke test. `runNewsPipeline` is exercised
 // for its failure isolation — one feed that never answers must not hold
 // back the others (#130) — and for the Bitcoin keyword filter on whole
-// words with the feed footer stripped (#131).
+// words with the feed footer stripped (#131). The fill rule (#175) is
+// tested as the pure `selectNews` against a fixed `now`, and once through
+// `runNewsPipeline` for what it reads from the feeds and de-duplicates.
 
 import { afterEach, describe, it, mock } from "node:test";
 import { strict as assert } from "node:assert";
@@ -18,12 +20,16 @@ import {
   cleanTitle,
   isAllowedArticleUrl,
   isBitcoinItem,
+  MAX_AGE_MS,
   maskSourceName,
+  MIN_ITEMS,
   parseDate,
   parseFeed,
   rssLink,
   runNewsPipeline,
+  selectNews,
   stripFeedFooter,
+  WINDOW_MS,
 } from "./news_pipeline.js";
 
 describe("parseFeed — RSS", () => {
@@ -301,7 +307,7 @@ describe("runNewsPipeline — a feed that never answers", () => {
   });
 
   // Built relative to now on purpose: the pipeline drops items older than
-  // 24 h against the wall clock, and this test is about the timeout, not
+  // 72 h against the wall clock, and this test is about the timeout, not
   // about the age cut-off.
   const rss = () => `<?xml version="1.0"?>
 <rss version="2.0"><channel><title>Fast</title>
@@ -775,5 +781,152 @@ describe("runNewsPipeline — decoded titles (#174)", () => {
       payload.news.map((n) => n.title),
       ["\u201cBitcoin ist unterbewertet\u201d: Die ideale Einstiegschance f\u00fcr Anleger?"],
     );
+  });
+});
+
+describe("the fill rule constants (#175)", () => {
+  it("are the numbers the issue decided", () => {
+    assert.equal(WINDOW_MS, 24 * 60 * 60 * 1000);
+    assert.equal(MIN_ITEMS, 10);
+    assert.equal(MAX_AGE_MS, 72 * 60 * 60 * 1000);
+  });
+});
+
+describe("selectNews — the fill rule (#175)", () => {
+  const NOW = Date.parse("2026-11-22T08:15:00Z");
+  const HOUR = 60 * 60 * 1000;
+  // One item per age, newest first, the way the pipeline hands them over:
+  // `publishedAt` in the payload's own format.
+  const itemsAt = (...agesMs) =>
+    agesMs
+      .slice()
+      .sort((a, b) => a - b)
+      .map((age, i) => ({
+        id: `item-${i}`,
+        publishedAt: new Date(NOW - age).toISOString().replace(/\.\d{3}Z$/, "+00:00"),
+      }));
+  const ages = (items) => items.map((it) => (NOW - Date.parse(it.publishedAt)) / HOUR);
+
+  it("keeps every item of the window and adds nothing older when it holds ten or more", () => {
+    const inWindow = Array.from({ length: 12 }, (_, i) => (i + 1) * HOUR);
+    const out = selectNews(itemsAt(...inWindow, 25 * HOUR, 30 * HOUR), NOW);
+    assert.deepEqual(ages(out), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it("keeps a window of exactly ten and adds nothing older", () => {
+    const inWindow = Array.from({ length: 10 }, (_, i) => (i + 1) * HOUR);
+    const out = selectNews(itemsAt(...inWindow, 25 * HOUR), NOW);
+    assert.equal(out.length, 10);
+    assert.ok(ages(out).every((a) => a <= 24));
+  });
+
+  it("fills a thin window to exactly ten, newest first", () => {
+    const older = Array.from({ length: 20 }, (_, i) => (25 + i) * HOUR);
+    const out = selectNews(itemsAt(2 * HOUR, 5 * HOUR, ...older), NOW);
+    assert.deepEqual(ages(out), [2, 5, 25, 26, 27, 28, 29, 30, 31, 32]);
+  });
+
+  it("fills from older items alone when the window is empty", () => {
+    const older = Array.from({ length: 15 }, (_, i) => (30 + i) * HOUR);
+    const out = selectNews(itemsAt(...older), NOW);
+    assert.deepEqual(ages(out), [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]);
+  });
+
+  it("stops the fill at 72 h even when that leaves fewer than ten", () => {
+    const out = selectNews(
+      itemsAt(3 * HOUR, 40 * HOUR, 71 * HOUR, 72 * HOUR + 1000, 80 * HOUR, 100 * HOUR),
+      NOW,
+    );
+    assert.deepEqual(ages(out), [3, 40, 71]);
+  });
+
+  it("never pads a list that 72 h cannot fill", () => {
+    assert.deepEqual(selectNews([], NOW), []);
+    assert.deepEqual(ages(selectNews(itemsAt(73 * HOUR), NOW)), []);
+  });
+
+  it("counts an item exactly 24 h old as inside the window", () => {
+    const inWindow = Array.from({ length: 9 }, (_, i) => (i + 1) * HOUR);
+    const out = selectNews(itemsAt(...inWindow, 24 * HOUR, 24 * HOUR + 1000), NOW);
+    // Ten items inside the window, the one exactly at 24 h among them, so
+    // the item one second older is not needed to fill.
+    assert.equal(out.length, 10);
+    assert.equal(ages(out).at(-1), 24);
+  });
+
+  it("keeps every window item past ten when the one exactly at 24 h is the eleventh", () => {
+    const inWindow = Array.from({ length: 10 }, (_, i) => (i + 1) * HOUR);
+    const out = selectNews(itemsAt(...inWindow, 24 * HOUR, 25 * HOUR), NOW);
+    assert.deepEqual(ages(out), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 24]);
+  });
+
+  it("may fill with an item exactly 72 h old, but not one a second older", () => {
+    const out = selectNews(itemsAt(1 * HOUR, 72 * HOUR, 72 * HOUR + 1000), NOW);
+    assert.deepEqual(ages(out), [1, 72]);
+  });
+
+  it("counts an item dated after now as inside the window", () => {
+    const inWindow = Array.from({ length: 10 }, (_, i) => (i + 1) * HOUR);
+    const future = { id: "future", publishedAt: "2026-11-22T09:00:00+00:00" };
+    const out = selectNews([future, ...itemsAt(...inWindow, 30 * HOUR)], NOW);
+    assert.equal(out.length, 11);
+    assert.equal(out[0].id, "future");
+  });
+});
+
+describe("runNewsPipeline — the fill rule (#175)", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    mock.restoreAll();
+  });
+
+  // Sunday 2026-11-22, 08:15Z: the run that published two EN items.
+  const NOW = Date.parse("2026-11-22T08:15:00Z");
+  const HOUR = 60 * 60 * 1000;
+  const item = (n, ageHours) => `
+<item>
+  <title>Bitcoin story ${n}</title>
+  <link>https://example.com/${n}</link>
+  <pubDate>${new Date(NOW - ageHours * HOUR).toUTCString()}</pubDate>
+  <description>Bitcoin moves.</description>
+</item>`;
+  const feed = (items) =>
+    `<?xml version="1.0"?><rss version="2.0"><channel><title>x</title>${items.join("")}</channel></rss>`;
+
+  it("reads items older than 24 h from the feeds and fills with them, each once", async () => {
+    // Two feeds carry the same three older stories; de-duplication by
+    // `id` must hold for items that only ship because of the fill.
+    const shared = [item(3, 30), item(4, 31), item(5, 32)];
+    const bodies = {
+      "https://a.example/feed": feed([
+        item(1, 2), ...shared, item(6, 40), item(7, 50), item(8, 60), item(9, 70),
+        item(98, 73),
+      ]),
+      "https://b.example/feed": feed([item(2, 20), ...shared, item(10, 71), item(11, 71.5)]),
+    };
+    globalThis.fetch = (url) =>
+      Promise.resolve(new Response(bodies[String(url)], { status: 200 }));
+    mock.method(console, "log", () => {});
+
+    const payload = await runNewsPipeline(
+      {
+        lang: "en",
+        feeds: [
+          ["Alpha", "https://a.example/feed"],
+          ["Beta", "https://b.example/feed"],
+        ],
+        lexicon: { positive: [], negative: [], tags: {} },
+      },
+      { BUCKET: { put: async () => {} } },
+      NOW,
+    );
+
+    assert.deepEqual(
+      payload.news.map((n) => n.title.replace("Bitcoin story ", "")),
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+    );
+    assert.equal(payload._meta.itemCount, 10);
+    assert.equal(payload._meta.fetchedAt, "2026-11-22T08:15:00+00:00");
   });
 });
