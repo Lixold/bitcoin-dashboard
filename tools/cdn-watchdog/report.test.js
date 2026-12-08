@@ -123,7 +123,7 @@ describe("readFingerprint", () => {
 describe("renderReport", () => {
   const results = [
     failing("market", [stale("fetchedAt is 3.0 d old, over the 45 min allowed")]),
-    failing("news-en", [thin("news carries 0, floor is 2")]),
+    failing("news-en", [thin("news carries 0, floor is 5")]),
     failing("fx-rates", [
       { mode: "unreachable", checkId: "fetch", detail: "HTTP 502" },
     ]),

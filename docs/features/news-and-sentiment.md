@@ -23,7 +23,9 @@ The five bands are declared as a `BandScale` in
 The Workers read public RSS feeds per language, keep the Bitcoin items, add a
 topic and a sentiment to each, and publish one file per language,
 `data/news-{lang}.json` ([ADR-0005](../adr/0005-static-json-api-via-cdn.md)).
-How items are filtered and classified is recorded in
+How items are filtered and classified, and how many a list carries — every
+item of the last 24 hours, filled to ten from the last 72 hours on a quiet
+day — is recorded in
 [ADR-0006](../adr/0006-news-filtering-and-lexicon-tagging.md). New sources and
 languages need no app update.
 
@@ -72,4 +74,3 @@ from a third-party service, and describe the wording of a headline
   produces today (also an open question in ADR-0005).
 - Translate headlines automatically, for example through a translation API in
   the backend?
-- The floor and the feed mix for the English list (issue #60).
