@@ -63,6 +63,11 @@ The CDN watchdog (`tools/cdn-watchdog/`) runs from GitHub Actions, not from
 Cloudflare, and reads what the Workers publish
 ([CLAUDE.md §6](../../CLAUDE.md)).
 
+One payload is not created by a Worker: `data/history-ALL.json`, the weekly
+closes since 2010, is built once by `tools/history-seed/` and uploaded by
+hand, then appended daily by `cron-history`
+([ADR-0009](../adr/0009-long-range-price-history.md)).
+
 ## Who fetches what
 
 The full matrix, with cadences, is in

@@ -370,6 +370,12 @@ function collectMemberErrors(members, spec, label, total, errors) {
  * first point may sit; `futureSlack` how far ahead of `now` any point may
  * sit. The values and the measurements behind them are in payloads.js.
  *
+ * A series that claims no fixed span — `history-ALL.json` reaches back to
+ * 2010 and grows — declares `startsBy` instead of `range` and
+ * `oldestSlack`: the latest epoch millisecond its first point may carry.
+ * Its finding is `order:…:start`. That bound is a date, not an age, so it
+ * is read without the anchor.
+ *
  * **The two "too old" bounds are measured against the anchor, the future
  * bound against `now`.** Measured against `now`, a Worker that merely
  * stopped would also read as malformed within the hour — the commonest
@@ -380,8 +386,9 @@ function collectMemberErrors(members, spec, label, total, errors) {
  * freshness both bounds are bounds against `now` too. A missing or
  * unparseable anchor skips them; freshness already reports it.
  *
- * Reports the first of four failures it finds, in this order: not
- * ascending, in the future, newest point too old, oldest point too old.
+ * Reports the first of five failures it finds, in this order: not
+ * ascending, in the future, starting too late, newest point too old,
+ * oldest point too old.
  * Elements that are not numbers are the type check's to report; this
  * check steps back from an array that has any, rather than reading a
  * string as a moment.
@@ -418,6 +425,14 @@ export function timeAxis(path, window) {
       );
     }
 
+    if (window.startsBy !== undefined && oldest > window.startsBy) {
+      return malformed(
+        `order:${label}:start`,
+        `${label} starts ${iso(oldest)}, after ${iso(window.startsBy)}, ` +
+          `the latest start the file may have`,
+      );
+    }
+
     const anchorValue = at(payload, window.anchor);
     const anchorMs =
       typeof anchorValue === "string" ? Date.parse(anchorValue) : Number.NaN;
@@ -432,7 +447,10 @@ export function timeAxis(path, window) {
           `newest point may lag`,
       );
     }
-    if (oldest < anchorMs - window.range - window.oldestSlack) {
+    if (
+      window.range !== undefined &&
+      oldest < anchorMs - window.range - window.oldestSlack
+    ) {
       return malformed(
         `order:${label}:oldest`,
         `${label} starts ${humanAge(anchorMs - oldest)} before ` +

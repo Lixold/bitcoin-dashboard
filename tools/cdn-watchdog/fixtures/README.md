@@ -31,3 +31,23 @@ check's finding.
 with the same `curl`, after #93 was deployed. It is the first capture that
 carries `volume30d`, and the field list of `market` resolves against it
 since #182 added the two volume fields. Its freshness is not asserted on.
+
+`seed-2026-12-08/` — `history-ALL.json` alone, and **not a CDN capture**:
+the file was not published when #44 added its row. It is what
+`tools/history-seed/` builds from the mempool.space body captured on
+2026-12-08 at 21:03 UTC (`tools/history-seed/fixtures/`, values untouched),
+stamped `fetchedAt` 2026-12-08T21:05:00+00:00 — the same build the seed
+script runs before an upload, made with this command:
+
+```bash
+node --input-type=module -e '
+import { readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { buildHistoryAll } from "./tools/history-seed/seed.js";
+const body = JSON.parse(gunzipSync(readFileSync("tools/history-seed/fixtures/mempool-historical-price-usd.json.gz")));
+writeFileSync("tools/cdn-watchdog/fixtures/seed-2026-12-08/history-ALL.json",
+  JSON.stringify(buildHistoryAll(body, new Date("2026-12-08T21:05:00Z"))));'
+```
+
+It passes every check of its row. Replace it with a CDN capture in a new
+dated directory once the file is served.

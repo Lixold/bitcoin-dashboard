@@ -15,15 +15,22 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 
 import {
+  ALL_STARTS_BY,
+  APPEND_INTERVAL_MS,
+  appendWeeklyClose,
   EXPECTED_POINTS,
+  HISTORY_ALL_KEY,
   mapPriceSeries,
+  MAX_MISSING_WEEKS,
   minPoints,
   runAll,
   validateHistory,
   validateMarket,
   VOLUME_MEAN_DAYS,
   volumeMean30d,
+  weeksToClose,
 } from "./index.js";
+import { isoWeekStart, WEEK_MS } from "../../_shared/weekly_closes.js";
 
 // Real-shaped CoinGecko `market_chart` excerpt: `[ts_ms, price]` pairs at the
 // 5-minute cadence the 1D range returns, anchored on 2026-08-28 17:14:20 UTC.
@@ -241,7 +248,7 @@ describe("validateHistory — shape and order", () => {
   it("rejects missing arrays and an unknown range", () => {
     assert.match(validateHistory("1D", {}), /not an array/);
     assert.match(validateHistory("1D", null), /not an array/);
-    assert.match(validateHistory("ALL", series(400)), /unknown range/);
+    assert.match(validateHistory("5Y", series(400)), /unknown range/);
   });
 });
 
@@ -565,4 +572,370 @@ describe("runAll — market.json carries the volume mean", () => {
       assert.equal(stored["data/market.json"].volume30d, null);
     });
   }
+});
+
+// === Long-range history: the daily append (#44) ============================
+
+const HOUR_MS = 3_600_000;
+// Tuesday 2026-12-08 21:00 UTC; its ISO week began Monday 2026-12-07.
+const NOW = new Date("2026-12-08T21:00:00Z");
+const NOW_WEEK = isoWeekStart(NOW.getTime());
+const SERIES_WEEK0 = isoWeekStart(Date.UTC(2010, 6, 19));
+
+/**
+ * A stored `history-ALL.json`: one Thursday point per week from the week
+ * of 2010-07-19, ending with `last` (ms) in its own week, written at
+ * `fetchedAt`.
+ */
+function storedAll({ last, fetchedAt }) {
+  const timestamps = [];
+  for (let week = SERIES_WEEK0; week < isoWeekStart(last); week += WEEK_MS) {
+    timestamps.push(week + 3 * DAY);
+  }
+  timestamps.push(last);
+  return {
+    range: "ALL",
+    currency: "usd",
+    fetchedAt: new Date(fetchedAt).toISOString().replace(/\.\d{3}Z$/, "+00:00"),
+    timestamps,
+    prices: timestamps.map((_, i) => 1 + i),
+  };
+}
+
+// mempool.space as measured: the newest hourly point not after the
+// timestamp asked for, priced so a test can tell the points apart.
+function hourlyUpstream() {
+  const calls = [];
+  const fetchPoint = async (sec) => {
+    calls.push(sec);
+    const time = Math.floor((sec * 1000) / HOUR_MS) * HOUR_MS;
+    return { time, price: time / HOUR_MS };
+  };
+  return { calls, fetchPoint };
+}
+
+function fakeBucket(initial) {
+  const objects = { ...initial };
+  const puts = [];
+  return {
+    objects,
+    puts,
+    BUCKET: {
+      get: async (key) =>
+        key in objects ? { text: async () => objects[key] } : null,
+      put: async (key, body, options) => {
+        puts.push({ key, body: JSON.parse(body), options });
+        objects[key] = body;
+      },
+    },
+  };
+}
+
+const due = NOW.getTime() - APPEND_INTERVAL_MS - 15 * 60_000;
+
+describe("weeksToClose", () => {
+  it("asks for nothing while the latest point is in the stored last week", () => {
+    assert.deepEqual(weeksToClose(NOW_WEEK + HOUR_MS, NOW.getTime()), {
+      closeWeeks: [],
+      missing: 0,
+    });
+  });
+
+  it("closes the stored last week when a new week has begun", () => {
+    const last = NOW_WEEK - DAY;
+    assert.deepEqual(weeksToClose(last, NOW.getTime()), {
+      closeWeeks: [NOW_WEEK - WEEK_MS],
+      missing: 0,
+    });
+  });
+
+  it("counts the empty weeks between the stored series and the latest point", () => {
+    const { closeWeeks, missing } = weeksToClose(
+      NOW_WEEK - 4 * WEEK_MS + DAY,
+      NOW.getTime(),
+    );
+    assert.equal(missing, 3);
+    assert.deepEqual(closeWeeks, [4, 3, 2, 1].map((k) => NOW_WEEK - k * WEEK_MS));
+  });
+
+  it("refuses a latest point older than the stored last week", () => {
+    assert.throws(
+      () => weeksToClose(NOW.getTime(), NOW_WEEK - DAY),
+      /older than the stored series' last week/,
+    );
+  });
+});
+
+describe("appendWeeklyClose", () => {
+  beforeEach(() => {
+    mock.method(console, "log", () => {});
+  });
+  afterEach(() => mock.restoreAll());
+
+  it("makes no call while the stored file is less than 24 h old", async () => {
+    const file = storedAll({
+      last: NOW_WEEK + HOUR_MS,
+      fetchedAt: NOW.getTime() - APPEND_INTERVAL_MS + 60_000,
+    });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const upstream = hourlyUpstream();
+
+    const label = await appendWeeklyClose(r2, {
+      now: NOW,
+      fetchPoint: upstream.fetchPoint,
+    });
+
+    assert.match(label, /not due/);
+    assert.deepEqual(upstream.calls, []);
+    assert.deepEqual(r2.puts, []);
+  });
+
+  it("replaces the last point when the latest one is in the same week", async () => {
+    const file = storedAll({ last: NOW_WEEK + 20 * HOUR_MS, fetchedAt: due });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const upstream = hourlyUpstream();
+
+    await appendWeeklyClose(r2, { now: NOW, fetchPoint: upstream.fetchPoint });
+
+    assert.deepEqual(upstream.calls, [NOW.getTime() / 1000]);
+    assert.equal(r2.puts.length, 1);
+    const { key, body, options } = r2.puts[0];
+    assert.equal(key, "data/history-ALL.json");
+    assert.equal(options.httpMetadata.contentType, "application/json");
+    assert.equal(body.timestamps.length, file.timestamps.length);
+    assert.deepEqual(body.timestamps.slice(0, -1), file.timestamps.slice(0, -1));
+    assert.equal(body.timestamps.at(-1), NOW.getTime());
+    assert.equal(body.prices.at(-1), NOW.getTime() / HOUR_MS);
+    assert.equal(body.fetchedAt, "2026-12-08T21:00:00+00:00");
+    assert.equal(body.range, "ALL");
+    assert.equal(body.currency, "usd");
+    assert.equal(validateHistory("ALL", body), null);
+  });
+
+  it("appends a point when the latest one is in a new week", async () => {
+    // Stored on Saturday; the week has ended since.
+    const saturday = NOW_WEEK - 2 * DAY + 20 * HOUR_MS;
+    const file = storedAll({ last: saturday, fetchedAt: due });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const upstream = hourlyUpstream();
+
+    const label = await appendWeeklyClose(r2, {
+      now: NOW,
+      fetchPoint: upstream.fetchPoint,
+    });
+
+    // The latest point, then the last second of the week the file ended in.
+    assert.deepEqual(upstream.calls, [
+      NOW.getTime() / 1000,
+      NOW_WEEK / 1000 - 1,
+    ]);
+    const { body } = r2.puts[0];
+    assert.equal(body.timestamps.length, file.timestamps.length + 1);
+    // The ended week now carries its own close: Sunday 23:00 UTC.
+    assert.equal(
+      new Date(body.timestamps.at(-2)).toISOString(),
+      "2026-12-06T23:00:00.000Z",
+    );
+    assert.equal(body.timestamps.at(-1), NOW.getTime());
+    assert.match(label, /1 added/);
+  });
+
+  it("fills three missing weeks", async () => {
+    const file = storedAll({ last: NOW_WEEK - 4 * WEEK_MS + DAY, fetchedAt: due });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const upstream = hourlyUpstream();
+
+    await appendWeeklyClose(r2, { now: NOW, fetchPoint: upstream.fetchPoint });
+
+    assert.equal(upstream.calls.length, 1 + 1 + 3);
+    const { body } = r2.puts[0];
+    assert.equal(body.timestamps.length, file.timestamps.length + 4);
+    const weeks = body.timestamps.slice(-5).map(isoWeekStart);
+    assert.deepEqual(weeks, [4, 3, 2, 1, 0].map((k) => NOW_WEEK - k * WEEK_MS));
+    // Each filled week closes on its own Sunday 23:00.
+    for (const ts of body.timestamps.slice(-5, -1)) {
+      assert.equal(isoWeekStart(ts) + WEEK_MS - ts, HOUR_MS);
+    }
+    assert.equal(validateHistory("ALL", body), null);
+  });
+
+  it(`accepts ${MAX_MISSING_WEEKS} missing weeks`, async () => {
+    const file = storedAll({
+      last: NOW_WEEK - (MAX_MISSING_WEEKS + 1) * WEEK_MS + DAY,
+      fetchedAt: due,
+    });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const upstream = hourlyUpstream();
+
+    await appendWeeklyClose(r2, { now: NOW, fetchPoint: upstream.fetchPoint });
+
+    assert.equal(r2.puts[0].body.timestamps.length, file.timestamps.length + 9);
+  });
+
+  it("writes nothing when nine weeks are missing", async () => {
+    const file = storedAll({ last: NOW_WEEK - 10 * WEEK_MS + DAY, fetchedAt: due });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const upstream = hourlyUpstream();
+
+    await assert.rejects(
+      appendWeeklyClose(r2, { now: NOW, fetchPoint: upstream.fetchPoint }),
+      /9 weeks missing, at most 8 are filled; reseed/,
+    );
+    assert.deepEqual(upstream.calls, [NOW.getTime() / 1000]);
+    assert.deepEqual(r2.puts, []);
+  });
+
+  it("writes nothing when the file is missing", async () => {
+    const r2 = fakeBucket({});
+    const upstream = hourlyUpstream();
+
+    await assert.rejects(
+      appendWeeklyClose(r2, { now: NOW, fetchPoint: upstream.fetchPoint }),
+      /data\/history-ALL\.json is missing; reseed/,
+    );
+    assert.deepEqual(upstream.calls, []);
+    assert.deepEqual(r2.puts, []);
+  });
+
+  for (const [name, text] of [
+    ["is not JSON", "{\"range\":"],
+    ["has no fetchedAt", JSON.stringify({ range: "ALL" })],
+    [
+      "is cut short at its old end",
+      JSON.stringify(
+        (() => {
+          const f = storedAll({ last: NOW_WEEK - DAY, fetchedAt: due });
+          f.timestamps = f.timestamps.slice(10);
+          f.prices = f.prices.slice(10);
+          return f;
+        })(),
+      ),
+    ],
+  ]) {
+    it(`writes nothing when the stored file ${name}`, async () => {
+      const r2 = fakeBucket({ [HISTORY_ALL_KEY]: text });
+      const upstream = hourlyUpstream();
+
+      await assert.rejects(
+        appendWeeklyClose(r2, { now: NOW, fetchPoint: upstream.fetchPoint }),
+        /history-ALL not written: .*reseed/,
+      );
+      assert.deepEqual(upstream.calls, []);
+      assert.deepEqual(r2.puts, []);
+    });
+  }
+
+  it("skips a week that is empty upstream", async () => {
+    const file = storedAll({ last: NOW_WEEK - 3 * WEEK_MS + DAY, fetchedAt: due });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const emptyWeek = NOW_WEEK - WEEK_MS;
+    const upstream = hourlyUpstream();
+    const fetchPoint = async (sec) => {
+      // Asked for the last second of the empty week, the source answers
+      // with the newest point before it — the week before's close.
+      if (sec === (emptyWeek + WEEK_MS) / 1000 - 1) {
+        return upstream.fetchPoint(emptyWeek / 1000 - 1);
+      }
+      return upstream.fetchPoint(sec);
+    };
+
+    await appendWeeklyClose(r2, { now: NOW, fetchPoint });
+
+    const weeks = r2.puts[0].body.timestamps.slice(-3).map(isoWeekStart);
+    assert.deepEqual(weeks, [
+      NOW_WEEK - 3 * WEEK_MS,
+      NOW_WEEK - 2 * WEEK_MS,
+      NOW_WEEK,
+    ]);
+  });
+
+  it("writes nothing when an upstream request fails", async () => {
+    const file = storedAll({ last: NOW_WEEK - 2 * WEEK_MS + DAY, fetchedAt: due });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    let calls = 0;
+    const fetchPoint = async (sec) => {
+      calls += 1;
+      if (calls === 2) throw new Error("GET … failed: HTTP 503");
+      return hourlyUpstream().fetchPoint(sec);
+    };
+
+    await assert.rejects(
+      appendWeeklyClose(r2, { now: NOW, fetchPoint }),
+      /HTTP 503/,
+    );
+    assert.deepEqual(r2.puts, []);
+  });
+});
+
+describe("validateHistory — ALL", () => {
+  it("accepts a weekly series that starts by 2010-08-01", () => {
+    const file = storedAll({ last: NOW_WEEK, fetchedAt: due });
+    assert.equal(file.timestamps.length, EXPECTED_POINTS.ALL);
+    assert.equal(validateHistory("ALL", file), null);
+  });
+
+  it("requires half of the expected weeks", () => {
+    assert.equal(minPoints("ALL"), 428);
+  });
+
+  it("accepts a first point on 2010-08-01 00:00 UTC and rejects one a millisecond later", () => {
+    const file = storedAll({ last: NOW_WEEK, fetchedAt: due });
+    // Drop the week of 2010-07-26, so the first point may move to the
+    // Sunday that ends it.
+    file.timestamps.splice(1, 1);
+    file.prices.splice(1, 1);
+    file.timestamps[0] = ALL_STARTS_BY;
+    assert.equal(validateHistory("ALL", file), null);
+    file.timestamps[0] = ALL_STARTS_BY + 1;
+    assert.match(
+      validateHistory("ALL", file),
+      /^series starts 2010-08-01T00:00:00\.001Z, after 2010-08-01T00:00:00\.000Z$/,
+    );
+  });
+});
+
+describe("runAll — history-ALL", () => {
+  // mempool.space's answer for the last second of 2026-12-06, captured
+  // 2026-12-08, values untouched: the Sunday 23:00 UTC hourly point.
+  const point = upstreamCapture("mempool-historical-price-point.json");
+  // Monday 2026-12-07 00:30 UTC: the newest point is still last week's.
+  const monday = new Date("2026-12-07T00:30:00Z");
+
+  afterEach(() => mock.restoreAll());
+
+  it("asks mempool.space for the latest point and stores it", async () => {
+    mock.timers.enable({ apis: ["Date"], now: monday });
+    mock.method(console, "log", () => {});
+    mock.method(console, "warn", () => {});
+    mock.method(console, "error", () => {});
+    const saturday = Date.parse("2026-12-05T12:00:00Z");
+    const file = storedAll({
+      last: saturday,
+      fetchedAt: saturday,
+    });
+    const r2 = fakeBucket({ [HISTORY_ALL_KEY]: JSON.stringify(file) });
+    const urls = [];
+    mock.method(globalThis, "fetch", async (url) => {
+      urls.push(String(url));
+      const body = String(url).includes("mempool.space") ? point : {};
+      return { ok: true, status: 200, json: async () => body };
+    });
+
+    await runAll(r2);
+
+    assert.deepEqual(
+      urls.filter((u) => u.includes("mempool.space")),
+      [
+        "https://mempool.space/api/v1/historical-price?currency=USD" +
+          `&timestamp=${monday.getTime() / 1000}`,
+      ],
+    );
+    const written = r2.puts.find((p) => p.key === HISTORY_ALL_KEY).body;
+    assert.equal(written.timestamps.length, file.timestamps.length);
+    assert.equal(written.timestamps.at(-1), 1796598000000);
+    assert.equal(written.prices.at(-1), 45771);
+    assert.equal(written.fetchedAt, "2026-12-07T00:30:00+00:00");
+    assert.equal(r2.puts.find((p) => p.key === HISTORY_ALL_KEY).options.httpMetadata.cacheControl,
+      "public, max-age=3600");
+  });
 });

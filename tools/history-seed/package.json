@@ -1,0 +1,14 @@
+{
+  "name": "bitcoin-dashboard-history-seed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One-off seed of data/history-ALL.json, the weekly closes since 2010, from the full mempool.space price history. The cron-history Worker appends to the file afterwards. Imports the shared bucketing and the Worker's write guard from workers/; no dependencies of its own.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=spec"
+  }
+}

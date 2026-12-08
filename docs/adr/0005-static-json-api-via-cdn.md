@@ -1,8 +1,8 @@
 # ADR-0005 — Client ↔ CDN API: static JSON objects
 
 - **Date:** 2026-05-06
-- **Updated:** 2026-09-13 — v4: `aggregatedHealth` gains `unknown`
-- **Status:** Accepted (v4 — aligned with [ADR-0003](0003-backend-cloudflare-workers-r2.md))
+- **Updated:** 2026-12-08 — v5: `data/history-ALL.json`, weekly closes since 2010
+- **Status:** Accepted (v5 — aligned with [ADR-0003](0003-backend-cloudflare-workers-r2.md))
 - **Decider:** Lixold
 
 ## Version history
@@ -13,6 +13,7 @@
 | v2 | 2026-05-10 | Aligned with ADR-0003 (Cloudflare Workers) |
 | v3 | 2026-08-28 | Time representation stated explicitly (see below) |
 | v4 | 2026-09-13 | `aggregatedHealth` gains `unknown`; node source is BTCNodes.io |
+| v5 | 2026-12-08 | `data/history-ALL.json`: one close per ISO week since 2010 ([ADR-0009](0009-long-range-price-history.md)) |
 
 ## Context
 
@@ -34,6 +35,7 @@ covers three concerns:
 | Fear & Greed | alternative.me direct | Live | 1 h |
 | Hashrate / difficulty | mempool.space direct | Live | 5 min |
 | Price history | CDN `data/history-{range}.json` | Batch | 15–60 min |
+| Long-range price history | CDN `data/history-ALL.json` | Batch | daily |
 | Market snapshot | CDN `data/market.json` | Batch | 15 min |
 | FX rates | CDN `data/fx-rates.json` | Batch | daily |
 | News | CDN `data/news-{lang}.json` | Batch | 15 min |
@@ -50,7 +52,8 @@ Two forms, and no others:
   `YYYY-MM-DDTHH:MM:SS+00:00`, produced by `isoUtcSeconds` in
   `workers/_shared/lib.js`.
 - **Numeric epochs inside data series** are **milliseconds, UTC**. The only
-  such field today is `timestamps` in `history-{range}.json`.
+  such field today is `timestamps` in `history-{range}.json` and
+  `history-ALL.json`.
 
 One documented exception: `athDate` and `atlDate` in `market.json` are passed
 through from CoinGecko unchanged and arrive in the `Z` form with milliseconds
@@ -181,6 +184,49 @@ as numbers. A client may still meet a `null` in any other `market.json`
 field, `volume30d` included.
 
 Currency conversion happens client-side using `fx-rates.json`.
+
+### `data/history-ALL.json`
+
+```text
+{
+  "range": "ALL",
+  "currency": "usd",
+  "fetchedAt": "2026-12-08T21:05:00+00:00",
+  "timestamps": [1279497600000, 1280102400000, …, 1796763600000],
+  "prices": [0.08584, 0.0505, …, 47461]
+}
+```
+
+The shape of the other history files, with `range` `"ALL"`: `timestamps` in
+milliseconds UTC and `prices` in USD, index-aligned, strictly increasing.
+What differs is what a point is (#44,
+[ADR-0009](0009-long-range-price-history.md)):
+
+- **One point per ISO week** — Monday 00:00 UTC up to the next Monday — since
+  the week of 2010-07-19. The point is the **last mempool.space price inside
+  that week, with that price's own timestamp**: a Sunday 23:00 UTC hourly
+  point from 2023 on, a Thursday or Monday 00:00 UTC weekly point before
+  2022, a mix in between. The client must not assume the points are seven
+  days apart or that a week ends where its point is.
+- **A week with no upstream point has no point.** None was missing in the
+  2026-12-08 capture (856 weeks, 856 points), but the series does not invent
+  one if it ever is.
+- **The current, incomplete week carries its latest price**, so the series
+  ends at the most recent price at `fetchedAt`, not at the last finished
+  week. A client that wants finished weeks only drops the last point when its
+  week has not ended.
+- **`fetchedAt` moves once a day.** `tools/history-seed/` writes the file
+  once; `cron-history` rewrites it when `fetchedAt` is a day old, inside its
+  15-minute tick. A healthy file is therefore up to about 24 h 15 min old,
+  and a client must not hold it to the 45-minute staleness of the other
+  history files.
+- **About 860 points and 18 KB** (the example's first two and last pair
+  are the seed of 2026-12-08), one point more each week.
+
+Before it writes, `cron-history` holds the file to the guard of the other
+history files — half of the 856 weeks measured, strictly ascending, finite
+pairs — and to a first point no later than 2010-08-01 00:00 UTC. A file that
+fails is not written.
 
 ### `data/fx-rates.json`
 

@@ -64,7 +64,7 @@ same table, with its reasoning, is in
 
 | Worker | Cron (UTC) | Writes | First run with new code |
 |---|---|---|---|
-| `cron-history` | `*/15 * * * *` | `history-{1D,1W,1M,3M,1Y}.json`, `market.json` | next quarter hour |
+| `cron-history` | `*/15 * * * *` | `history-{1D,1W,1M,3M,1Y}.json`, `market.json`; `history-ALL.json` once a day (section 8) | next quarter hour |
 | `cron-news-en` | `*/15 * * * *` | `news-en.json` | next quarter hour |
 | `cron-news-de` | `*/15 * * * *` | `news-de.json` | next quarter hour |
 | `cron-fx-rates` | `15 16 * * *` | `fx-rates.json` | next 16:15 UTC |
@@ -90,19 +90,20 @@ timestamp moved and the shape is what the change intended.
 `news-*.json` and `network-health.json` carry it as `_meta.fetchedAt`:
 
 ```bash
-for f in market history-1D history-1W history-1M history-3M history-1Y fx-rates news-en news-de network-health; do curl -fsS "https://data.bitcoin-dashboard.app/data/$f.json" | jq -r --arg f "$f" '(.fetchedAt // ._meta.fetchedAt) as $t | "\($f)\t\($t)\t\(((now - ($t | sub("\\+00:00$"; "Z") | fromdateiso8601)) / 60 | floor)) min"'; done
+for f in market history-1D history-1W history-1M history-3M history-1Y history-ALL fx-rates news-en news-de network-health; do curl -fsS "https://data.bitcoin-dashboard.app/data/$f.json" | jq -r --arg f "$f" '(.fetchedAt // ._meta.fetchedAt) as $t | "\($f)\t\($t)\t\(((now - ($t | sub("\\+00:00$"; "Z") | fromdateiso8601)) / 60 | floor)) min"'; done
 ```
 
 On a healthy pipeline the 15-minute files are under 15 minutes old (up to
-about 16 right before a tick), `fx-rates.json` under 24 hours and
-`network-health.json` under 24 hours. A `fetchedAt` from before your deploy
+about 16 right before a tick), `fx-rates.json` under 24 hours,
+`network-health.json` under 24 hours and `history-ALL.json` under about
+24 h 15 min (section 8). A `fetchedAt` from before your deploy
 means the new code has not written yet — or has failed (section 5).
 
 **Top-level shape of every payload** — the keys, to compare with
 what the change was meant to add or remove:
 
 ```bash
-for f in market history-1D history-1W history-1M history-3M history-1Y fx-rates news-en news-de network-health; do curl -fsS "https://data.bitcoin-dashboard.app/data/$f.json" | jq -c --arg f "$f" '{file: $f, keys: keys}'; done
+for f in market history-1D history-1W history-1M history-3M history-1Y history-ALL fx-rates news-en news-de network-health; do curl -fsS "https://data.bitcoin-dashboard.app/data/$f.json" | jq -c --arg f "$f" '{file: $f, keys: keys}'; done
 ```
 
 **Per-Worker spot checks**:
@@ -113,6 +114,10 @@ curl -fsS https://data.bitcoin-dashboard.app/data/market.json | jq '{fetchedAt, 
 
 ```bash
 curl -fsS https://data.bitcoin-dashboard.app/data/history-1D.json | jq '{fetchedAt, points: (.prices | length), first: .timestamps[0], last: .timestamps[-1]}'
+```
+
+```bash
+curl -fsS https://data.bitcoin-dashboard.app/data/history-ALL.json | jq '{fetchedAt, weeks: (.prices | length), first: (.timestamps[0] / 1000 | todate), last: (.timestamps[-1] / 1000 | todate), lastPrice: .prices[-1]}'
 ```
 
 ```bash
@@ -134,7 +139,7 @@ node tools/cdn-watchdog/run.js --dry-run
 ```
 
 It reads every payload listed in `tools/cdn-watchdog/payloads.js` and
-judges age, volume and the types of the fields the app reads. `all 10
+judges age, volume and the types of the fields the app reads. `all 11
 payloads pass` is the verdict to expect after a healthy deploy.
 
 ## 4. A feed or an upstream returns 429
@@ -184,7 +189,8 @@ carries every other feed.
 ## 5. Stale data — Worker failure or upstream outage?
 
 The watchdog opens an issue when a 15-minute payload is older than 45
-minutes or a daily one older than 26 hours (`tools/cdn-watchdog/payloads.js`).
+minutes, a daily one older than 26 hours, or `history-ALL.json` older than
+48 hours (`tools/cdn-watchdog/payloads.js`).
 Its report names a mode per payload; start from it.
 
 **Step 1 — is the CDN serving at all?**
@@ -236,7 +242,8 @@ Worker → *Observability*. Every invocation is sampled (`head_sampling_rate
 
 | Log line | Means |
 |---|---|
-| `history Worker done. successes=6 failures=0` | `cron-history` healthy |
+| `history Worker done. successes=7 failures=0` | `cron-history` healthy — five ranges, `market.json`, and `history-ALL.json` written or not yet due |
+| `history-ALL not written: … reseed it (docs/runbook.md)` | the long-range file is missing, unreadable, invalid or more than eight weeks behind; nothing was written — section 8 |
 | `Task <i> failed:` / `Failed tasks: …` | one range or the snapshot not written; the reason follows (HTTP status, timeout, `not written: …` from the write guard) |
 | `All history/market tasks failed` | nothing written this tick |
 | `[<lang>] Uploaded <n> items from <x>/<y> feeds (failures=<k>)` | news run finished |
@@ -344,8 +351,10 @@ npx wrangler@4 secret list --name bitcoin-dashboard-cron-history
   `data.bitcoin-dashboard.app`; object key `data/market.json` is
   `https://data.bitcoin-dashboard.app/data/market.json`. A missing key
   answers `404`.
-- **Writes:** only the Workers write, through the binding. Each write
-  replaces the object whole; a run that fails before its write leaves the
+- **Writes:** only the Workers write, through the binding — with one
+  exception: `history-ALL.json` is first put there by hand (section 8) and
+  appended by `cron-history` after that. Each write replaces the object
+  whole; a run that fails before its write leaves the
   previous object in place, so a failure shows as age, never as a
   half-written file.
 - **Cache behaviour:** the Workers set `Cache-Control` per file
@@ -367,3 +376,54 @@ npx wrangler@4 r2 object get bitcoin-dashboard-data/data/market.json --remote --
 
 If R2 holds a fresh object and the domain does not serve it, the problem is
 the custom domain or a zone rule, not the Worker.
+
+## 8. The long-range history: seed, upload, reseed
+
+`data/history-ALL.json` holds one close per ISO week since 2010 (#44,
+[ADR-0009](adr/0009-long-range-price-history.md)). The full history behind
+it is too heavy for a free-tier Worker to read, so the file is built once
+on a machine with Node 24 and put on R2 by hand; `cron-history` then keeps
+it current. The same steps reseed it.
+
+**When.** Once, before or right after the merge of #44 and the deploy of
+`cron-history` — until the object exists the watchdog reports
+`history-ALL` as unreachable and the Worker logs `… is missing`. After
+that, only when the Worker says `reseed it`: the object was lost, a stored
+file failed its check, or an outage left more than eight weeks to fill.
+
+**1 — Build the file** (no Cloudflare access needed; one request to
+mempool.space):
+
+```bash
+node tools/history-seed/seed.js --out=history-ALL.json
+```
+
+It prints the number of weeks, the first and last point and the
+`fetchedAt`. Expect a first point of 2010-07-19, a last point within the
+hour, and about 860 weeks, one more for every week after 2026-12-08. A body
+that would fail the Worker's own write guard is refused and nothing is
+written.
+
+**2 — Upload it** (needs Cloudflare access):
+
+```bash
+npx wrangler@4 r2 object put bitcoin-dashboard-data/data/history-ALL.json --remote --file history-ALL.json --content-type application/json --cache-control "public, max-age=3600"
+```
+
+`--remote` is not optional: without it Wrangler 4 writes to a local
+simulation of the bucket and reports success. This step and the next have
+not been run against the live bucket yet: the first upload is the one #44
+leaves to the maintainer. Step 1 was run on 2026-12-08 and wrote 856 weeks.
+
+**3 — Check it on the CDN** with the `history-ALL` spot check of section 3,
+and with the watchdog:
+
+```bash
+node tools/cdn-watchdog/run.js --dry-run
+```
+
+**4 — The next day.** The first append runs at the first quarter hour after
+the uploaded `fetchedAt` is a day old. The file then carries a fresh
+`fetchedAt` and either the same number of weeks with a newer last point
+or one week more. A reseed resets that clock: the Worker leaves a freshly
+uploaded file alone for 24 hours.

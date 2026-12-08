@@ -157,14 +157,17 @@ bitcoin-dashboard/
 │   ├── l10n/                  # ARB localisation files + generated classes
 │   └── main.dart
 ├── workers/                   # Cloudflare Workers (cron-triggered fetchers)
-│   ├── _shared/               # Shared helpers (lib.js, news_pipeline.js)
-│   ├── cron-history/          # CoinGecko → history-*.json + market.json
+│   ├── _shared/               # Shared helpers (lib.js, news_pipeline.js,
+│   │                          # weekly_closes.js)
+│   ├── cron-history/          # CoinGecko → history-*.json + market.json;
+│   │                          # mempool.space → history-ALL.json (daily)
 │   ├── cron-fx-rates/         # ECB → fx-rates.json (daily)
 │   ├── cron-news-en/          # RSS EN → news-en.json
 │   ├── cron-news-de/          # RSS DE → news-de.json
 │   └── cron-network-stats/    # BTC Nodes + mempool.space → network-health.json
 ├── tools/                     # Repository tooling: CDN watchdog, privacy
-│                              # gate, release tools (changelog, notes)
+│                              # gate, release tools (changelog, notes),
+│                              # one-off seed of history-ALL.json
 ├── docs/                      # Requirements, feature notes, roadmap, ADRs
 ├── .github/workflows/         # CI (format, analyze, test, builds, workers),
 │                              # manual Worker deploys, tag-driven releases
