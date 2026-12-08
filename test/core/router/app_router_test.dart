@@ -75,9 +75,7 @@ void main() {
         'the home section', (tester) async {
       // A section with no slice has nothing to show, so it deliberately gets
       // no route (CLAUDE.md §5) — a typed URL must not open surface the
-      // navigation refuses to offer. `news` is the interesting one here: it
-      // was a destination until this section list stopped counting it, so
-      // the link exists in the wild.
+      // navigation refuses to offer.
       for (final section in NavSection.values.where(
         (section) => !section.hasShippedSlice,
       )) {

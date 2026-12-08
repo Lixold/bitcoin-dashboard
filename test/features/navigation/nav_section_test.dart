@@ -3,17 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('NavSection.hasShippedSlice', () {
-    test('Price, Market and Network have shipped their first slice', () {
+    test('Price, Market, Network and News have shipped their first slice', () {
       expect(NavSection.price.hasShippedSlice, isTrue);
       expect(NavSection.market.hasShippedSlice, isTrue);
       expect(NavSection.network.hasShippedSlice, isTrue);
+      expect(NavSection.news.hasShippedSlice, isTrue);
     });
 
-    test('News, Forecast and Miner have not shipped a slice', () {
+    test('Forecast and Miner have not shipped a slice', () {
       // The flag says a slice is merged, not that a screen file exists.
-      // News is declared, localised and has a location; none of that puts
-      // it in the navigation.
-      expect(NavSection.news.hasShippedSlice, isFalse);
+      // Both are declared, localised and have a location; none of that puts
+      // them in the navigation.
       expect(NavSection.forecast.hasShippedSlice, isFalse);
       expect(NavSection.miner.hasShippedSlice, isFalse);
     });
@@ -25,14 +25,15 @@ void main() {
         NavSection.price,
         NavSection.market,
         NavSection.network,
+        NavSection.news,
       ]);
     });
 
-    test('three of the six declared sections have shipped', () {
+    test('four of the six declared sections have shipped', () {
       // Flipping a flag is how a section joins the navigation, so the two
-      // counts are worth pinning: the shipped three, and the six the enum
+      // counts are worth pinning: the shipped four, and the six the enum
       // declares whether they have shipped or not.
-      expect(NavSection.visible(), hasLength(3));
+      expect(NavSection.visible(), hasLength(4));
       expect(NavSection.values, hasLength(6));
     });
   });

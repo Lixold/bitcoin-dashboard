@@ -138,16 +138,10 @@ void main() {
           );
         }
 
-        // News, Forecast and Miner have no shipped slice, so they have no
-        // route and are not destinations — and no "More" entry stands in
-        // for them. Settings is a task, reached from the header gear.
-        for (final absent in const [
-          'News',
-          'Forecast',
-          'Miner',
-          'More',
-          'Settings',
-        ]) {
+        // Forecast and Miner have no shipped slice, so they have no route
+        // and are not destinations — and no "More" entry stands in for
+        // them. Settings is a task, reached from the header gear.
+        for (final absent in const ['Forecast', 'Miner', 'More', 'Settings']) {
           expect(
             _destination(absent),
             findsNothing,

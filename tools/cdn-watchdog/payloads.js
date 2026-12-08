@@ -235,6 +235,35 @@ export const NETWORK_HEALTH_FIELDS = [
   },
 ];
 
+/**
+ * `lib/features/news/domain/news_feed.dart` — `NewsFeed.fromJson` and
+ * `NewsItem.tryParse` (#33).
+ *
+ * The model drops an item whose field is missing or mistyped rather than
+ * failing the list, so a wrong type does not crash the app — it silently
+ * removes headlines from the News section, which is why it is a finding.
+ * `tags` and `description` are in the payload and are not read, so they
+ * are not checked. `_meta.fetchedAt` is the freshness rule's.
+ */
+export const NEWS_FIELDS = [
+  { at: ["_meta"], type: "object" },
+  {
+    at: ["news"],
+    type: "array",
+    items: {
+      type: "object",
+      fields: [
+        { at: ["id"], type: "string" },
+        { at: ["title"], type: "string" },
+        { at: ["url"], type: "string" },
+        { at: ["source"], type: "string" },
+        { at: ["publishedAt"], type: "string" },
+        { at: ["sentiment"], type: "string" },
+      ],
+    },
+  },
+];
+
 // === The table =============================================================
 
 /**
@@ -246,11 +275,6 @@ export const NETWORK_HEALTH_FIELDS = [
  * `volume` is the list of content checks, not only of floors: the type
  * and time-axis checks from #42 sit in it too, because a row is the one
  * place a payload's rules are read.
- *
- * `news-*.json` carries no type check. No Dart model reads it yet, so
- * there is no field list to take from the app; one written from the
- * Worker instead would check the producer against itself. It gets one in
- * the slice that adds the model.
  */
 export const PAYLOADS = [
   {
@@ -344,14 +368,16 @@ function newsRow(language) {
         { at: ["_meta", "fetchedAt"], maxAge: FAST_MAX_AGE, watches: "producer" },
       ],
       volume: [
-        // Two, not five. This floor reports a collapse, not a thin day:
-        // the EN list has legitimately read 1, 3, 4, 5 and 24 over the
-        // last fortnight, and a floor that fires on a quiet Sunday
-        // teaches the reader to ignore the watchdog. What the *product*
-        // needs the list to carry is a different number and a different
-        // issue (#60).
-        minItems(["news"], 2),
+        // Five, for both languages (#175). Since the fill rule the
+        // pipeline tops a quiet day up to ten items from the last 72 h
+        // (ADR-0006), so a thin weekend no longer reaches this floor: a
+        // list below five means feeds failed or went stale, not that the
+        // publishers were quiet. Before the fill rule the EN list read
+        // two to five on every Sunday with all feeds answering, which is
+        // why the floor sat at two.
+        minItems(["news"], 5),
         selfCount(["news"], ["_meta", "itemCount"]),
+        fieldTypes(NEWS_FIELDS),
       ],
     },
   ];

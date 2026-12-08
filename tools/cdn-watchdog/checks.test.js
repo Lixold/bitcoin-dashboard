@@ -39,6 +39,7 @@ import {
   MARKET_FIELDS,
   MINUTE,
   NETWORK_HEALTH_FIELDS,
+  NEWS_FIELDS,
   PAYLOADS,
   SERIES_FUTURE_SLACK,
   SERIES_NEWEST_MAX_AGE,
@@ -597,11 +598,21 @@ describe("the captured payloads of 2026-09-13", () => {
   const results = evaluateAll(PAYLOADS, fetched, CAPTURE_NOW);
   const byKey = Object.fromEntries(results.map((r) => [r.key, r.findings]));
 
-  it("passes every threshold for the nine healthy files", () => {
+  it("passes every threshold for the eight healthy files", () => {
     for (const key of Object.keys(byKey)) {
-      if (key === "network-health") continue;
+      if (key === "network-health" || key === "news-en") continue;
       assert.deepEqual(byKey[key], [], `${key} should be clean`);
     }
+  });
+
+  it("reports the three-item EN list of a Sunday under the fixed 24 h window", () => {
+    // 2026-09-13 was a Sunday, and the EN list carried three items with
+    // every feed answering. Under the fill rule of #175 a list that short
+    // means the feeds failed or went stale, so the floor of five reports
+    // it; the capture predates the rule and is kept untouched.
+    const findings = byKey["news-en"];
+    assert.deepEqual(findings.map((f) => f.mode), ["thin"]);
+    assert.match(findings[0].detail, /carries 3, floor is 5/);
   });
 
   it("catches the null node count that was live at capture time", () => {
@@ -645,7 +656,7 @@ describe("the two failure modes the Definition of Done names", () => {
       result.findings.map((f) => f.mode),
       ["thin"],
     );
-    assert.match(result.findings[0].detail, /carries 0, floor is 2/);
+    assert.match(result.findings[0].detail, /carries 0, floor is 5/);
   });
 
   it("reports a history file whose two arrays drifted apart", () => {
@@ -670,6 +681,8 @@ describe("the field lists", () => {
     "history-1D": HISTORY_FIELDS,
     "fx-rates": FX_FIELDS,
     "network-health": NETWORK_HEALTH_FIELDS,
+    "news-en": NEWS_FIELDS,
+    "news-de": NEWS_FIELDS,
   };
   // `market` resolves against the newest capture: its field list grew
   // with #182, and the 2026-09-13 set predates the fields it added.
@@ -702,6 +715,14 @@ describe("the two checks #42 adds, against the capture", () => {
     });
     assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
     assert.match(findings[0].detail, /prices\[10\]: expected number, got string/);
+  });
+
+  it("reports a headline whose sentiment arrives as a number", () => {
+    const findings = run("news-de", (j) => {
+      j.news[0].sentiment = 1;
+    });
+    assert.deepEqual(findings.map((f) => f.mode), ["malformed"]);
+    assert.match(findings[0].detail, /news\[0\]\.sentiment: expected string, got number/);
   });
 
   it("reports a market figure that arrives as a string", () => {
@@ -834,6 +855,10 @@ describe("the deliberately broken source", () => {
 
     assert.deepEqual(modes["market"], ["stale"]);
     assert.deepEqual(modes["news-en"], ["thin"]);
+    // The capture's own three items already sit below the floor of five
+    // (#175), so the mode alone would not show the injury: the count does.
+    const newsEn = results.find((r) => r.key === "news-en");
+    assert.match(newsEn.findings[0].detail, /carries 0, floor is 5/);
     // network-health carries the capture's own null node count; every
     // other file is served untouched, so a proof run also shows that the
     // healthy ones stay quiet.

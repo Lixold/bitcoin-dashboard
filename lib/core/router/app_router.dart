@@ -6,6 +6,7 @@ import '../../features/navigation/domain/nav_section.dart';
 import '../../features/navigation/presentation/app_shell.dart';
 import '../../features/market/presentation/market_screen.dart';
 import '../../features/network/presentation/network_screen.dart';
+import '../../features/news/presentation/news_screen.dart';
 import '../../features/price/presentation/price_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 
@@ -55,7 +56,7 @@ GoRouter createAppRouter({
     redirect: (context, state) => state.uri.path == '/' ? home : null,
     // No error screen ships in this PR: an unknown deep link lands on the
     // home section instead of a page we have neither a design nor
-    // translations for. `/news`, `/forecast` and `/miner` arrive here for as
+    // translations for. `/forecast` and `/miner` arrive here for as
     // long as they have no slice.
     onException: (context, state, router) => router.go(home),
     routes: [
@@ -113,9 +114,8 @@ Widget _screenFor(NavSection section) => switch (section) {
   NavSection.price => const PriceScreen(),
   NavSection.market => const MarketScreen(),
   NavSection.network => const NetworkScreen(),
-  NavSection.forecast ||
-  NavSection.miner ||
-  NavSection.news => throw StateError(
+  NavSection.news => const NewsScreen(),
+  NavSection.forecast || NavSection.miner => throw StateError(
     'Section ${section.id} has no shipped slice and therefore no branch; '
     'createAppRouter must not have been given it.',
   ),
