@@ -9,6 +9,9 @@
 //   data/history-1D.json, data/history-1W.json, data/history-1M.json,
 //   data/history-3M.json, data/history-1Y.json
 //   data/market.json
+//   data/history-ALL.json — weekly closes since 2010 from mempool.space,
+//     seeded once by tools/history-seed/ and appended here once a day
+//     (#44, ADR-0009). See appendWeeklyClose below.
 //
 // `market.json` also carries `volume30d`, the mean daily volume of the 30
 // days before the current figure, derived from the `total_volumes` of the
@@ -23,11 +26,18 @@
 // `x-cg-demo-api-key` header.
 
 import { getJson, isoUtcSeconds, putJson } from "../../_shared/lib.js";
+import {
+  isoWeekStart,
+  mempoolPoints,
+  WEEK_MS,
+  weeklyCloses,
+} from "../../_shared/weekly_closes.js";
 
 const COINGECKO_BASE = "https://api.coingecko.com/api/v3";
 
 // Range -> CoinGecko `days` parameter. The Demo tier rejects anything beyond
-// 365 days, so no "ALL" entry here (matches the Python script).
+// 365 days, so no "ALL" entry here: `history-ALL.json` comes from
+// mempool.space instead (appendWeeklyClose below).
 const RANGE_TO_DAYS = {
   "1D": "1",
   "1W": "7",
@@ -111,6 +121,12 @@ export function mapPriceSeries(rawPrices) {
  * `test/support/fixtures/history-*.json` (1W and 1M of 2026-09-10, 1D, 3M
  * and 1Y of 2026-11-21) — the same count for each range on every capture:
  * 1D every 5 min, 1W/1M/3M hourly, 1Y daily, each including both ends.
+ *
+ * `ALL` is the weekly series of #44, measured on the mempool.space capture
+ * of 2026-12-08 (`tools/history-seed/fixtures/`): 856 ISO weeks from
+ * the week of 2010-07-19 to the week of the capture. It grows by one a
+ * week; the guard takes half of it, like the others, and `ALL_STARTS_BY`
+ * is the check that catches a series cut short at its old end.
  */
 export const EXPECTED_POINTS = {
   "1D": 288,
@@ -118,7 +134,16 @@ export const EXPECTED_POINTS = {
   "1M": 721,
   "3M": 2161,
   "1Y": 366,
+  ALL: 856,
 };
+
+/**
+ * The latest first timestamp `history-ALL.json` may carry: 2010-08-01
+ * 00:00 UTC. mempool.space's series begins on 2010-07-19; a file that
+ * starts later lost its oldest weeks — the end a truncated upstream body
+ * loses, because the endpoint serves its points newest first.
+ */
+export const ALL_STARTS_BY = Date.UTC(2010, 7, 1);
 
 /**
  * Share of `EXPECTED_POINTS` a payload must reach to be written. Half is
@@ -166,6 +191,10 @@ export function validateHistory(range, payload) {
     if (i > 0 && timestamps[i] <= timestamps[i - 1]) {
       return `timestamps not strictly increasing at index ${i}`;
     }
+  }
+  if (range === "ALL" && timestamps[0] > ALL_STARTS_BY) {
+    return `series starts ${new Date(timestamps[0]).toISOString()}, ` +
+      `after ${new Date(ALL_STARTS_BY).toISOString()}`;
   }
   return null;
 }
@@ -292,10 +321,179 @@ async function fetchMarket(env, volume30d) {
   };
 }
 
+// === Long-range history: the daily append (#44) ============================
+//
+// `history-ALL.json` holds one close per ISO week since 2010. The full
+// mempool.space history is 1.1 MB and takes about 15 ms of CPU to parse and
+// bucket, over the 10 ms a free-tier invocation may spend (ADR-0003), so the
+// file is seeded once from outside (`tools/history-seed/`) and this Worker
+// only ever asks for single points: once a day, inside the 15-minute tick
+// it already has, it reads the stored file, asks for the latest point and
+// folds it in with the same `weeklyCloses` the seed used. ADR-0009 has the
+// reasoning.
+
+/** mempool.space's price history; `&timestamp=<unix s>` asks for one point. */
+const MEMPOOL_PRICE_URL =
+  "https://mempool.space/api/v1/historical-price?currency=USD";
+
+/** The object key of the long-range history, which is also its CDN path. */
+export const HISTORY_ALL_KEY = "data/history-ALL.json";
+
+/**
+ * How old the stored file's `fetchedAt` must be before the append runs
+ * again. A day that fails leaves `fetchedAt` where it was, so the next
+ * 15-minute tick tries again.
+ */
+export const APPEND_INTERVAL_MS = 24 * 3_600_000;
+
+/**
+ * The most empty weeks an append fills, one request each. A gap longer
+ * than this is an outage that a reseed repairs in one request, rather than
+ * one this Worker repairs in many.
+ */
+export const MAX_MISSING_WEEKS = 8;
+
+// Changes once a day; a CDN miss is at most an hour behind the stored file.
+const HISTORY_ALL_CACHE_CONTROL = "public, max-age=3600";
+
+/**
+ * The newest mempool.space point at or before `timestampSec` (unix
+ * seconds), as `{ time: <ms>, price }`. The endpoint answers with the
+ * latest point that is not after the timestamp — measured 2026-12-08 on
+ * both the weekly and the hourly part of the series — so asking for the
+ * last second of a week returns that week's close, or an earlier week's
+ * point when the week is empty.
+ */
+export async function fetchMempoolPoint(timestampSec) {
+  const body = await getJson(`${MEMPOOL_PRICE_URL}&timestamp=${timestampSec}`);
+  const [point] = mempoolPoints(body?.prices);
+  if (!point) {
+    throw new Error(`mempool.space returned no price for ${timestampSec}`);
+  }
+  return point;
+}
+
+/**
+ * The weeks an append has to ask for, given the stored series' newest
+ * timestamp and the latest upstream point (both in ms).
+ *
+ * Returns `{ closeWeeks, missing }`: `closeWeeks` are the week starts
+ * whose close is asked for — the stored file's last week, which the latest
+ * point has left behind and which is closed with its own last point, then
+ * every empty week between it and the latest point's week. `missing`
+ * counts the latter. Both are empty when the latest point is still in the
+ * stored file's last week. Throws when the latest point lies in an earlier
+ * week than the file ends with. Pure.
+ */
+export function weeksToClose(lastTimestamp, latestTime) {
+  const lastWeek = isoWeekStart(lastTimestamp);
+  const latestWeek = isoWeekStart(latestTime);
+  if (latestWeek < lastWeek) {
+    throw new Error(
+      `latest upstream point ${new Date(latestTime).toISOString()} is ` +
+        `older than the stored series' last week`,
+    );
+  }
+  const closeWeeks = [];
+  for (let week = lastWeek; week < latestWeek; week += WEEK_MS) {
+    closeWeeks.push(week);
+  }
+  return { closeWeeks, missing: Math.max(closeWeeks.length - 1, 0) };
+}
+
+/**
+ * Bring `history-ALL.json` up to date, at most once per
+ * `APPEND_INTERVAL_MS`. Returns a label for the run log, or `null` when the
+ * file is not due — a run that wrote nothing is not a success; throws, writing
+ * nothing, when the stored file is missing, unreadable or invalid, when
+ * more than `MAX_MISSING_WEEKS` weeks are missing, or when an upstream
+ * request fails. `now` and `fetchPoint` are injectable for tests.
+ */
+export async function appendWeeklyClose(
+  env,
+  { now = new Date(), fetchPoint = fetchMempoolPoint } = {},
+) {
+  const reseed = "reseed it (docs/runbook.md)";
+  const object = await env.BUCKET.get(HISTORY_ALL_KEY);
+  if (!object) {
+    throw new Error(`history-ALL not written: ${HISTORY_ALL_KEY} is missing; ${reseed}`);
+  }
+  let stored;
+  try {
+    stored = JSON.parse(await object.text());
+  } catch (err) {
+    throw new Error(
+      `history-ALL not written: stored file is not JSON (${err.message}); ${reseed}`,
+    );
+  }
+
+  const fetchedAt = Date.parse(stored?.fetchedAt);
+  if (Number.isNaN(fetchedAt)) {
+    throw new Error(`history-ALL not written: stored fetchedAt is not a timestamp; ${reseed}`);
+  }
+  if (now.getTime() - fetchedAt < APPEND_INTERVAL_MS) {
+    return null;
+  }
+
+  const invalid = validateHistory("ALL", stored);
+  if (invalid) {
+    throw new Error(`history-ALL not written: stored file is invalid (${invalid}); ${reseed}`);
+  }
+
+  const latest = await fetchPoint(Math.floor(now.getTime() / 1000));
+  const last = stored.timestamps[stored.timestamps.length - 1];
+  const { closeWeeks, missing } = weeksToClose(last, latest.time);
+  if (missing > MAX_MISSING_WEEKS) {
+    throw new Error(
+      `history-ALL not written: ${missing} weeks missing, at most ` +
+        `${MAX_MISSING_WEEKS} are filled; ${reseed}`,
+    );
+  }
+
+  // One request per week to close, in order. A week whose answer lies in
+  // an earlier week is empty upstream and stays without a close. An answer
+  // from a later week breaks the contract the append rests on — the newest
+  // point *not after* the timestamp — and would leave every finished week
+  // with a stale close, so it stops the append.
+  const closes = [];
+  for (const week of closeWeeks) {
+    const point = await fetchPoint((week + WEEK_MS) / 1000 - 1);
+    if (point.time >= week + WEEK_MS) {
+      throw new Error(
+        `history-ALL not written: asked for the close of the week of ` +
+          `${new Date(week).toISOString()}, mempool.space answered with ` +
+          `${new Date(point.time).toISOString()}, after it`,
+      );
+    }
+    if (isoWeekStart(point.time) === week) closes.push(point);
+  }
+
+  const { timestamps, prices } = weeklyCloses([
+    ...stored.timestamps.map((time, i) => ({ time, price: stored.prices[i] })),
+    ...closes,
+    latest,
+  ]);
+  const next = {
+    range: "ALL",
+    currency: "usd",
+    fetchedAt: isoUtcSeconds(now),
+    timestamps,
+    prices,
+  };
+  const rejected = validateHistory("ALL", next);
+  if (rejected) {
+    throw new Error(`history-ALL not written: ${rejected}`);
+  }
+  await putJson(env, HISTORY_ALL_KEY, next, HISTORY_ALL_CACHE_CONTROL);
+  return `history-ALL (${timestamps.length - stored.timestamps.length} added)`;
+}
+
 export async function runAll(env) {
   // Per-task isolation — a transient CoinGecko hiccup on one range must not
   // erase the data we already have for the others. Each task is settled
-  // independently; the Worker only throws when literally nothing succeeded.
+  // independently; the Worker only throws when literally nothing was
+  // written. The history-ALL append, not due on all but one tick a day,
+  // counts as skipped on those ticks, not as a success.
   // A payload the write guard rejects fails its task the same way, so the
   // last good file stays on R2.
   const tasks = [];
@@ -346,13 +544,19 @@ export async function runAll(env) {
     })(),
   );
 
+  // The long-range history: a no-op on all but one tick a day, and a task
+  // of its own so a failure there costs no other file.
+  tasks.push(appendWeeklyClose(env));
+
   const results = await Promise.allSettled(tasks);
 
   let successes = 0;
+  let skipped = 0;
   const failures = [];
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
-      successes += 1;
+      if (r.value === null) skipped += 1;
+      else successes += 1;
     } else {
       failures.push(r.reason && r.reason.message ? r.reason.message : String(r.reason));
       console.error(`Task ${i} failed:`, r.reason);
@@ -360,7 +564,8 @@ export async function runAll(env) {
   });
 
   console.log(
-    `history Worker done. successes=${successes} failures=${failures.length}`,
+    `history Worker done. successes=${successes} failures=${failures.length} ` +
+      `skipped=${skipped}`,
   );
   if (failures.length) {
     console.warn(`Failed tasks: ${failures.join("; ")}`);
