@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../settings/data/money_display_provider.dart';
 import '../../../core/format/percent_format.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/evidence_row.dart';
 import '../../../core/widgets/progress_meter.dart';
 import '../../../core/widgets/statement.dart';
+import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/data/money_display_provider.dart';
 import '../domain/ath_distance.dart';
 import '../domain/market_snapshot.dart';
 import 'price_statement_parts.dart';
@@ -63,7 +65,7 @@ class AthStatement extends StatelessWidget {
       // price is not doing.
       figures: distance.verdict == AthVerdict.atOrAbove
           ? null
-          : PriceFigure(
+          : StatementFigure(
               value: formatPercent(locale, distance.percentBelow),
               unit: l10n.priceAthFigureUnit,
             ),
@@ -121,12 +123,12 @@ class _AthEvidence extends ConsumerWidget {
           // out rather than shown under a guessed symbol — and the same
           // while the rate that would convert it is still on its way.
           if (high != null && currency != null && !money.isPending)
-            PriceEvidenceRow(
+            EvidenceRow(
               label: l10n.priceAthEvidenceAth,
               value: money.format(locale, high, from: currency),
             ),
           if (athDate != null)
-            PriceEvidenceRow(
+            EvidenceRow(
               label: l10n.priceAthEvidenceDate,
               value: l10n.priceAthEvidenceDateValue(
                 DateFormat.yMMMd(locale).format(athDate.toLocal()),

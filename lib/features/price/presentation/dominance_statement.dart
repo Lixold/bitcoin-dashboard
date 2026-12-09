@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../settings/data/money_display_provider.dart';
 import '../../../core/format/percent_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/evidence_row.dart';
 import '../../../core/widgets/progress_meter.dart';
 import '../../../core/widgets/statement.dart';
+import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/data/money_display_provider.dart';
 import '../domain/market_dominance.dart';
 import '../domain/market_snapshot.dart';
 import 'price_statement_parts.dart';
@@ -57,7 +59,7 @@ class DominanceStatement extends StatelessWidget {
         badgeLabel: dominance.verdict.badge(l10n),
         tone: tone,
       ),
-      figures: PriceFigure(
+      figures: StatementFigure(
         value: formatPercent(locale, dominance.share),
         unit: '%',
       ),
@@ -112,7 +114,7 @@ class _DominanceEvidence extends ConsumerWidget {
           ),
           if (marketCap != null && currency != null && !money.isPending) ...[
             const SizedBox(height: AppSpacing.s5),
-            PriceEvidenceRow(
+            EvidenceRow(
               label: l10n.priceDominanceEvidenceMarketCap,
               // Short form: twelve digits are not read, they are
               // squinted at. `intl` owns the suffix, which differs by

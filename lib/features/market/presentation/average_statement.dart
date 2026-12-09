@@ -8,10 +8,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/time/clock.dart';
+import '../../../core/widgets/evidence_row.dart';
 import '../../../core/widgets/loading_skeleton.dart';
+import '../../../core/widgets/notice_pill.dart';
 import '../../../core/widgets/statement.dart';
+import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../price/presentation/price_statement_parts.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../data/average_provider.dart';
 import '../domain/long_term_average.dart';
@@ -79,7 +81,7 @@ class AverageStatement extends StatelessWidget {
 
     final notices = <Widget>[
       if (average == null)
-        PriceNoticePill(
+        NoticePill(
           text: l10n
               .marketAverageShortNotice(
                 history.points.length,
@@ -89,7 +91,7 @@ class AverageStatement extends StatelessWidget {
           showAlert: true,
         ),
       if (stale)
-        PriceNoticePill(
+        NoticePill(
           text: l10n
               .marketAverageStaleNotice(
                 _age(l10n, history.ageAt(now)),
@@ -131,7 +133,7 @@ class AverageStatement extends StatelessWidget {
             ),
       figures: average == null
           ? null
-          : PriceFigure(
+          : StatementFigure(
               value:
                   '${formatSignedWholePercent(locale, average.distancePercent)} %',
               unit: l10n.marketAverageUnit,
@@ -211,11 +213,11 @@ class _Evidence extends StatelessWidget {
               ),
             ),
             if (from != null) ...[
-              PriceEvidenceRow(
+              EvidenceRow(
                 label: l10n.marketAveragePriceLabel,
                 value: money.format(locale, average.price, from: from),
               ),
-              PriceEvidenceRow(
+              EvidenceRow(
                 label: l10n.marketAverageAverageLabel,
                 value: money.format(locale, average.average, from: from),
               ),
