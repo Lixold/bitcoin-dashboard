@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/brand_icon.dart';
 import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import 'market_error_block.dart';
 import 'sentiment_sparkline.dart';
 
 // -- Error ------------------------------------------------------------------
@@ -21,66 +18,15 @@ class SentimentError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final l10n = AppL10n.of(context);
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: Statement.proseMaxWidth),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.marketSentimentCategory.toUpperCase(),
-            style: AppTypography.monoCaption.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          Row(
-            children: [
-              BrandIcon(
-                UiGlyph.alert,
-                size: AppSizes.titleGlyph,
-                color: AppColors.warningFor(theme.brightness),
-              ),
-              const SizedBox(width: AppSpacing.s3),
-              Flexible(
-                child: Text(
-                  l10n.marketSentimentErrorTitle,
-                  style: AppTypography.displaySmall.copyWith(
-                    color: scheme.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s3),
-          // Names what still works. One section failing should not read
-          // as the app failing — and this source has nothing to do with
-          // the price or the network figures.
-          Text(
-            l10n.marketSentimentErrorBody,
-            style: AppTypography.bodyLarge.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          OutlinedButton(
-            onPressed: onRetry,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
-              side: BorderSide(color: scheme.outline),
-              shape: const StadiumBorder(),
-            ),
-            child: Text(
-              l10n.marketSentimentRetry.toUpperCase(),
-              style: AppTypography.monoLabel.copyWith(color: scheme.onSurface),
-            ),
-          ),
-        ],
-      ),
+    // The body names what still works: this source has nothing to do with
+    // the price or the network figures.
+    return MarketErrorBlock(
+      category: l10n.marketSentimentCategory,
+      title: l10n.marketSentimentErrorTitle,
+      body: l10n.marketSentimentErrorBody,
+      retryLabel: l10n.marketSentimentRetry,
+      onRetry: onRetry,
     );
   }
 }

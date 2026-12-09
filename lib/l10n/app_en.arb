@@ -979,5 +979,155 @@
   "newsErrorMessage": "The news list is unreachable right now. Price, market and network are not affected.",
   "@newsErrorMessage": {"description": "Body of the error state: what failed and what still works."},
   "newsRetry": "Retry",
-  "@newsRetry": {"description": "Retry button of the error state."}
+  "@newsRetry": {"description": "Retry button of the error state."},
+
+  "marketAverageCategory": "200-week average",
+  "@marketAverageCategory": {
+    "description": "Statement eyebrow in the Market section: the distance of the price to its 200-week average (#35)."
+  },
+  "marketAverageAsOf": "As of {date}",
+  "@marketAverageAsOf": {
+    "description": "Qualifier under the eyebrow: the date of the data, read from the document's fetchedAt.",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "marketAverageUpdatedDaily": "Updated daily",
+  "@marketAverageUpdatedDaily": {
+    "description": "Qualifier under the eyebrow: the document is rewritten once a day, so the statement carries no live dot."
+  },
+  "marketAverageLoadingLabel": "Loading…",
+  "@marketAverageLoadingLabel": {
+    "description": "Qualifier under the eyebrow while the history is on its way."
+  },
+  "marketAverageBandBelow": "Below average",
+  "@marketAverageBandBelow": {
+    "description": "Verdict: the price is under its 200-week average (distance below 0 %)."
+  },
+  "marketAverageBandNear": "Near average",
+  "@marketAverageBandNear": {
+    "description": "Verdict: 0 % to under 50 % above the 200-week average."
+  },
+  "marketAverageBandUsual": "Usual premium",
+  "@marketAverageBandUsual": {
+    "description": "Verdict: 50 % to under 150 % above the 200-week average."
+  },
+  "marketAverageBandStretched": "Stretched",
+  "@marketAverageBandStretched": {
+    "description": "Verdict: 150 % to under 300 % above the 200-week average."
+  },
+  "marketAverageBandExtreme": "Extreme",
+  "@marketAverageBandExtreme": {
+    "description": "Verdict: 300 % or more above the 200-week average."
+  },
+  "marketAverageClaimBelow": "The price is under its long-term average, which has happened in few weeks of its history.",
+  "@marketAverageClaimBelow": {
+    "description": "Insight sentence of the below-average band. Describes the price against its history; never suggests buying, selling or holding."
+  },
+  "marketAverageClaimNear": "The price is less than half above its long-term average, close to what it has cost over the last four years.",
+  "@marketAverageClaimNear": {
+    "description": "Insight sentence of the near-average band. A valuation, never advice."
+  },
+  "marketAverageClaimUsual": "The price is well above its long-term average, in the range it has spent most of its weeks in since 2018.",
+  "@marketAverageClaimUsual": {
+    "description": "Insight sentence of the usual-premium band. A valuation, never advice."
+  },
+  "marketAverageClaimStretched": "The price is far above its long-term average, a distance it has mostly reached in the run-up to cycle peaks.",
+  "@marketAverageClaimStretched": {
+    "description": "Insight sentence of the stretched band. A valuation, never advice."
+  },
+  "marketAverageClaimExtreme": "The price is more than four times its long-term average, a distance reached only around the peaks of earlier cycles.",
+  "@marketAverageClaimExtreme": {
+    "description": "Insight sentence of the extreme band. A valuation, never advice."
+  },
+  "marketAverageInfo": "The 200-week average is the mean of the last 200 weekly closes, about four years. The distance compares the latest price with it. It says nothing about whether buying is sensible.",
+  "@marketAverageInfo": {
+    "description": "Tooltip of the info trigger beside the verdict."
+  },
+  "marketAverageUnit": "to the 200-week average",
+  "@marketAverageUnit": {
+    "description": "Unit under the signed distance figure."
+  },
+  "marketAverageInsightCategory": "Valuation",
+  "@marketAverageInsightCategory": {
+    "description": "Lead word of the insight pill."
+  },
+  "marketAverageEvidenceTitle": "Price against its average",
+  "@marketAverageEvidenceTitle": {
+    "description": "Title of the evidence card."
+  },
+  "marketAveragePriceLabel": "Latest price",
+  "@marketAveragePriceLabel": {
+    "description": "Evidence row: the last point of the weekly series, in the reader's currency."
+  },
+  "marketAverageAverageLabel": "200-week average",
+  "@marketAverageAverageLabel": {
+    "description": "Evidence row: the mean of the last 200 weekly closes, in the reader's currency."
+  },
+  "marketAverageSource": "Mean of the last {window} of {count} weekly closes",
+  "@marketAverageSource": {
+    "description": "Foot of the evidence card: how many closes the average spans, of how many are published.",
+    "placeholders": {
+      "window": { "type": "int" },
+      "count": { "type": "int" }
+    }
+  },
+  "marketAverageShortNotice": "Only {count} weekly closes · {window} needed",
+  "@marketAverageShortNotice": {
+    "description": "Notice pill when the history is too short for the average.",
+    "placeholders": {
+      "count": { "type": "int" },
+      "window": { "type": "int" }
+    }
+  },
+  "marketAverageShortCategory": "Too little history",
+  "@marketAverageShortCategory": {
+    "description": "Lead word of the insight pill when the history is too short."
+  },
+  "marketAverageShortInsight": "The average needs {window} weekly closes and the published history holds {count}, so no distance is stated.",
+  "@marketAverageShortInsight": {
+    "description": "Sentence when the history is too short: why no figure is shown.",
+    "placeholders": {
+      "window": { "type": "int" },
+      "count": { "type": "int" }
+    }
+  },
+  "marketAverageStaleNotice": "Data from {age} · {date}",
+  "@marketAverageStaleNotice": {
+    "description": "Notice pill when the data is older than 48 hours or is a cached copy after a failed fetch.",
+    "placeholders": {
+      "age": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "marketAverageAgeJustNow": "less than an hour ago",
+  "@marketAverageAgeJustNow": {
+    "description": "Age in the stale notice, under one hour."
+  },
+  "marketAverageAgeHours": "{hours} h ago",
+  "@marketAverageAgeHours": {
+    "description": "Age in the stale notice, in whole hours.",
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "marketAverageAgeDays": "{days, plural, =1{1 day ago} other{{days} days ago}}",
+  "@marketAverageAgeDays": {
+    "description": "Age in the stale notice, in whole days.",
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "marketAverageErrorTitle": "Average unavailable",
+  "@marketAverageErrorTitle": {
+    "description": "Title of the error state."
+  },
+  "marketAverageErrorBody": "The published price history could not be reached. The sentiment index above and the live price are not affected.",
+  "@marketAverageErrorBody": {
+    "description": "Body of the error state: what failed and what still works."
+  },
+  "marketAverageRetry": "Retry",
+  "@marketAverageRetry": {
+    "description": "Retry button of the error state."
+  }
 }

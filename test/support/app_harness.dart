@@ -5,6 +5,7 @@ import 'package:bitcoin_dashboard/core/fx/fx_provider.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
 import 'package:bitcoin_dashboard/core/theme/app_theme.dart';
 import 'package:bitcoin_dashboard/core/time/clock.dart';
+import 'package:bitcoin_dashboard/features/market/data/average_provider.dart';
 import 'package:bitcoin_dashboard/features/market/data/sentiment_provider.dart';
 import 'package:bitcoin_dashboard/features/market/domain/sentiment_index.dart';
 import 'package:bitcoin_dashboard/features/network/data/difficulty_provider.dart';
@@ -210,6 +211,9 @@ List<Override> _offlineDefaults() => [
   ),
   marketProvider.overrideWith((ref) => Completer<MarketSnapshot>().future),
   sentimentProvider.overrideWith((ref) => Completer<SentimentIndex>().future),
+  longTermAverageProvider.overrideWith(
+    (ref) => Completer<AverageReading>().future,
+  ),
   fxRatesProvider.overrideWith((ref) => Completer<FxRates>().future),
   // The family, so all six ranges are covered by one entry: a test that
   // taps a range the author did not think about must not reach the CDN.

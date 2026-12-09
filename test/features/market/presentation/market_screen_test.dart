@@ -3,6 +3,7 @@ import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/market/data/sentiment_provider.dart';
 import 'package:bitcoin_dashboard/features/market/domain/sentiment_index.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/market_screen.dart';
+import 'package:bitcoin_dashboard/features/market/presentation/sentiment_section_states.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/sentiment_sparkline.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +56,13 @@ void main() {
       await tester.pump();
 
       expect(find.textContaining('SENTIMENT'), findsWidgets);
-      expect(find.textContaining('LOADING'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SentimentLoading),
+          matching: find.textContaining('LOADING'),
+        ),
+        findsOneWidget,
+      );
       // Nothing to judge yet: no verdict, no sentence, no curve.
       expect(find.byType(StatementVerdict), findsNothing);
       expect(find.byType(InsightPill), findsNothing);
