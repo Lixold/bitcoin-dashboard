@@ -1,3 +1,4 @@
+import 'package:bitcoin_dashboard/core/theme/app_colors.dart';
 import 'package:bitcoin_dashboard/core/theme/app_spacing.dart';
 import 'package:bitcoin_dashboard/core/theme/app_typography.dart';
 import 'package:bitcoin_dashboard/core/widgets/notice_pill.dart';
@@ -48,5 +49,45 @@ void main() {
       caption.style!.letterSpacing,
       AppTypography.pillCaptionLetterSpacing,
     );
+  });
+
+  group('the tone decides outline and text colour', () {
+    Future<(Border, Color?)> pump(WidgetTester tester, NoticeTone tone) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NoticePill(text: 'NOTICE', tone: tone),
+          ),
+        ),
+      );
+      final pill = find.descendant(
+        of: find.byType(NoticePill),
+        matching: find.byType(Container),
+      );
+      final decoration =
+          tester.widget<Container>(pill).decoration! as BoxDecoration;
+      final caption = tester.widget<Text>(find.text('NOTICE'));
+      return (decoration.border! as Border, caption.style!.color);
+    }
+
+    testWidgets('a warning sits in the amber outline', (tester) async {
+      final (border, text) = await pump(tester, NoticeTone.warning);
+      final scheme = Theme.of(
+        tester.element(find.byType(NoticePill)),
+      ).colorScheme;
+
+      expect(border.left.color, AppColors.warningFor(Brightness.light));
+      expect(text, scheme.onSurface);
+    });
+
+    testWidgets('a neutral notice sits in the neutral pair', (tester) async {
+      final (border, text) = await pump(tester, NoticeTone.neutral);
+      final scheme = Theme.of(
+        tester.element(find.byType(NoticePill)),
+      ).colorScheme;
+
+      expect(border.left.color, scheme.outline);
+      expect(text, scheme.onSurfaceVariant);
+    });
   });
 }

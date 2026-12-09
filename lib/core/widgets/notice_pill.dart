@@ -18,7 +18,7 @@ enum NoticeTone {
   neutral,
 
   /// Something is old or missing. Amber outline, as everything that
-  /// qualifies a figure has been so far.
+  /// qualifies a figure has.
   warning,
 }
 

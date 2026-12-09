@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../settings/data/money_display_provider.dart';
 import '../../../core/format/percent_format.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/evidence_row.dart';
 import '../../../core/widgets/progress_meter.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../core/widgets/statement_figure.dart';
-import '../../../core/widgets/evidence_row.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/data/money_display_provider.dart';
 import '../domain/ath_distance.dart';
 import '../domain/market_snapshot.dart';
 import 'price_statement_parts.dart';
