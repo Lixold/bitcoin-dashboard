@@ -2,6 +2,7 @@ import 'package:bitcoin_dashboard/core/http/cdn_client.dart';
 import 'package:bitcoin_dashboard/core/time/clock.dart';
 import 'package:bitcoin_dashboard/features/market/data/average_cache.dart';
 import 'package:bitcoin_dashboard/features/market/data/average_provider.dart';
+import 'package:bitcoin_dashboard/features/price/data/history_cache.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
 import 'package:flutter/material.dart';
@@ -105,11 +106,15 @@ void main() {
       // One document, one entry in the shared box: what this cache writes
       // is what the chart reads, and the other way round.
       const cache = AverageCache();
+      const chart = HistoryCache();
       await cache.write(_all, _start);
-      final stored = await cache.read();
-      expect(stored, isNotNull);
-      expect(stored!.cachedAt, _start);
-      expect(PriceRange.all.cacheKey, 'history-ALL');
+      final seenByChart = await chart.read(PriceRange.all);
+      expect(seenByChart, isNotNull);
+      expect(seenByChart!.cachedAt, _start);
+
+      final later = _start.add(const Duration(hours: 1));
+      await chart.write(PriceRange.all, _all, later);
+      expect((await cache.read())!.cachedAt, later);
     });
   });
 

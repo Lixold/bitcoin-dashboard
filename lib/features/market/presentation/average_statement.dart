@@ -35,13 +35,16 @@ class AverageSection extends ConsumerWidget {
 
     return readingAsync.when(
       loading: () => const AverageLoading(),
-      error: (_, _) => MarketErrorBlock(
-        category: AppL10n.of(context).marketAverageCategory,
-        title: AppL10n.of(context).marketAverageErrorTitle,
-        body: AppL10n.of(context).marketAverageErrorBody,
-        retryLabel: AppL10n.of(context).marketAverageRetry,
-        onRetry: () => ref.invalidate(longTermAverageProvider),
-      ),
+      error: (_, _) {
+        final l10n = AppL10n.of(context);
+        return MarketErrorBlock(
+          category: l10n.marketAverageCategory,
+          title: l10n.marketAverageErrorTitle,
+          body: l10n.marketAverageErrorBody,
+          retryLabel: l10n.marketAverageRetry,
+          onRetry: () => ref.invalidate(longTermAverageProvider),
+        );
+      },
       // The statement states two amounts, and while the rates are still on
       // their way neither can be drawn in the reader's currency: an
       // unconverted one under their symbol is a wrong number. It waits with

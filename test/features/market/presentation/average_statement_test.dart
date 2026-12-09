@@ -1,5 +1,6 @@
 import 'package:bitcoin_dashboard/core/format/money_format.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
+import 'package:bitcoin_dashboard/core/widgets/brand_icon.dart';
 import 'package:bitcoin_dashboard/core/widgets/loading_skeleton.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/market/data/average_provider.dart';
@@ -8,8 +9,10 @@ import 'package:bitcoin_dashboard/features/market/presentation/average_statement
 import 'package:bitcoin_dashboard/features/market/presentation/market_screen.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
+import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import '../../../support/harness.dart';
 
@@ -18,6 +21,13 @@ import '../../../support/harness.dart';
 final PriceHistory _live = PriceHistory.fromJson(
   loadJsonFixture('history-ALL.json'),
 );
+
+/// The capture's day as the category line prints it. The statement dates
+/// `fetchedAt` in local time, so the expectation does too: 21:29 UTC is
+/// already the next day east of UTC+2:30.
+final String _asOf = DateFormat.yMMMd(
+  'en',
+).format(_live.fetchedAt.toLocal()).toUpperCase();
 
 /// Ten hours after the capture's `fetchedAt`: a healthy daily file.
 final DateTime _now = DateTime.utc(2026, 12, 9, 7, 30);
@@ -76,6 +86,13 @@ Finder get _statement => find.byType(AverageStatement);
 
 Finder _inStatement(Finder matching) =>
     find.descendant(of: _statement, matching: matching);
+
+/// The alert glyph inside the statement's notice pills.
+Finder get _alert => _inStatement(
+  find.byWidgetPredicate(
+    (widget) => widget is BrandIcon && widget.glyph == UiGlyph.alert,
+  ),
+);
 
 void main() {
   setUpTestHive();
@@ -189,10 +206,7 @@ void main() {
         longTermAverageProvider.overrideWith(asyncData(_reading(_live))),
       );
 
-      expect(
-        _inStatement(find.textContaining('AS OF DEC 8, 2026')),
-        findsOneWidget,
-      );
+      expect(_inStatement(find.textContaining('AS OF $_asOf')), findsOneWidget);
       expect(_inStatement(find.textContaining('UPDATED DAILY')), findsOne);
       expect(_inStatement(find.byType(LiveDot)), findsNothing);
       expect(_inStatement(find.byType(StatusBadge)), findsNothing);
@@ -329,9 +343,11 @@ void main() {
       );
 
       expect(
-        _inStatement(find.text('DATA FROM 2 DAYS AGO · DEC 8, 2026')),
+        _inStatement(find.text('DATA FROM 2 DAYS AGO · $_asOf')),
         findsOneWidget,
       );
+      // Past the 48 hours a daily file may take, the line earns the glyph.
+      expect(_alert, findsOneWidget);
       // The figures stay: the line dates them, it does not withdraw them.
       expect(_inStatement(find.text('−31 %')), findsOneWidget);
     });
@@ -347,9 +363,50 @@ void main() {
       );
 
       expect(
-        _inStatement(find.text('DATA FROM 10 H AGO · DEC 8, 2026')),
+        _inStatement(find.text('DATA FROM 10 H AGO · $_asOf')),
         findsOneWidget,
       );
+      // Ten hours is inside the daily cadence: a quiet line, no alarm.
+      expect(_alert, findsNothing);
+      expect(_inStatement(find.text('−31 %')), findsOneWidget);
+    });
+  });
+
+  group('on the screen', () {
+    testWidgets('the header pill names the unit and opens the picker', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        longTermAverageProvider.overrideWith(asyncData(_reading(_live))),
+      );
+
+      expect(find.text('USD / BTC'), findsOneWidget);
+      await tester.tap(find.text('USD / BTC'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CurrencyPickerSheet), findsOneWidget);
+    });
+
+    testWidgets('pulling to refresh reads the average again', (tester) async {
+      var reads = 0;
+      await _pump(
+        tester,
+        longTermAverageProvider.overrideWith((ref) {
+          reads++;
+          return Future.value(_reading(_live));
+        }),
+      );
+      expect(reads, 1);
+
+      // The gesture itself is the framework's; what is this screen's is
+      // what the indicator's callback refreshes.
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+
+      expect(reads, 2);
       expect(_inStatement(find.text('−31 %')), findsOneWidget);
     });
   });

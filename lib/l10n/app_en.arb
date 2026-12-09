@@ -1028,15 +1028,15 @@
   "@marketAverageClaimNear": {
     "description": "Insight sentence of the near-average band. A valuation, never advice."
   },
-  "marketAverageClaimUsual": "The price is well above its long-term average, in the range it has spent most of its weeks in since 2018.",
+  "marketAverageClaimUsual": "The price is well above its long-term average, in the range it has spent more weeks in than any other since 2018.",
   "@marketAverageClaimUsual": {
     "description": "Insight sentence of the usual-premium band. A valuation, never advice."
   },
-  "marketAverageClaimStretched": "The price is far above its long-term average, a distance it has mostly reached in the run-up to cycle peaks.",
+  "marketAverageClaimStretched": "The price is far above its long-term average, a distance it has mostly reached in the months around cycle peaks.",
   "@marketAverageClaimStretched": {
     "description": "Insight sentence of the stretched band. A valuation, never advice."
   },
-  "marketAverageClaimExtreme": "The price is more than four times its long-term average, a distance reached only around the peaks of earlier cycles.",
+  "marketAverageClaimExtreme": "The price is four times its long-term average or more, a distance reached only around the peaks of earlier cycles.",
   "@marketAverageClaimExtreme": {
     "description": "Insight sentence of the extreme band. A valuation, never advice."
   },

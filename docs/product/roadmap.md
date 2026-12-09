@@ -56,7 +56,7 @@ shared test harness, and the declared threshold mechanism for statements
 - *Price:* distance to the all-time high and market share; trend statement and
   chart; currency switch and the sats line.
 - *Market:* the sentiment index in five bands with its 30-day history; the
-  200-week average as a floor reference.
+  distance to the 200-week average in five valuation bands.
 - *Network:* fees, mempool, hashrate and difficulty; mining-pool
   concentration; the number of reachable full nodes and the aggregated
   health.

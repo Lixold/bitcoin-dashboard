@@ -35,8 +35,8 @@ as "0 %" and still reads as below the average.
 |---|---|---|---|
 | Below average | −∞ | negative | Under the long-term average, which few weeks of the history have been |
 | Near average | 0 % | neutral | Less than half above it |
-| Usual premium | 50 % | positive | The range most weeks since 2018 have spent in |
-| Stretched | 150 % | warning | A distance mostly reached in the run-up to cycle peaks |
+| Usual premium | 50 % | positive | The range more weeks since 2018 have spent in than any other |
+| Stretched | 150 % | warning | A distance mostly reached in the months around cycle peaks |
 | Extreme | 300 % | negative | Four times the average or more, reached only around earlier peaks |
 
 **Figures.** The distance as a signed whole percent; the latest price and the
