@@ -81,6 +81,7 @@
   "priceRange1M": "1M",
   "priceRange3M": "3M",
   "priceRange1Y": "1J",
+  "priceRangeAll": "ALL",
   "priceTrendLoadingLabel": "Verlauf wird geladen…",
   "priceTrendVerdictUp": "Steigend",
   "priceTrendVerdictFlat": "Seitwärts",
@@ -102,6 +103,10 @@
   },
   "priceTrendInfo": "Die Veränderung misst den ersten gegen den letzten Punkt des Bereichs. Der letzte Punkt ist immer „jetzt“.",
   "priceTrendChartTitle": "Kursverlauf",
+  "priceTrendChartTitleLog": "Kursverlauf · log. Skala",
+  "priceTrendWeeklyCloses": "{count} Wochenschlusskurse",
+  "priceTrendSince": "seit {date}, von {start}",
+  "priceTrendUpdatedDaily": "täglich aktualisiert",
   "priceTrendPoints": "{count} Punkte",
   "@priceTrendPoints": {
     "placeholders": { "count": { "type": "int" } }

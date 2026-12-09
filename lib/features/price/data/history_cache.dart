@@ -5,16 +5,16 @@ import '../domain/price_range.dart';
 
 export '../../../core/http/payload_cache.dart' show CachedPayload;
 
-/// On-device copies of the five `history-{range}.json` documents.
+/// On-device copies of the six `history-{range}.json` documents.
 ///
 /// Storage, envelope and failure behaviour are [PayloadCache]'s. What stays
 /// here are the numbers belonging to these documents — and, unlike
-/// `MarketCache`, the fact that there are five of them.
+/// `MarketCache`, the fact that there are six of them.
 ///
-/// **Five entries, one cache object, no new construct.** Each range gets
+/// **Six entries, one cache object, no new construct.** Each range gets
 /// its own key in the box every cached payload already shares, so
 /// switching to `1W` and back to `1M` costs no second request and no
-/// second box to open and migrate. The five are told apart by
+/// second box to open and migrate. The six are told apart by
 /// [PriceRange.cacheKey].
 class HistoryCache {
   const HistoryCache();
@@ -28,7 +28,14 @@ class HistoryCache {
   ///
   /// Fifteen minutes for every range, which is `market.json`'s number
   /// because it is the same producer on the same run: `cron-history`
-  /// writes all five history documents and the market snapshot together.
+  /// writes all five fast history documents and the market snapshot
+  /// together.
+  ///
+  /// `ALL` takes the same number although its file changes once a day.
+  /// It is rewritten at no fixed hour — when its `fetchedAt` turns a day
+  /// old, inside one of those runs — so a longer TTL would hold yesterday's
+  /// copy for hours after today's was published, to save one 18 kB request
+  /// a quarter of an hour.
   /// A longer TTL for the long ranges would look thrifty and would show
   /// `1Y` as current while a newer copy of it sat on the CDN — the
   /// document is rewritten every quarter of an hour whatever span it

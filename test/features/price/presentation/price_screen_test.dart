@@ -12,16 +12,20 @@ import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
+import 'package:bitcoin_dashboard/features/price/domain/log_price_axis.dart';
 import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
+import 'package:bitcoin_dashboard/features/price/presentation/price_statement_parts.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_trend_chart.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,6 +108,7 @@ void main() {
 
   _sourceTests();
   _trendTests();
+  _allRangeTests();
   _marketTests();
   _currencyTests();
 }
@@ -897,9 +902,7 @@ void _trendTests() {
   });
 
   group('range', () {
-    testWidgets('all five ranges are offered and none is a sixth', (
-      tester,
-    ) async {
+    testWidgets('all six ranges are offered, ALL last', (tester) async {
       useView(tester, TestView.tallPhone);
       await _pumpTrend(
         tester,
@@ -907,12 +910,9 @@ void _trendTests() {
       );
       await tester.pumpAndSettle();
 
-      for (final label in <String>['1D', '1W', '1M', '3M', '1Y']) {
+      for (final label in <String>['1D', '1W', '1M', '3M', '1Y', 'ALL']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
-      // No ALL and no greyed-out "coming soon": the source ends at 365
-      // days, and a tab with nothing behind it is a placeholder.
-      expect(find.text('ALL'), findsNothing);
       expect(
         tester
             .widget<AppSegmentedControl<PriceRange>>(
@@ -1825,3 +1825,388 @@ void _currencyTests() {
 /// glyphs are not this notice's to count.
 Color? _noticeTone(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
+
+// -- The ALL range ------------------------------------------------------------
+
+/// history-ALL.json as the CDN served it on 2026-12-08 at 21:29:37 UTC.
+PriceHistory _allCapture() =>
+    PriceHistory.fromJson(loadJsonFixture('history-ALL.json'));
+
+/// Ten hours after the capture: current for a document written once a day,
+/// and long past the 45 minutes of the fast ranges.
+final DateTime _allFresh = DateTime.utc(2026, 12, 9, 7, 30);
+
+/// Pumps the screen on the ALL range with [money] as the display.
+///
+/// The range is selected by tapping it, as the reader does: the default is
+/// the month, and the selection is the reader's to make.
+Future<void> _pumpAll(
+  WidgetTester tester, {
+  PriceHistory? history,
+  MoneyDisplay? money,
+  DateTime? now,
+  Locale locale = const Locale('en'),
+}) async {
+  await pumpApp(
+    tester,
+    child: const PriceScreen(),
+    locale: locale,
+    now: now ?? _allFresh,
+    overrides: [
+      priceLiveProvider.overrideWith(_oneTick),
+      marketProvider.overrideWith(asyncData(_snapshot())),
+      historyProvider.overrideWith((ref, range) async {
+        if (range == PriceRange.all) return history ?? _allCapture();
+        return Completer<PriceHistory>().future;
+      }),
+      moneyDisplayProvider.overrideWithValue(
+        money ??
+            MoneyDisplay.resolve(wanted: 'USD', rates: null, isLoading: false),
+      ),
+    ],
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('ALL'));
+  await tester.pumpAndSettle();
+}
+
+/// The texts inside the trend chart, in tree order.
+List<String> _chartTexts(WidgetTester tester) => tester
+    .widgetList<Text>(
+      find.descendant(
+        of: find.byType(PriceTrendChart),
+        matching: find.byType(Text),
+      ),
+    )
+    .map((text) => text.data)
+    .whereType<String>()
+    .toList();
+
+void _allRangeTests() {
+  group('ALL', () {
+    testWidgets('states where the price started in 2010 and where it is '
+        'today', (tester) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester);
+
+      // $0.08584 in the week of 2010-07-19 to $47,461 now — the two ends
+      // of the series, as amounts. A percentage of +55 million would be
+      // true and say nothing.
+      expect(find.text('Rising'), findsOneWidget);
+      expect(find.text('UPWARD'), findsOneWidget);
+      expect(find.text(r'$47,461.00'), findsOneWidget);
+      expect(find.text(r'since Jul 19, 2010, from $0.09'), findsOneWidget);
+      expect(
+        find.descendant(of: _movement, matching: find.textContaining('%')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the curve is 856 weekly closes on a log scale', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester);
+
+      final texts = _chartTexts(tester);
+      expect(texts, contains('PRICE HISTORY · LOG SCALE'));
+      expect(texts, contains('856 WEEKLY CLOSES'));
+      expect(texts, contains('JUL 2010'));
+      expect(texts, contains('NOW'));
+    });
+
+    testWidgets('gridlines sit at powers of ten and are labelled in money', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester);
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      expect(data.extraLinesData.horizontalLines.map((line) => line.y), [
+        -1.0,
+        0.0,
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+      ]);
+      final texts = _chartTexts(tester);
+      for (final label in [
+        r'$0.10',
+        r'$1.00',
+        r'$10.00',
+        r'$100',
+        r'$1K',
+        r'$10K',
+        r'$100K',
+      ]) {
+        expect(texts, contains(label), reason: label);
+      }
+      // Never an exponent, and nothing outside the series' range.
+      expect(texts.where((text) => text.contains('^')), isEmpty);
+      expect(texts, isNot(contains(r'$0.01')));
+      expect(texts, isNot(contains(r'$1M')));
+    });
+
+    testWidgets('the 2010 start and today both stand clear of the axis '
+        'floor', (tester) async {
+      // The test the maintainer asked for (#215, decision 3): on a linear
+      // axis the 2010 start would lie on the floor, indistinguishable from
+      // zero. On this one it has a height of its own.
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester);
+
+      final chart = find.byType(LineChart);
+      final data = tester.widget<LineChart>(chart).data;
+      final spots = data.lineBarsData.single.spots;
+      final height = tester.getSize(chart).height;
+      double abovePx(FlSpot spot) =>
+          (spot.y - data.minY) / (data.maxY - data.minY) * height;
+
+      // The plotted values are the logarithms of the real prices.
+      expect(spots.first.y, closeTo(LogPriceAxis.toLog(0.08584)!, 1e-9));
+      expect(spots.last.y, closeTo(LogPriceAxis.toLog(47461)!, 1e-9));
+
+      expect(abovePx(spots.first), greaterThan(12));
+      expect(abovePx(spots.last), greaterThan(abovePx(spots.first) + 80));
+      expect(abovePx(spots.last), lessThan(height - 4));
+    });
+
+    testWidgets('a daily document says so instead of pulsing live', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester);
+
+      expect(
+        find.descendant(
+          of: _movement,
+          matching: find.textContaining('10 H AGO · UPDATED DAILY'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _movement,
+            matching: find.byType(StatementCategory),
+          ),
+          matching: find.byType(LiveDot),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: _movement,
+          matching: find.textContaining('NO UPDATE SINCE'),
+        ),
+        findsNothing,
+        reason: 'ten hours is on time for a daily file',
+      );
+      expect(
+        tester.widget<PriceTrendChart>(find.byType(PriceTrendChart)).tone,
+        TrendChartTone.current,
+      );
+    });
+
+    testWidgets('past 26 hours it says how old it is, and the curve greys', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester, now: DateTime.utc(2026, 12, 10, 0));
+
+      expect(
+        find.descendant(
+          of: _movement,
+          matching: find.textContaining('NO UPDATE SINCE'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<PriceTrendChart>(find.byType(PriceTrendChart)).tone,
+        TrendChartTone.aged,
+      );
+      // 26 h 30 min: stale, not yet the alert glyph of a missed second day.
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _movement,
+            matching: find.byType(PriceNoticePill),
+          ),
+          matching: find.byType(BrandIcon),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('past 48 hours the notice gains the alert glyph', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester, now: DateTime.utc(2026, 12, 10, 22));
+
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _movement,
+            matching: find.byType(PriceNoticePill),
+          ),
+          matching: find.byType(BrandIcon),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('in euros the amounts and the gridlines are converted '
+        'before the log', (tester) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester, money: _inEuros());
+
+      // 47,461 and 0.08584 USD at 0.86088154.
+      expect(find.text('€40,858.30'), findsOneWidget);
+      expect(find.text('since Jul 19, 2010, from €0.07'), findsOneWidget);
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      final spots = data.lineBarsData.single.spots;
+      expect(
+        spots.first.y,
+        closeTo(LogPriceAxis.toLog(0.08584 * 0.86088154)!, 1e-9),
+      );
+      final texts = _chartTexts(tester);
+      expect(texts, containsAll(<String>['€0.10', '€100K']));
+      expect(texts.where((text) => text.contains(r'$')), isEmpty);
+    });
+
+    testWidgets('in German the copy and the amounts follow the locale', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester, money: _inEuros(), locale: const Locale('de'));
+
+      expect(find.text('40.858,30 €'), findsOneWidget);
+      expect(find.text('seit 19. Juli 2010, von 0,07 €'), findsOneWidget);
+      final texts = _chartTexts(tester);
+      expect(texts, contains('KURSVERLAUF · LOG. SKALA'));
+      expect(texts, contains('856 WOCHENSCHLUSSKURSE'));
+      expect(
+        find.descendant(
+          of: _movement,
+          matching: find.textContaining('· TÄGLICH AKTUALISIERT'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the gutter fits the widest gridline label of the locale', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester, money: _inEuros(), locale: const Locale('de'));
+
+      // `100000 €` is the widest label any locale writes for the euro
+      // series; a gutter sized for English cuts or wraps it.
+      final labels = [
+        for (var decade = -1; decade <= 5; decade++)
+          LogPriceAxis.tickLabel(decade, locale: 'de', currency: 'EUR'),
+      ];
+      for (final label in labels) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byType(PriceTrendChart),
+            matching: find.text(label),
+          ),
+        );
+        expect(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(paragraph.size.width + 0.01),
+          reason: '$label must fit its gutter',
+        );
+        expect(
+          paragraph.size.height,
+          paragraph.getMinIntrinsicHeight(double.infinity),
+          reason: '$label must stay on one line',
+        );
+      }
+    });
+
+    testWidgets('while the rates are on their way it waits rather than '
+        'draw dollars under a euro symbol', (tester) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(
+        tester,
+        money: MoneyDisplay.resolve(
+          wanted: 'EUR',
+          rates: null,
+          isLoading: true,
+        ),
+      );
+
+      expect(find.byType(PriceTrendChart), findsNothing);
+      expect(find.text('Loading the history…'.toUpperCase()), findsOneWidget);
+      expect(find.byType(LoadingSkeleton), findsWidgets);
+    });
+
+    testWidgets('a document without a currency states no amount', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      final capture = _allCapture();
+      await _pumpAll(
+        tester,
+        history: PriceHistory(
+          fetchedAt: capture.fetchedAt,
+          points: capture.points,
+        ),
+      );
+
+      // The verdict stands; the amounts and the axis labels, which would
+      // need a symbol nobody published, do not.
+      expect(find.text('Rising'), findsOneWidget);
+      expect(find.text(r'$47,461.00'), findsNothing);
+      expect(_chartTexts(tester), isNot(contains(r'$100K')));
+      expect(find.byType(PriceTrendChart), findsOneWidget);
+    });
+
+    testWidgets('an unreachable document is the shipped error with a retry', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        now: _allFresh,
+        overrides: [
+          priceLiveProvider.overrideWith(_oneTick),
+          marketProvider.overrideWith(asyncData(_snapshot())),
+          historyProvider.overrideWith((ref, range) async {
+            if (range == PriceRange.all) throw const FormatException('no');
+            return _capture('1M');
+          }),
+        ],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ALL'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('History unreachable'), findsOneWidget);
+      expect(find.text('TRY AGAIN'), findsWidgets);
+    });
+
+    testWidgets('the shorter ranges stay linear and unlabelled', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpTrend(
+        tester,
+        histories: {PriceRange.oneMonth: _capture('1M')},
+      );
+      await tester.pumpAndSettle();
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      expect(data.extraLinesData.horizontalLines, isEmpty);
+      expect(data.titlesData.show, isFalse);
+      expect(_chartTexts(tester), contains('PRICE HISTORY'));
+    });
+  });
+}
