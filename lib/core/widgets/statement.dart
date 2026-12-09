@@ -213,7 +213,6 @@ class StatementVerdict extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final toneColor = tone.colorFor(theme.brightness);
 
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -231,8 +230,7 @@ class StatementVerdict extends StatelessWidget {
             color: theme.colorScheme.onSurface,
           ),
         ),
-        if (badgeLabel != null)
-          StatusBadge(label: badgeLabel!, tone: tone, color: toneColor),
+        if (badgeLabel != null) StatusBadge(label: badgeLabel!, tone: tone),
         if (infoLabel != null) InfoTrigger(label: infoLabel!, onTap: onInfo),
       ],
     );
@@ -315,21 +313,20 @@ class _VerdictMarkerPainter extends CustomPainter {
 /// 4.5 : 1 on their own tint (3.55 : 1 for dark neutral), while `onSurface`
 /// stays above 11.5 : 1 on every tint, over the background or the surface,
 /// in both themes. The design system's `StatusBadge` draws the same recipe.
+///
+/// The colour is derived from [tone] on the current brightness, never passed
+/// in beside it, so a badge cannot say one tone and draw another.
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({
-    super.key,
-    required this.label,
-    required this.tone,
-    required this.color,
-  });
+  const StatusBadge({super.key, required this.label, required this.tone});
 
   final String label;
   final StatementTone tone;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = tone.colorFor(theme.brightness);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s3,

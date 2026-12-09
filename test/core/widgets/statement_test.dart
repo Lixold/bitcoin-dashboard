@@ -199,6 +199,51 @@ void main() {
     });
   });
 
+  group('StatusBadge', () {
+    for (final brightness in Brightness.values) {
+      testWidgets('draws its dot and tint from its tone and keeps the word in '
+          'onSurface in the ${brightness.name} theme', (tester) async {
+        for (final tone in StatementTone.values) {
+          await tester.pumpWidget(
+            _harness(
+              StatusBadge(label: 'Word', tone: tone),
+              brightness: brightness,
+            ),
+          );
+
+          final expected = tone.colorFor(brightness);
+          final dot = tester.widget<LiveDot>(
+            find.descendant(
+              of: find.byType(StatusBadge),
+              matching: find.byType(LiveDot),
+            ),
+          );
+          expect(dot.color, expected, reason: '$tone dot');
+
+          // Descendants come outermost first: the first Container is the
+          // pill itself, before the one LiveDot builds for the dot.
+          final pill = tester.widget<Container>(
+            find
+                .descendant(
+                  of: find.byType(StatusBadge),
+                  matching: find.byType(Container),
+                )
+                .first,
+          );
+          final fill = (pill.decoration! as BoxDecoration).color;
+          expect(fill, expected.withValues(alpha: 0.15), reason: '$tone tint');
+
+          // The word never takes the tone: it stays in onSurface.
+          final word = tester.widget<Text>(find.text('WORD'));
+          final scheme = Theme.of(
+            tester.element(find.byType(StatusBadge)),
+          ).colorScheme;
+          expect(word.style!.color, scheme.onSurface, reason: '$tone word');
+        }
+      });
+    }
+  });
+
   group('InsightPill', () {
     testWidgets('prints the category before the sentence', (tester) async {
       await tester.pumpWidget(

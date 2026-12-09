@@ -72,11 +72,7 @@ class NewsRow extends ConsumerWidget {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  StatusBadge(
-                    label: sentiment,
-                    tone: item.sentiment.tone,
-                    color: item.sentiment.tone.colorFor(theme.brightness),
-                  ),
+                  StatusBadge(label: sentiment, tone: item.sentiment.tone),
                 ],
               ),
               const SizedBox(height: AppSpacing.s2),
