@@ -231,6 +231,10 @@
   "@priceRange1D": {
     "description": "Range option. A translation key rather than a literal: German abbreviates day and year as T and J, and the previous version of this control shipped German literals in code."
   },
+  "priceRangeAll": "ALL",
+  "@priceRangeAll": {
+    "description": "Range option for the whole series since 2010. The design system's timeframe label, kept as ALL in German too."
+  },
   "priceTrendLoadingLabel": "Loading the history…",
   "priceTrendVerdictUp": "Rising",
   "priceTrendVerdictFlat": "Sideways",
@@ -261,6 +265,29 @@
   },
   "priceTrendInfo": "The change measures the first against the last point of the range. The last point is always \"now\".",
   "priceTrendChartTitle": "Price history",
+  "priceTrendChartTitleLog": "Price history · log scale",
+  "@priceTrendChartTitleLog": {
+    "description": "Chart title of the ALL range, whose price axis is logarithmic. The scale is named because a reader who takes the curve for a linear one misreads every step of it."
+  },
+  "priceTrendWeeklyCloses": "{count} weekly closes",
+  "@priceTrendWeeklyCloses": {
+    "description": "Point count in the chart header of the ALL range, where each point is the last price of one week. Read from the series.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "priceTrendSince": "since {date}, from {start}",
+  "@priceTrendSince": {
+    "description": "Unit under the ALL figure, which is the latest price. `date` is the first week of the series, `start` the first price as an amount in the display currency.",
+    "placeholders": {
+      "date": { "type": "String" },
+      "start": { "type": "String" }
+    }
+  },
+  "priceTrendUpdatedDaily": "updated daily",
+  "@priceTrendUpdatedDaily": {
+    "description": "Trailing item beside the age of the ALL range, which is rewritten once a day and therefore carries no live dot."
+  },
   "priceTrendPoints": "{count} points",
   "@priceTrendPoints": {
     "description": "Point count in the chart header. It is read from the series, never from a constant — the counts vary by day.",

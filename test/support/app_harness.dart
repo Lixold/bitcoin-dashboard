@@ -211,7 +211,7 @@ List<Override> _offlineDefaults() => [
   marketProvider.overrideWith((ref) => Completer<MarketSnapshot>().future),
   sentimentProvider.overrideWith((ref) => Completer<SentimentIndex>().future),
   fxRatesProvider.overrideWith((ref) => Completer<FxRates>().future),
-  // The family, so all five ranges are covered by one entry: a test that
+  // The family, so all six ranges are covered by one entry: a test that
   // taps a range the author did not think about must not reach the CDN.
   // `Override.origin` of a family override is the family itself, so
   // [_merge] still lets a test replace it.

@@ -30,6 +30,7 @@ notes below.
 |---|---|---|
 | Live price | Binance public API, called by the app; mempool.space `/api/v1/prices` when Binance fails | Every 60 seconds ([ADR-0002](../adr/0002-data-sources-and-apis.md)) |
 | History | `data/history-{range}.json`, from `cron-history` | Ranges 1D, 1W, 1M, 3M, 1Y; a series of timestamps and prices ([ADR-0005](../adr/0005-static-json-api-via-cdn.md)) |
+| Long-range history | `data/history-ALL.json`, seeded once, appended daily by `cron-history` | The `ALL` range: one weekly close since 2010-07-19 ([ADR-0009](../adr/0009-long-range-price-history.md)) |
 | Market snapshot | `data/market.json`, from `cron-history` | Market cap, volume, supply, all-time high and low, Bitcoin dominance |
 | Currency | `data/fx-rates.json`, from `cron-fx-rates` | About 30 currencies, converted on the device |
 
@@ -50,9 +51,27 @@ Binance is skipped for the rest of the session after a 451 or 403 is in
 
 ## Notes
 
-- The ranges follow F01.3. The `ALL` range needs price history beyond the 365
-  days the CoinGecko Demo API serves; that is an open decision (issue #44) and
-  becomes an ADR.
+- The ranges follow F01.3. The `ALL` range reads `history-ALL.json` alone and
+  never falls back to, or splices in, the five shorter ranges (issue #215).
+  It differs from them in four ways:
+  - **A logarithmic price axis.** The series runs from $0.086 to tens of
+    thousands of dollars; on a linear axis everything before 2017 would lie on
+    the floor. The chart plots `log10` of each amount, converted into the
+    display currency first, with a dashed gridline at every power of ten
+    inside the plotted range, labelled as an amount ($0.10 … $100K), never as
+    an exponent. The title says "log scale". 1D to 1Y stay linear and
+    unlabelled.
+  - **Two amounts instead of a percentage.** The figure is the latest close,
+    with "since <first week>, from <first close>" under it; a change of some
+    +55,000,000 % would be true and say nothing. While the exchange rates are
+    still loading the range shows its loading state, and without a `currency`
+    in the file no amount is stated.
+  - **A daily cadence.** The file is rewritten once a day, so the statement
+    carries no live dot and says "updated daily" beside its age. It turns
+    stale after 26 hours and gains the alert glyph after 48, the watchdog's
+    threshold; the other ranges keep 45 minutes and 24 hours.
+  - **Weekly closes.** The chart header counts "weekly closes", not points,
+    and the start label names month and year.
 - The history payload is a price series, not candles. A candlestick view would
   need open, high, low and close values in a payload that does not exist, and
   is not planned.

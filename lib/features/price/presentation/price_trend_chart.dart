@@ -2,11 +2,13 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/format/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../domain/log_price_axis.dart';
 import '../domain/price_history.dart';
 import '../domain/price_range.dart';
 
@@ -36,12 +38,20 @@ enum TrendChartTone {
 /// library offers beyond that answers a question this statement does not
 /// ask. The figure above says what happened — this shows the shape it
 /// happened in.
+///
+/// **The one exception is the logarithmic range** ([PriceScale]). A curve
+/// from ten cents to tens of thousands means nothing without saying which
+/// height is which amount, so `ALL` draws a gridline at each power of ten
+/// in the display currency and labels it with the amount (#215). The
+/// title says the scale is logarithmic, because a reader who takes the
+/// curve for a linear one misreads every step of it.
 class PriceTrendChart extends StatelessWidget {
   const PriceTrendChart({
     super.key,
     required this.history,
     required this.range,
     required this.tone,
+    this.money,
   });
 
   /// Chart height below [AppSpacing.wideLayoutBreakpoint] and at or above
@@ -65,6 +75,25 @@ class PriceTrendChart extends StatelessWidget {
   final PriceHistory history;
   final PriceRange range;
   final TrendChartTone tone;
+
+  /// The display the amounts of a logarithmic range are read in. Linear
+  /// ranges draw no amount and ignore it.
+  ///
+  /// Without it, or without a `currency` on the document, a logarithmic
+  /// curve is drawn in the published numbers and its gridlines stay
+  /// unlabelled: an axis amount under a guessed symbol is a wrong amount.
+  final MoneyDisplay? money;
+
+  /// Width of the gridline labels at the left of a logarithmic chart —
+  /// room for the longest the locales write, `100000 €` in German.
+  static const double axisLabelWidth = 56;
+
+  /// Whether the gridlines of a logarithmic chart carry amounts — only
+  /// where the document names its currency and a display is given.
+  bool get _hasAxisLabels => money != null && history.currency != null;
+
+  /// Whether this chart is drawn on the logarithmic scale.
+  bool get isLogarithmic => range.scale == PriceScale.logarithmic;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +122,10 @@ class PriceTrendChart extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    l10n.priceTrendChartTitle.toUpperCase(),
+                    (isLogarithmic
+                            ? l10n.priceTrendChartTitleLog
+                            : l10n.priceTrendChartTitle)
+                        .toUpperCase(),
                     style: AppTypography.monoCaption.copyWith(
                       color: scheme.onSurface,
                     ),
@@ -104,7 +136,10 @@ class PriceTrendChart extends StatelessWidget {
                 // the counts vary from day to day, and a number that
                 // disagrees with the curve beside it is worse than none.
                 Text(
-                  l10n.priceTrendPoints(points.length).toUpperCase(),
+                  (range.isDaily
+                          ? l10n.priceTrendWeeklyCloses(points.length)
+                          : l10n.priceTrendPoints(points.length))
+                      .toUpperCase(),
                   style: AppTypography.monoLabel.copyWith(
                     color: AppColors.neutralFor(theme.brightness),
                   ),
@@ -114,24 +149,35 @@ class PriceTrendChart extends StatelessWidget {
             const SizedBox(height: AppSpacing.s3),
             SizedBox(
               height: heightFor(width),
-              child: LineChart(_data(points, colour)),
+              child: LineChart(
+                isLogarithmic
+                    ? _logData(theme, locale, points, colour)
+                    : _data(points, colour),
+              ),
             ),
             const SizedBox(height: AppSpacing.s2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    _startLabel(locale, points.first.at),
+            // Under a labelled axis the start label moves in with the
+            // curve, so it names the first point rather than the gutter.
+            Padding(
+              padding: EdgeInsets.only(
+                left: isLogarithmic && _hasAxisLabels ? axisLabelWidth : 0,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(
+                      _startLabel(locale, points.first.at),
+                      style: _axisStyle(theme),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s3),
+                  Text(
+                    l10n.priceTrendNow.toUpperCase(),
                     style: _axisStyle(theme),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Text(
-                  l10n.priceTrendNow.toUpperCase(),
-                  style: _axisStyle(theme),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -162,7 +208,8 @@ class PriceTrendChart extends StatelessWidget {
       PriceRange.oneWeek ||
       PriceRange.oneMonth ||
       PriceRange.threeMonths => DateFormat.MMMd(locale).format(local),
-      PriceRange.oneYear => DateFormat.yMMM(locale).format(local),
+      PriceRange.oneYear ||
+      PriceRange.all => DateFormat.yMMM(locale).format(local),
     }.toUpperCase();
   }
 
@@ -200,31 +247,123 @@ class PriceTrendChart extends StatelessWidget {
       // and a chart that highlights a point on hover promises a reading
       // it then does not give.
       lineTouchData: const LineTouchData(enabled: false),
-      lineBarsData: [
-        LineChartBarData(
-          spots: spots,
-          color: colour,
-          barWidth: lineWidth,
-          // **Never smoothed.** A spline through these points invents
-          // prices between them and rounds off exactly the spikes a
-          // reader is looking for.
-          isCurved: false,
-          isStrokeCapRound: true,
-          dashArray: tone == TrendChartTone.sparse ? const <int>[6, 10] : null,
-          dotData: FlDotData(
-            // The points are drawn only where there are few enough to
-            // count, which is the state where each one is a fact rather
-            // than a pixel.
-            show: tone == TrendChartTone.sparse,
-            getDotPainter: (spot, percent, bar, index) =>
-                FlDotCirclePainter(radius: 3, color: colour, strokeWidth: 0),
-          ),
-          shadow: Shadow(
-            color: colour.withValues(alpha: 0.45),
-            blurRadius: glowBlur,
-          ),
-        ),
-      ],
+      lineBarsData: [_bar(spots, colour)],
     );
   }
+
+  /// The logarithmic curve: `log10` of each amount in the display
+  /// currency, and a labelled gridline at every power of ten inside it.
+  ///
+  /// **The currency is applied before the logarithm**, never after: the
+  /// gridlines are powers of ten of what the reader reads, and the labels
+  /// are amounts the reader can check against the figure above.
+  LineChartData _logData(
+    ThemeData theme,
+    String locale,
+    List<PricePoint> points,
+    Color colour,
+  ) {
+    final currency = history.currency;
+    final display = money;
+    double amountOf(double price) => display == null || currency == null
+        ? price
+        : display.displayedAmount(price, from: currency);
+    final labelCurrency = _hasAxisLabels
+        ? display!.displayedCurrency(currency!)
+        : null;
+
+    final amounts = [for (final point in points) amountOf(point.price)];
+    final spots = <FlSpot>[
+      for (var i = 0; i < points.length; i++)
+        if (LogPriceAxis.toLog(amounts[i]) case final value?)
+          FlSpot(points[i].at.millisecondsSinceEpoch.toDouble(), value),
+    ];
+    // [PriceHistory] keeps only positive prices and the statement draws no
+    // chart for an empty series, so the axis always has a point to fit.
+    final axis = LogPriceAxis.fit(amounts)!;
+    final gridColour = theme.colorScheme.outline;
+
+    return LineChartData(
+      minY: axis.minLog,
+      maxY: axis.maxLog,
+      minX: spots.first.x,
+      maxX: spots.last.x,
+      gridData: const FlGridData(show: false),
+      extraLinesData: ExtraLinesData(
+        horizontalLines: [
+          for (final decade in axis.decades)
+            HorizontalLine(
+              y: decade.toDouble(),
+              color: gridColour,
+              strokeWidth: 1,
+              dashArray: const <int>[3, 4],
+            ),
+        ],
+      ),
+      titlesData: FlTitlesData(
+        topTitles: const AxisTitles(),
+        rightTitles: const AxisTitles(),
+        bottomTitles: const AxisTitles(),
+        leftTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: labelCurrency != null,
+            reservedSize: axisLabelWidth,
+            interval: 1,
+            minIncluded: false,
+            maxIncluded: false,
+            getTitlesWidget: (value, meta) {
+              final decade = value.round();
+              if (labelCurrency == null ||
+                  (value - decade).abs() > 1e-6 ||
+                  !axis.decades.contains(decade)) {
+                return const SizedBox.shrink();
+              }
+              return SideTitleWidget(
+                meta: meta,
+                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                child: Text(
+                  LogPriceAxis.tickLabel(
+                    decade,
+                    locale: locale,
+                    currency: labelCurrency,
+                  ),
+                  style: AppTypography.monoLabel.copyWith(
+                    color: AppColors.neutralFor(theme.brightness),
+                    fontSize: 10,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+      borderData: FlBorderData(show: false),
+      // No touch handling here either: the gridlines are how an amount is
+      // read off this curve, and a tooltip would be a second, finer
+      // reading the design does not give on any other range.
+      lineTouchData: const LineTouchData(enabled: false),
+      lineBarsData: [_bar(spots, colour)],
+    );
+  }
+
+  LineChartBarData _bar(List<FlSpot> spots, Color colour) => LineChartBarData(
+    spots: spots,
+    color: colour,
+    barWidth: lineWidth,
+    // **Never smoothed.** A spline through these points invents
+    // prices between them and rounds off exactly the spikes a
+    // reader is looking for.
+    isCurved: false,
+    isStrokeCapRound: true,
+    dashArray: tone == TrendChartTone.sparse ? const <int>[6, 10] : null,
+    dotData: FlDotData(
+      // The points are drawn only where there are few enough to
+      // count, which is the state where each one is a fact rather
+      // than a pixel.
+      show: tone == TrendChartTone.sparse,
+      getDotPainter: (spot, percent, bar, index) =>
+          FlDotCirclePainter(radius: 3, color: colour, strokeWidth: 0),
+    ),
+    shadow: Shadow(color: colour.withValues(alpha: 0.45), blurRadius: glowBlur),
+  );
 }

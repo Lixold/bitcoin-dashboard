@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/format/money_format.dart';
 import '../../../core/format/percent_format.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/time/clock.dart';
@@ -8,6 +10,7 @@ import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/segmented_control.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/data/money_display_provider.dart';
 import '../data/history_provider.dart';
 import '../domain/market_snapshot.dart';
 import '../domain/price_history.dart';
@@ -34,17 +37,30 @@ class PriceTrendSection extends ConsumerWidget {
     // runs during this build, but a watch that only happens on one branch
     // reads as conditional and is the shape riverpod_lint warns about.
     final now = ref.watch(clockProvider)();
+    // Read on every range for the same reason; only `ALL` renders amounts.
+    final money = ref.watch(moneyDisplayProvider);
 
     return historyAsync.when(
       loading: () => _TrendLoading(range: range),
       // The one state where the range strip goes too: the document behind
       // every range comes from the same place, so a reader who could
-      // switch would only reach the same failure five times. The retry is
+      // switch would only reach the same failure six times. The retry is
       // the way out.
       error: (_, _) =>
           _TrendError(onRetry: () => ref.invalidate(historyProvider(range))),
       data: (history) =>
-          _TrendStatement(history: history, range: range, now: now),
+          // `ALL` states amounts and draws its axis in them, and while the
+          // rates are still on their way no amount can be drawn in the
+          // reader's currency: an unconverted one under their symbol is a
+          // wrong number. The statement waits with the rest of the screen.
+          range == PriceRange.all && money.isPending
+          ? _TrendLoading(range: range)
+          : _TrendStatement(
+              history: history,
+              range: range,
+              now: now,
+              money: money,
+            ),
     );
   }
 }
@@ -68,17 +84,19 @@ class _TrendStatement extends StatelessWidget {
     required this.history,
     required this.range,
     required this.now,
+    required this.money,
   });
 
   final PriceHistory history;
   final PriceRange range;
   final DateTime now;
+  final MoneyDisplay money;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final freshness = history.freshnessAt(now);
+    final freshness = history.freshnessAt(now, range);
     final trend = PriceTrend.from(history);
     final points = history.points.length;
     final tone = trend == null ? StatementTone.warning : trend.band.tone;
@@ -86,10 +104,14 @@ class _TrendStatement extends StatelessWidget {
     return Statement(
       category: StatementCategory(
         label: l10n.priceTrendCategory,
-        isLive: freshness == PayloadFreshness.fresh,
+        // A daily document is current at ten hours old and live at no
+        // age: it carries no live dot, and says how often it is written
+        // so that "10 h ago" reads as on time rather than as late.
+        isLive: freshness == PayloadFreshness.fresh && !range.isDaily,
         trailing: [
           l10n.priceMarketAsOf(priceStamp(locale, history.fetchedAt)),
           priceAge(l10n, history.ageAt(now)),
+          if (range.isDaily) l10n.priceTrendUpdatedDaily,
         ],
       ),
       selection: _RangePicker(selected: range),
@@ -106,6 +128,8 @@ class _TrendStatement extends StatelessWidget {
             ),
       figures: trend == null
           ? null
+          : range == PriceRange.all
+          ? _amounts(l10n, locale)
           : PriceFigure(
               // The sign belongs to the figure: "9.6 %" over a period
               // does not say which way, and this statement is only about
@@ -150,6 +174,7 @@ class _TrendStatement extends StatelessWidget {
                   : freshness == PayloadFreshness.fresh
                   ? TrendChartTone.current
                   : TrendChartTone.aged,
+              money: money,
             ),
     );
   }
@@ -199,13 +224,42 @@ class _TrendStatement extends StatelessWidget {
     );
   }
 
+  /// The `ALL` figure: where the price is now, and where it started.
+  ///
+  /// **Two amounts, not a percentage.** From $0.09 to $47,461 is a change
+  /// of some +55,000,000 %, a figure that is true and reads as nothing.
+  /// The two ends of the series are what the statement claims — "from
+  /// under ten cents to today's price" — so they are what it shows, in
+  /// the reader's currency, converted before anything else is done with
+  /// them.
+  ///
+  /// The start date is the first week's own date, read in UTC: the weeks
+  /// of this document begin on a Monday 00:00 UTC (ADR-0005), and a
+  /// reader west of Greenwich would otherwise be told it began on a
+  /// Sunday. Without a `currency` on the document there is no amount to
+  /// state, and the verdict stands alone.
+  Widget? _amounts(AppL10n l10n, String locale) {
+    final currency = history.currency;
+    if (currency == null) return null;
+    final first = history.points.first;
+    final last = history.points.last;
+    return PriceFigure(
+      value: money.format(locale, last.price, from: currency),
+      unit: l10n.priceTrendSince(
+        DateFormat.yMMMd(locale).format(first.at.toUtc()),
+        money.format(locale, first.price, from: currency),
+      ),
+      unitBelow: true,
+    );
+  }
+
   /// The span the change was measured over, said in the unit that reads.
   String _period(AppL10n l10n, PriceTrend trend) => trend.readsInHours
       ? l10n.priceTrendSpanHours(trend.spanHours)
       : l10n.priceTrendSpanDays(trend.spanDays);
 }
 
-/// The five ranges, as one connected strip across the statement.
+/// The six ranges, as one connected strip across the statement.
 ///
 /// The labels are translation keys rather than literals: German
 /// abbreviates day and year as `T` and `J`, and the placeholder version
@@ -221,7 +275,7 @@ class _RangePicker extends ConsumerWidget {
 
     return Semantics(
       container: true,
-      // Five two-character labels are not a name a screen reader can
+      // Six two- and three-character labels are not a name a screen reader can
       // announce a group by.
       label: l10n.priceTrendRangeLabel,
       child: AppSegmentedControl<PriceRange>(
@@ -244,6 +298,7 @@ class _RangePicker extends ConsumerWidget {
     PriceRange.oneMonth => l10n.priceRange1M,
     PriceRange.threeMonths => l10n.priceRange3M,
     PriceRange.oneYear => l10n.priceRange1Y,
+    PriceRange.all => l10n.priceRangeAll,
   };
 }
 

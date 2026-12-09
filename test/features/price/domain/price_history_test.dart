@@ -1,6 +1,9 @@
 import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
+import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/fixtures.dart';
 
 /// The capture's own stamp, and the moment every age here is measured
 /// against.
@@ -45,6 +48,29 @@ void main() {
       );
 
       expect(history.points.first.price, 78310.0);
+    });
+
+    test('reads the currency the amounts are quoted in', () {
+      expect(PriceHistory.fromJson(_payload()).currency, 'usd');
+    });
+
+    test('a document without a currency says so rather than guessing', () {
+      final json = _payload()..remove('currency');
+
+      expect(PriceHistory.fromJson(json).currency, isNull);
+    });
+
+    test('the captured ALL document reads as 856 weekly closes since 2010', () {
+      final history = PriceHistory.fromJson(
+        loadJsonFixture('history-ALL.json'),
+      );
+
+      expect(history.points, hasLength(856));
+      expect(history.currency, 'usd');
+      expect(history.points.first.at, DateTime.utc(2010, 7, 19));
+      expect(history.points.first.price, 0.08584);
+      expect(history.points.last.price, 47461);
+      expect(history.fetchedAt, DateTime.utc(2026, 12, 8, 21, 29, 37));
     });
 
     test('an empty series is a state, not an error', () {
@@ -119,13 +145,17 @@ void main() {
       final history = PriceHistory.fromJson(_payload());
 
       expect(
-        history.freshnessAt(_fetchedAt.add(const Duration(minutes: 45))),
+        history.freshnessAt(
+          _fetchedAt.add(const Duration(minutes: 45)),
+          PriceRange.oneWeek,
+        ),
         PayloadFreshness.fresh,
         reason: 'the bound is strict — exactly 45 minutes is not yet stale',
       );
       expect(
         history.freshnessAt(
           _fetchedAt.add(const Duration(minutes: 45, seconds: 1)),
+          PriceRange.oneWeek,
         ),
         PayloadFreshness.stale,
       );
@@ -135,12 +165,60 @@ void main() {
       final history = PriceHistory.fromJson(_payload());
 
       expect(
-        history.freshnessAt(_fetchedAt.add(const Duration(hours: 24))),
+        history.freshnessAt(
+          _fetchedAt.add(const Duration(hours: 24)),
+          PriceRange.oneWeek,
+        ),
         PayloadFreshness.stale,
       );
       expect(
         history.freshnessAt(
           _fetchedAt.add(const Duration(hours: 24, seconds: 1)),
+          PriceRange.oneWeek,
+        ),
+        PayloadFreshness.longStale,
+      );
+    });
+
+    test('the daily ALL document is held to a day, not to 45 minutes', () {
+      // A healthy history-ALL.json is up to about 24 h 15 min old
+      // (ADR-0005). Held to the fast ranges' 45 minutes it would read as
+      // stale for most of every day.
+      final history = PriceHistory.fromJson(_payload());
+
+      expect(
+        history.freshnessAt(
+          _fetchedAt.add(const Duration(hours: 24, minutes: 15)),
+          PriceRange.all,
+        ),
+        PayloadFreshness.fresh,
+      );
+      expect(
+        history.freshnessAt(
+          _fetchedAt.add(const Duration(hours: 26)),
+          PriceRange.all,
+        ),
+        PayloadFreshness.fresh,
+        reason: 'the bound is strict — exactly 26 hours is not yet stale',
+      );
+      expect(
+        history.freshnessAt(
+          _fetchedAt.add(const Duration(hours: 26, seconds: 1)),
+          PriceRange.all,
+        ),
+        PayloadFreshness.stale,
+      );
+      expect(
+        history.freshnessAt(
+          _fetchedAt.add(const Duration(hours: 48)),
+          PriceRange.all,
+        ),
+        PayloadFreshness.stale,
+      );
+      expect(
+        history.freshnessAt(
+          _fetchedAt.add(const Duration(hours: 48, seconds: 1)),
+          PriceRange.all,
         ),
         PayloadFreshness.longStale,
       );

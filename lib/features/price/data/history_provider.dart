@@ -50,8 +50,8 @@ final selectedPriceRangeProvider =
 /// screen rather than an outage: the reader keeps the last published
 /// series and is told how old it is.
 ///
-/// **One family, five documents, five cache entries.** The range is the
-/// parameter rather than five providers, because the five differ in
+/// **One family, six documents, six cache entries.** The range is the
+/// parameter rather than six providers, because the six differ in
 /// exactly one thing — which file they read — and because a family is
 /// what lets the screen keep the range it is showing in one place.
 /// Riverpod disposes the ones nobody is watching; the cache is what

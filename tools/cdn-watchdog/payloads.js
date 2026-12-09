@@ -215,6 +215,10 @@ export const MARKET_FIELDS = [
  * drops points from the chart, which is why it is a finding.
  */
 export const HISTORY_FIELDS = [
+  // Read since #215: the ALL range states amounts and converts them from
+  // the currency the file names. Nullable: without it the amounts fall
+  // away and the series still renders.
+  { at: ["currency"], type: "string", nullable: true },
   { at: ["timestamps"], type: "array", nullable: true, items: { type: "number" } },
   { at: ["prices"], type: "array", nullable: true, items: { type: "number" } },
 ];

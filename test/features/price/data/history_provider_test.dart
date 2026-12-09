@@ -102,8 +102,36 @@ void main() {
     // `history-1d.json` is a 404. The file names are case-sensitive, so
     // this is a contract, not a style.
     for (final range in PriceRange.values) {
-      expect(range.path, matches(RegExp(r'^data/history-\d[DWMY]\.json$')));
+      expect(
+        range.path,
+        matches(RegExp(r'^data/history-(\d[DWMY]|ALL)\.json$')),
+      );
     }
+  });
+
+  test('ALL is read from history-ALL.json alone', () async {
+    // Decision 1 of #215: the long range never falls back to, or splices
+    // in, the CoinGecko ranges. One request, one document, its own entry.
+    final cdn = _FakeCdn(
+      payload: <String, dynamic>{
+        'range': 'ALL',
+        'currency': 'usd',
+        'fetchedAt': '2026-12-08T21:29:37+00:00',
+        'timestamps': <Object?>[1279497600000, 1796763600000],
+        'prices': <Object?>[0.08584, 47461],
+      },
+    );
+    final cache = _FakeCache();
+
+    final history = await _read(
+      _container(cdn: cdn, cache: cache),
+      PriceRange.all,
+    );
+
+    expect(cdn.paths, ['data/history-ALL.json']);
+    expect(cache.writes, [PriceRange.all]);
+    expect(history.currency, 'usd');
+    expect(history.points.first.price, 0.08584);
   });
 
   test('fetches when nothing is cached, and stores what it parsed', () async {
@@ -190,7 +218,7 @@ void main() {
 
       expect(cdn.calls, 1);
       expect(
-        history.freshnessAt(_now),
+        history.freshnessAt(_now, PriceRange.oneMonth),
         PayloadFreshness.longStale,
         reason: 'four days old — the screen shows this with the alert glyph',
       );

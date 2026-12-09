@@ -1,4 +1,5 @@
 import 'market_snapshot.dart';
+import 'price_range.dart';
 
 /// One published price, at the moment the producer recorded it.
 class PricePoint {
@@ -16,16 +17,14 @@ class PricePoint {
   final double price;
 }
 
-/// The part of `history-{range}.json` this slice reads.
+/// The part of `history-{range}.json` the trend statement reads.
 ///
 /// The document publishes `range`, `currency`, `fetchedAt`, `timestamps`
 /// and `prices`. `range` is not parsed — the caller asked for a range and
-/// already knows which one — and `currency` is not parsed either, because
-/// nothing this statement renders is an amount: the figure is a
-/// percentage and the chart carries no axis values. The display currency
-/// the rest of the screen converts into therefore never reaches this
-/// document: the curve has the same shape in every currency, and the
-/// change over a range is the same number in all of them.
+/// already knows which one. `currency` is: the five short ranges state a
+/// percentage, which is the same number in every currency, but the `ALL`
+/// range states two amounts and draws its axis in money (#215), and an
+/// amount is converted from the currency its producer published it in.
 ///
 /// **Two ways a payload is unreadable, and they are the only two.**
 /// Without `fetchedAt` nothing on screen can say how old the series is.
@@ -35,7 +34,11 @@ class PricePoint {
 /// a series whose pairing cannot be trusted. Everything else is a state:
 /// a short series and an empty one are rendered, not raised.
 class PriceHistory {
-  const PriceHistory({required this.fetchedAt, required this.points});
+  const PriceHistory({
+    required this.fetchedAt,
+    required this.points,
+    this.currency,
+  });
 
   /// Reads the document published at `data/history-{range}.json`.
   factory PriceHistory.fromJson(Map<String, dynamic> json) {
@@ -84,6 +87,7 @@ class PriceHistory {
       // serialisation.
       fetchedAt: DateTime.parse(fetchedAt).toUtc(),
       points: points,
+      currency: json['currency'] as String?,
     );
   }
 
@@ -94,17 +98,25 @@ class PriceHistory {
   /// The series, oldest first. Empty is a state the screen renders.
   final List<PricePoint> points;
 
-  /// How current this payload is at [now].
+  /// The ISO 4217 code every price is quoted in, as the document writes
+  /// it (`usd`), or `null` when the document does not say.
   ///
-  /// The same two thresholds as `market.json`, and deliberately the same
-  /// constants rather than a copy of the numbers: both documents come out
-  /// of `cron-history` on the same fifteen-minute run, so a second
-  /// definition here would be a second truth about one producer. #52
-  /// derives both from the cadence itself.
-  PayloadFreshness freshnessAt(DateTime now) {
+  /// **Absent is a state, not a guess.** Wherever an amount would need it,
+  /// the amount is left out rather than shown under an assumed symbol —
+  /// the rule the market statements below already follow.
+  final String? currency;
+
+  /// How current this payload is at [now], held to [range]'s cadence.
+  ///
+  /// The five fast ranges share `market.json`'s thresholds — one producer,
+  /// one fifteen-minute run, so a second definition would be a second
+  /// truth about it. The daily `ALL` document has its own
+  /// ([PriceRange.staleAge], [PriceRange.longStaleAge]): held to 45
+  /// minutes, a healthy file would read as stale for most of every day.
+  PayloadFreshness freshnessAt(DateTime now, PriceRange range) {
     final age = ageAt(now);
-    if (age > marketLongStaleAge) return PayloadFreshness.longStale;
-    if (age > marketStaleAge) return PayloadFreshness.stale;
+    if (age > range.longStaleAge) return PayloadFreshness.longStale;
+    if (age > range.staleAge) return PayloadFreshness.stale;
     return PayloadFreshness.fresh;
   }
 
