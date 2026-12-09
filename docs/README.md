@@ -11,7 +11,7 @@ rules, the Definition of Done and conventions are in
 | [`product/`](product/) | [Overview](product/overview.md), [roadmap](product/roadmap.md), [functional](product/functional-requirements.md) and [non-functional](product/non-functional-requirements.md) requirements |
 | [`architecture/`](architecture/) | [System overview](architecture/system-overview.md) |
 | [`adr/`](adr/) | Architecture decisions, the only copy; see the [index](adr/README.md) |
-| [`features/`](features/) | One note per module: [price and charts](features/price-overview-and-charts.md), [on-chain metrics](features/on-chain-metrics.md), [news and sentiment](features/news-and-sentiment.md), [price forecasts](features/price-forecasts.md), [mining calculator](features/mining-calculator.md), [large holders](features/whale-and-smart-money.md), [internationalisation](features/internationalisation.md) |
+| [`features/`](features/) | One note per module: [price and charts](features/price-overview-and-charts.md), [on-chain metrics](features/on-chain-metrics.md), [news and sentiment](features/news-and-sentiment.md), [market valuation](features/market-valuation.md), [price forecasts](features/price-forecasts.md), [mining calculator](features/mining-calculator.md), [large holders](features/whale-and-smart-money.md), [internationalisation](features/internationalisation.md) |
 | [`research/`](research/) | [News feed sources and language strategy](research/news-feed-sources.md) |
 | [`deployment/`](deployment/) | [Distribution](deployment/distribution.md) |
 | [`runbook.md`](runbook.md) | Operating the data pipeline: deploys, verification, 429s, stale data, secret rotation, R2 and the CDN |

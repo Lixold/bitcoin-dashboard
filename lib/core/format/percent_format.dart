@@ -45,3 +45,18 @@ String formatSignedPercent(String locale, double value) {
   if (value < 0) return '−$formatted';
   return formatted;
 }
+
+/// A distance in whole percent, with its sign — the 200-week statement's
+/// figure (#35), where a decimal would claim a precision a four-year mean
+/// does not have.
+///
+/// The same rules as [formatSignedPercent]: the minus is U+2212, and a
+/// figure that rounds to zero takes no sign. A distance of −0.4 % reads
+/// "0", not "−0" — the band beside it still says which side it is on.
+String formatSignedWholePercent(String locale, double value) {
+  final rounded = value.round();
+  final formatted = NumberFormat.decimalPattern(locale).format(rounded.abs());
+  if (rounded > 0) return '+$formatted';
+  if (rounded < 0) return '−$formatted';
+  return formatted;
+}

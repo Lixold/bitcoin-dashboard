@@ -43,6 +43,10 @@ class HistoryCache {
   ///
   /// It is not the staleness threshold. That one asks whether the
   /// producer is still current and lives with the payload.
+  ///
+  /// The 200-week statement reads the same `history-ALL` entry through
+  /// `AverageCache` with a TTL of its own (six hours, #35): one document,
+  /// one entry, and each reader decides how old a copy it accepts.
   static const Duration ttl = Duration(minutes: 15);
 
   Future<CachedPayload?> read(PriceRange range) => _cacheFor(range).read();

@@ -3,28 +3,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_header.dart';
+import '../../settings/data/money_display_provider.dart';
+import '../../settings/presentation/currency_picker_sheet.dart';
+import '../data/average_provider.dart';
 import '../data/sentiment_provider.dart';
+import 'average_statement.dart';
 import 'sentiment_section_states.dart';
 import 'sentiment_statement.dart';
 
-/// Market section — currently one statement: how the mood stands, and how
-/// it sits in its own month.
+/// Market section — two statements: how the mood stands and how it sits in
+/// its own month (#47), and how far the price sits from its 200-week
+/// average (#35).
 ///
 /// The other market figures (dominance, market capitalisation) already
 /// ship inside the price screen from #30 and are deliberately not
-/// repeated here; the 200-week average and the combined valuation signal
-/// are #35 and are not stubbed. A section with one finished statement is
-/// the shape CLAUDE.md §5 asks for.
+/// repeated here. The composite market status (F02.1) is phase 4 and is
+/// not stubbed.
 class MarketScreen extends ConsumerWidget {
   const MarketScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sentimentAsync = ref.watch(sentimentProvider);
+    final money = ref.watch(moneyDisplayProvider);
 
     return SafeArea(
       child: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(sentimentProvider),
+        onRefresh: () async {
+          ref
+            ..invalidate(sentimentProvider)
+            ..invalidate(longTermAverageProvider);
+        },
         child: LayoutBuilder(
           builder: (context, constraints) {
             final horizontalPad =
@@ -45,10 +54,13 @@ class MarketScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // No currency pill: the index is a dimensionless
-                      // number on a 0–100 scale, which no fiat unit
-                      // applies to.
-                      const AppHeader(currency: null),
+                      // The pill names the unit the 200-week statement's
+                      // two amounts are in, and opens the sheet that
+                      // changes it — as on the price screen.
+                      AppHeader(
+                        currency: money.currency,
+                        onCurrencyTap: () => CurrencyPickerSheet.show(context),
+                      ),
                       const SizedBox(height: AppSpacing.s6),
                       sentimentAsync.when(
                         loading: () => const SentimentLoading(),
@@ -57,6 +69,8 @@ class MarketScreen extends ConsumerWidget {
                         ),
                         data: (index) => SentimentStatement(index: index),
                       ),
+                      const SizedBox(height: AppSpacing.s7),
+                      const AverageSection(),
                     ],
                   ),
                 ),
