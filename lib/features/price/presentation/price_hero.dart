@@ -10,6 +10,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/statement.dart';
+import '../../../core/widgets/notice_pill.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/price_tick.dart';
 import '../domain/sats_quote.dart';
@@ -228,13 +229,13 @@ Widget? _fxNotice(
       return null;
 
     case MoneyDisplayState.source:
-      return PriceNoticePill(
+      return NoticePill(
         text: l10n.priceFxSourceCurrency.toUpperCase(),
-        tone: PriceNoticeTone.neutral,
+        tone: NoticeTone.neutral,
       );
 
     case MoneyDisplayState.unavailable:
-      return PriceNoticePill(
+      return NoticePill(
         text: l10n.priceFxUnavailable.toUpperCase(),
         showAlert: true,
       );
@@ -242,7 +243,7 @@ Widget? _fxNotice(
     case MoneyDisplayState.converted:
       final rates = money.rates!;
       if (rates.isStaleAt(now)) {
-        return PriceNoticePill(
+        return NoticePill(
           text: l10n.priceFxStale(rates.ageAt(now).inDays).toUpperCase(),
           showAlert: true,
         );
@@ -260,10 +261,7 @@ Widget? _fxNotice(
               date,
               time,
             );
-      return PriceNoticePill(
-        text: text.toUpperCase(),
-        tone: PriceNoticeTone.neutral,
-      );
+      return NoticePill(text: text.toUpperCase(), tone: NoticeTone.neutral);
   }
 }
 

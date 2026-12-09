@@ -9,6 +9,8 @@ import '../../../core/time/clock.dart';
 import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/segmented_control.dart';
 import '../../../core/widgets/statement.dart';
+import '../../../core/widgets/statement_figure.dart';
+import '../../../core/widgets/notice_pill.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../data/history_provider.dart';
@@ -130,7 +132,7 @@ class _TrendStatement extends StatelessWidget {
           ? null
           : range == PriceRange.all
           ? _amounts(l10n, locale)
-          : PriceFigure(
+          : StatementFigure(
               // The sign belongs to the figure: "9.6 %" over a period
               // does not say which way, and this statement is only about
               // which way.
@@ -193,12 +195,12 @@ class _TrendStatement extends StatelessWidget {
   ) {
     final notices = <Widget>[
       if (points == 0)
-        PriceNoticePill(
+        NoticePill(
           text: l10n.priceTrendEmptyNotice.toUpperCase(),
           showAlert: true,
         )
       else if (trend == null)
-        PriceNoticePill(
+        NoticePill(
           text: l10n
               .priceTrendSparseNotice(points, PriceTrend.minPoints)
               .toUpperCase(),
@@ -243,7 +245,7 @@ class _TrendStatement extends StatelessWidget {
     if (currency == null) return null;
     final first = history.points.first;
     final last = history.points.last;
-    return PriceFigure(
+    return StatementFigure(
       value: money.format(locale, last.price, from: currency),
       unit: l10n.priceTrendSince(
         DateFormat.yMMMd(locale).format(first.at.toUtc()),

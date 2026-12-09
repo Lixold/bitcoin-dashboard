@@ -8,6 +8,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/progress_meter.dart';
 import '../../../core/widgets/statement.dart';
+import '../../../core/widgets/statement_figure.dart';
+import '../../../core/widgets/evidence_row.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/market_snapshot.dart';
 import '../domain/trading_volume.dart';
@@ -62,7 +64,7 @@ class VolumeStatement extends StatelessWidget {
       // The unit names the real window. A mean over 29 days reads as a
       // 29-day average and nothing on screen calls it a 30-day one
       // (`volume30d.days`, ADR-0005).
-      figures: PriceFigure(
+      figures: StatementFigure(
         value: '${formatSignedPercent(locale, change)} %',
         unit: change > 0
             ? l10n.priceVolumeUnitAbove(volume.days)
@@ -134,7 +136,7 @@ class _VolumeEvidence extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.s5),
           ],
-          PriceEvidenceRow(
+          EvidenceRow(
             label: l10n.priceVolumeEvidenceWindow,
             value: volume.isFullWindow
                 ? l10n.priceVolumeEvidenceWindowFull(volume.days)

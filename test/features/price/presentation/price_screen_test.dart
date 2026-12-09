@@ -9,6 +9,7 @@ import 'package:bitcoin_dashboard/core/widgets/loading_skeleton.dart';
 import 'package:bitcoin_dashboard/core/widgets/progress_meter.dart';
 import 'package:bitcoin_dashboard/core/widgets/segmented_control.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
+import 'package:bitcoin_dashboard/core/widgets/notice_pill.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
@@ -19,7 +20,6 @@ import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
-import 'package:bitcoin_dashboard/features/price/presentation/price_statement_parts.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_trend_chart.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
@@ -2030,10 +2030,7 @@ void _allRangeTests() {
       // 26 h 30 min: stale, not yet the alert glyph of a missed second day.
       expect(
         find.descendant(
-          of: find.descendant(
-            of: _movement,
-            matching: find.byType(PriceNoticePill),
-          ),
+          of: find.descendant(of: _movement, matching: find.byType(NoticePill)),
           matching: find.byType(BrandIcon),
         ),
         findsNothing,
@@ -2048,10 +2045,7 @@ void _allRangeTests() {
 
       expect(
         find.descendant(
-          of: find.descendant(
-            of: _movement,
-            matching: find.byType(PriceNoticePill),
-          ),
+          of: find.descendant(of: _movement, matching: find.byType(NoticePill)),
           matching: find.byType(BrandIcon),
         ),
         findsOneWidget,
