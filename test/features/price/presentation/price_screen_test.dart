@@ -9,10 +9,10 @@ import 'package:bitcoin_dashboard/core/widgets/loading_skeleton.dart';
 import 'package:bitcoin_dashboard/core/widgets/progress_meter.dart';
 import 'package:bitcoin_dashboard/core/widgets/segmented_control.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
-import 'package:bitcoin_dashboard/features/price/domain/log_price_axis.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
+import 'package:bitcoin_dashboard/features/price/domain/log_price_axis.dart';
 import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
@@ -25,6 +25,7 @@ import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -2095,6 +2096,38 @@ void _allRangeTests() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the gutter fits the widest gridline label of the locale', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester, money: _inEuros(), locale: const Locale('de'));
+
+      // `100000 €` is the widest label any locale writes for the euro
+      // series; a gutter sized for English cuts or wraps it.
+      final labels = [
+        for (var decade = -1; decade <= 5; decade++)
+          LogPriceAxis.tickLabel(decade, locale: 'de', currency: 'EUR'),
+      ];
+      for (final label in labels) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byType(PriceTrendChart),
+            matching: find.text(label),
+          ),
+        );
+        expect(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(paragraph.size.width + 0.01),
+          reason: '$label must fit its gutter',
+        );
+        expect(
+          paragraph.size.height,
+          paragraph.getMinIntrinsicHeight(double.infinity),
+          reason: '$label must stay on one line',
+        );
+      }
     });
 
     testWidgets('while the rates are on their way it waits rather than '

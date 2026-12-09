@@ -46,7 +46,7 @@ last week.
 |---|---|---|---|
 | F01.1 | Live Bitcoin price in USD and in the chosen home currency at the same time | Price, coloured direction indicator (▲/▼) and the percentage change today | High |
 | F01.2 | Sats per fiat unit: "1 € = X sats" | How much Bitcoin does a small amount buy? More tangible than "BTC = 95,000 USD" | High |
-| F01.3 | Price history chart (1D, 1W, 1M, 3M, 1Y, all) | The chart takes the colour of the trend in the chosen range, with "+X % in this period" | High |
+| F01.3 | Price history chart (1D, 1W, 1M, 3M, 1Y, all) | The chart takes the colour of the trend in the chosen range, with "+X % in this period"; the whole history ("all") states its first and its latest price instead, on a logarithmic axis | High |
 | F01.4 | Percentage change against reference points (24 h, 7 d, 30 d, 1 y) | Actively commented, e.g. "strongest week in three months" | Medium |
 | F01.5 | Market capitalisation, 24-hour volume and circulating supply | Volume relative to market cap: is the market active or quiet today? | Medium |
 | F01.6 | All common fiat currencies (EUR, USD, GBP, CHF, JPY, KRW, AUD, CAD, BRL, CNY, INR, MXN, SEK, NOK, TRY, …) | — | High |

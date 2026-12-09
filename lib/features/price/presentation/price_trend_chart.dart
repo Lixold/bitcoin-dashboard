@@ -1,6 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/format/money_format.dart';
 import '../../../core/theme/app_colors.dart';
@@ -84,9 +84,36 @@ class PriceTrendChart extends StatelessWidget {
   /// unlabelled: an axis amount under a guessed symbol is a wrong amount.
   final MoneyDisplay? money;
 
-  /// Width of the gridline labels at the left of a logarithmic chart —
-  /// room for the longest the locales write, `100000 €` in German.
-  static const double axisLabelWidth = 56;
+  /// Space between a gridline label and the plot of a logarithmic chart.
+  ///
+  /// The gutter itself is not a constant: it is measured from the labels
+  /// the chart is about to draw ([gutterFor]), because their width depends
+  /// on the locale, the currency and the platform's monospace font —
+  /// `100000 CHF` in German is half as wide again as `$100K` in English.
+  static const double axisLabelGap = AppSpacing.s2;
+
+  /// Width the gridline labels of a logarithmic chart take at the left:
+  /// the widest of [labels] laid out on one line in [style], plus
+  /// [axisLabelGap], rounded up to a whole pixel.
+  static double gutterFor(
+    Iterable<String> labels, {
+    required TextStyle style,
+    required TextScaler textScaler,
+    required TextDirection textDirection,
+  }) {
+    var widest = 0.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: textDirection,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    return (widest + axisLabelGap).ceilToDouble();
+  }
 
   /// Whether the gridlines of a logarithmic chart carry amounts — only
   /// where the document names its currency and a display is given.
@@ -104,6 +131,20 @@ class PriceTrendChart extends StatelessWidget {
     final points = history.points;
     final colour = _colour(theme);
     final width = MediaQuery.sizeOf(context).width;
+    final log = isLogarithmic ? _logCurve(locale) : null;
+    final labelStyle = _gridLabelStyle(theme);
+    final labels = log?.labels;
+    final gutter = labels == null
+        ? 0.0
+        : gutterFor(
+            labels.values,
+            // The label renders through [Text], which merges its style
+            // into the ambient one; measure with the same merge, or the
+            // font family the gutter is measured in is not the one drawn.
+            style: DefaultTextStyle.of(context).style.merge(labelStyle),
+            textScaler: MediaQuery.textScalerOf(context),
+            textDirection: Directionality.of(context),
+          );
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: Statement.evidenceMaxWidth),
@@ -150,18 +191,16 @@ class PriceTrendChart extends StatelessWidget {
             SizedBox(
               height: heightFor(width),
               child: LineChart(
-                isLogarithmic
-                    ? _logData(theme, locale, points, colour)
-                    : _data(points, colour),
+                log == null
+                    ? _data(points, colour)
+                    : _logData(theme, log, gutter, labelStyle, colour),
               ),
             ),
             const SizedBox(height: AppSpacing.s2),
             // Under a labelled axis the start label moves in with the
             // curve, so it names the first point rather than the gutter.
             Padding(
-              padding: EdgeInsets.only(
-                left: isLogarithmic && _hasAxisLabels ? axisLabelWidth : 0,
-              ),
+              padding: EdgeInsets.only(left: gutter),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -184,6 +223,9 @@ class PriceTrendChart extends StatelessWidget {
       ),
     );
   }
+
+  TextStyle _gridLabelStyle(ThemeData theme) => AppTypography.monoLabel
+      .copyWith(color: AppColors.neutralFor(theme.brightness));
 
   TextStyle _axisStyle(ThemeData theme) => AppTypography.monoLabel.copyWith(
     color: AppColors.neutralFor(theme.brightness),
@@ -252,17 +294,14 @@ class PriceTrendChart extends StatelessWidget {
   }
 
   /// The logarithmic curve: `log10` of each amount in the display
-  /// currency, and a labelled gridline at every power of ten inside it.
+  /// currency, the axis fitted to those amounts, and the label of every
+  /// gridline — `null` where the chart draws its gridlines unlabelled.
   ///
   /// **The currency is applied before the logarithm**, never after: the
   /// gridlines are powers of ten of what the reader reads, and the labels
   /// are amounts the reader can check against the figure above.
-  LineChartData _logData(
-    ThemeData theme,
-    String locale,
-    List<PricePoint> points,
-    Color colour,
-  ) {
+  _LogCurve _logCurve(String locale) {
+    final points = history.points;
     final currency = history.currency;
     final display = money;
     double amountOf(double price) => display == null || currency == null
@@ -281,17 +320,44 @@ class PriceTrendChart extends StatelessWidget {
     // [PriceHistory] keeps only positive prices and the statement draws no
     // chart for an empty series, so the axis always has a point to fit.
     final axis = LogPriceAxis.fit(amounts)!;
+    return _LogCurve(
+      spots: spots,
+      axis: axis,
+      labels: labelCurrency == null
+          ? null
+          : {
+              for (final decade in axis.decades)
+                decade: LogPriceAxis.tickLabel(
+                  decade,
+                  locale: locale,
+                  currency: labelCurrency,
+                ),
+            },
+    );
+  }
+
+  LineChartData _logData(
+    ThemeData theme,
+    _LogCurve log,
+    double gutter,
+    TextStyle labelStyle,
+    Color colour,
+  ) {
+    final labels = log.labels;
     final gridColour = theme.colorScheme.outline;
 
     return LineChartData(
-      minY: axis.minLog,
-      maxY: axis.maxLog,
-      minX: spots.first.x,
-      maxX: spots.last.x,
+      minY: log.axis.minLog,
+      maxY: log.axis.maxLog,
+      minX: log.spots.first.x,
+      maxX: log.spots.last.x,
       gridData: const FlGridData(show: false),
       extraLinesData: ExtraLinesData(
+        // Under the curve: the gridlines are the scale it is read against,
+        // not a mark drawn across it.
+        extraLinesOnTop: false,
         horizontalLines: [
-          for (final decade in axis.decades)
+          for (final decade in log.axis.decades)
             HorizontalLine(
               y: decade.toDouble(),
               color: gridColour,
@@ -306,31 +372,26 @@ class PriceTrendChart extends StatelessWidget {
         bottomTitles: const AxisTitles(),
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
-            showTitles: labelCurrency != null,
-            reservedSize: axisLabelWidth,
+            showTitles: labels != null,
+            reservedSize: gutter,
             interval: 1,
             minIncluded: false,
             maxIncluded: false,
             getTitlesWidget: (value, meta) {
               final decade = value.round();
-              if (labelCurrency == null ||
-                  (value - decade).abs() > 1e-6 ||
-                  !axis.decades.contains(decade)) {
-                return const SizedBox.shrink();
-              }
+              final label = (value - decade).abs() > 1e-6
+                  ? null
+                  : labels?[decade];
+              if (label == null) return const SizedBox.shrink();
               return SideTitleWidget(
                 meta: meta,
+                space: axisLabelGap,
                 fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
                 child: Text(
-                  LogPriceAxis.tickLabel(
-                    decade,
-                    locale: locale,
-                    currency: labelCurrency,
-                  ),
-                  style: AppTypography.monoLabel.copyWith(
-                    color: AppColors.neutralFor(theme.brightness),
-                    fontSize: 10,
-                  ),
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: labelStyle,
                 ),
               );
             },
@@ -342,7 +403,7 @@ class PriceTrendChart extends StatelessWidget {
       // read off this curve, and a tooltip would be a second, finer
       // reading the design does not give on any other range.
       lineTouchData: const LineTouchData(enabled: false),
-      lineBarsData: [_bar(spots, colour)],
+      lineBarsData: [_bar(log.spots, colour)],
     );
   }
 
@@ -366,4 +427,18 @@ class PriceTrendChart extends StatelessWidget {
     ),
     shadow: Shadow(color: colour.withValues(alpha: 0.45), blurRadius: glowBlur),
   );
+}
+
+/// What a logarithmic chart draws: the curve in `log10`, the axis fitted
+/// to it, and the label of each gridline, if the gridlines carry any.
+class _LogCurve {
+  const _LogCurve({
+    required this.spots,
+    required this.axis,
+    required this.labels,
+  });
+
+  final List<FlSpot> spots;
+  final LogPriceAxis axis;
+  final Map<int, String>? labels;
 }

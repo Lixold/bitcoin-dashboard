@@ -81,12 +81,12 @@ void main() {
         for (final point in history.points) point.price,
       ])!;
 
-      // $0.0505 in October 2010 to $123,270 in 2025: the gridlines are the
+      // $0.0505 in the week of 2010-07-26 to $123,270 in 2025: the gridlines are the
       // seven the issue names, $0.10 to $100K, and none outside them.
       expect(axis.decades, [-1, 0, 1, 2, 3, 4, 5]);
       // The 2010 start and today both sit clear of the floor and the top.
-      final start = axis.fraction(_log10(history.points.first.price));
-      final today = axis.fraction(_log10(history.points.last.price));
+      final start = _fraction(axis, _log10(history.points.first.price));
+      final today = _fraction(axis, _log10(history.points.last.price));
       expect(start, greaterThan(0.08));
       expect(today, lessThan(0.95));
       expect(today, greaterThan(start));
@@ -100,16 +100,6 @@ void main() {
 
       expect(axis.minLog, lessThan(_log10(0.0505 * rate)));
       expect(axis.decades, [-1, 0, 1, 2, 3, 4, 5]);
-    });
-  });
-
-  group('fraction', () {
-    test('reads 0 on the floor and 1 at the top', () {
-      const axis = LogPriceAxis(minLog: -2, maxLog: 6, decades: []);
-
-      expect(axis.fraction(-2), 0);
-      expect(axis.fraction(2), 0.5);
-      expect(axis.fraction(6), 1);
     });
   });
 
@@ -135,3 +125,8 @@ void main() {
     });
   });
 }
+
+/// Where [value] — already a `log10` — sits between the floor and the top
+/// of [axis]: 0 on the floor, 1 at the top.
+double _fraction(LogPriceAxis axis, double value) =>
+    (value - axis.minLog) / (axis.maxLog - axis.minLog);

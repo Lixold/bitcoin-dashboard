@@ -108,8 +108,4 @@ class LogPriceAxis {
         ? formatMoney(locale, amount, currency)
         : formatMoneyCompact(locale, amount, currency);
   }
-
-  /// Where [value] — already a `log10` — sits between the floor and the
-  /// top of the plot: 0 on the floor, 1 at the top.
-  double fraction(double value) => (value - minLog) / (maxLog - minLog);
 }
