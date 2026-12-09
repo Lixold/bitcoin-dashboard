@@ -308,6 +308,13 @@ class _VerdictMarkerPainter extends CustomPainter {
 }
 
 /// The pill next to the verdict, restating it in a short phrase.
+///
+/// The tone sits on the dot and the 15 % tint only. The word is
+/// [AppTypography.monoCaption] in `onSurface`, at its full 0.1em tracking,
+/// never in the tone colour: several signal colours as text fall below
+/// 4.5 : 1 on their own tint (3.55 : 1 for dark neutral), while `onSurface`
+/// stays above 11.5 : 1 on every tint, over the background or the surface,
+/// in both themes. The design system's `StatusBadge` draws the same recipe.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({
     super.key,
