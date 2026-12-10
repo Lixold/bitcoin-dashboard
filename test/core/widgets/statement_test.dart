@@ -87,6 +87,28 @@ void main() {
       expect(stamp.dy, greaterThan(subject.dy));
       expect(stamp.dx, subject.dx);
     });
+
+    testWidgets('sets the qualifiers in the neutral colour unless told '
+        'they report a failure', (tester) async {
+      for (final (tone, expected) in [
+        (StatementTone.neutral, AppColors.neutralFor(Brightness.light)),
+        (StatementTone.negative, AppColors.negativeFor(Brightness.light)),
+      ]) {
+        await tester.pumpWidget(
+          _harness(
+            StatementCategory(
+              label: 'Subject',
+              trailing: const ['Could not fetch'],
+              trailingTone: tone,
+            ),
+            brightness: Brightness.light,
+          ),
+        );
+
+        final line = tester.widget<Text>(find.text('COULD NOT FETCH'));
+        expect(line.style?.color, expected, reason: '$tone');
+      }
+    });
   });
 
   group('StatementVerdict', () {

@@ -129,6 +129,14 @@ void main() {
     });
   });
 
+  group('quotesStablecoin', () {
+    test('is true for the dollar stablecoin and nothing else', () {
+      expect(_tick('BTCUSDT').quotesStablecoin, isTrue);
+      expect(_tick('BTCUSD').quotesStablecoin, isFalse);
+      expect(_tick('BTCEUR').quotesStablecoin, isFalse);
+    });
+  });
+
   group('source', () {
     test('only mempool.space dates its own price', () {
       expect(PriceSource.binance.statesItsOwnTime, isFalse);

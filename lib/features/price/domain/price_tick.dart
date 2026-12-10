@@ -144,6 +144,13 @@ class PriceTick {
     return quote.isEmpty ? symbol : '$_base/$quote';
   }
 
+  /// Whether the pair is quoted in the dollar stablecoin rather than in
+  /// dollars — the case where [quoteCurrency] reports `USD` for a market
+  /// that is not one, and the screen says so (#229).
+  bool get quotesStablecoin => symbol.endsWith(_stablecoin);
+
+  static const String _stablecoin = 'USDT';
+
   /// [quoteCurrency] for a pair the app has not observed yet.
   ///
   /// The screen has to name a currency before the first tick arrives —
@@ -153,7 +160,7 @@ class PriceTick {
     final quote = symbol.startsWith(_base)
         ? symbol.substring(_base.length)
         : symbol;
-    return quote == 'USDT' ? 'USD' : quote;
+    return quote == _stablecoin ? 'USD' : quote;
   }
 
   /// When this price was observed, in UTC: the moment the Binance answer

@@ -17,33 +17,13 @@
   "navNews": "News",
 
   "priceLive": "Live price",
-  "priceHeroLabel": "Live price · {timestamp}",
-  "@priceHeroLabel": {
-    "placeholders": {
-      "timestamp": { "type": "String" }
-    }
+  "@priceLive": {
+    "description": "Statement eyebrow of the live price, shown uppercased. The line under it carries the time of the price, its source and, for the mempool.space fallback, its age."
   },
   "priceLastUpdated": "Last updated {time}",
   "@priceLastUpdated": {
     "placeholders": {
       "time": { "type": "String" }
-    }
-  },
-  "priceSource": "{source} · {pair}",
-  "@priceSource": {
-    "description": "Line under the live price label naming where the price came from, for a source whose price is live by construction (Binance). `source` is the source's proper name, `pair` the market it quoted, e.g. \"Binance · BTC/USDT\".",
-    "placeholders": {
-      "source": { "type": "String" },
-      "pair": { "type": "String" }
-    }
-  },
-  "priceSourceAged": "{source} · {pair} · {age}",
-  "@priceSourceAged": {
-    "description": "The same line for a source that dates its own price (the mempool.space fallback), with the price's age, e.g. \"mempool.space · BTC/USD · 4 min ago\". `age` is one of the priceMarketAge* strings.",
-    "placeholders": {
-      "source": { "type": "String" },
-      "pair": { "type": "String" },
-      "age": { "type": "String" }
     }
   },
   "priceLoading": "Loading price…",
@@ -325,23 +305,6 @@
       "sats": { "type": "String" }
     }
   },
-  "priceFxAsOf": "ECB rate of {date} · {time} UTC",
-  "@priceFxAsOf": {
-    "description": "Dates the rate the amounts were converted with. The time is stated in UTC because that is the zone the ECB publishes in and the zone the stamp is kept in.",
-    "placeholders": {
-      "date": { "type": "String" },
-      "time": { "type": "String" }
-    }
-  },
-  "priceFxAsOfWeekday": "ECB rate of {weekday}, {date} · {time} UTC",
-  "@priceFxAsOfWeekday": {
-    "description": "priceFxAsOf for a rate that is not from today. The weekday is what explains the gap: the ECB publishes on working days only, so a Friday rate is the current one all weekend.",
-    "placeholders": {
-      "weekday": { "type": "String" },
-      "date": { "type": "String" },
-      "time": { "type": "String" }
-    }
-  },
   "priceFxStale": "Rate {days} days old · amounts may differ",
   "@priceFxStale": {
     "description": "Shown once the rate has outlived four days, which means the ECB skipped a working day. The amounts stay on screen. `days` is never below four here, so the plural always holds.",
@@ -353,9 +316,39 @@
   "@priceFxUnavailable": {
     "description": "The rates could not be read. Amounts stay in the currency the sources publish, which is USD for both of them. The reader's setting is untouched and applies again as soon as a rate arrives."
   },
-  "priceFxSourceCurrency": "Source currency · no conversion needed",
-  "@priceFxSourceCurrency": {
-    "description": "Shown when the reader's currency is the one the data already arrives in. No rate was used, so there is no rate to date."
+  "priceOriginConversionCategory": "Conversion",
+  "@priceOriginConversionCategory": {
+    "description": "Insight category of the sentence under the live price when the amount was converted into the reader's currency."
+  },
+  "priceOriginSourceCategory": "Source",
+  "@priceOriginSourceCategory": {
+    "description": "Insight category of the sentence under the live price when the amount is in the currency the market quotes."
+  },
+  "priceOriginConverted": "The price comes from the {pair} market on {source} and is converted into {currency} with the European Central Bank's reference rates of {date}.",
+  "@priceOriginConverted": {
+    "description": "Under the live price, when it was converted. `pair` is the market as written, e.g. BTC/USDT; `source` the source's proper name; `currency` the ISO code of the reader's currency; `date` the day the ECB published the rate, with the weekday when that is not today.",
+    "placeholders": {
+      "pair": { "type": "String" },
+      "source": { "type": "String" },
+      "currency": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "priceOriginStablecoin": "The price comes from the {pair} market on {source}. USDT is pegged to the US dollar and shown as USD, so no conversion is needed.",
+  "@priceOriginStablecoin": {
+    "description": "Under the live price, when the reader picked USD and the market is quoted in the dollar stablecoin USDT.",
+    "placeholders": {
+      "pair": { "type": "String" },
+      "source": { "type": "String" }
+    }
+  },
+  "priceOriginMarket": "The price comes from the {pair} market on {source}.",
+  "@priceOriginMarket": {
+    "description": "Under the live price, when it is shown in the currency the market quotes: a USD pair in USD, or a conversion that could not be made (an amber notice says so beside it).",
+    "placeholders": {
+      "pair": { "type": "String" },
+      "source": { "type": "String" }
+    }
   },
 
   "currencyPair": "{currency} / BTC",
