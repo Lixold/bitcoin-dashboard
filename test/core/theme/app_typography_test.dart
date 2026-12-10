@@ -59,6 +59,14 @@ void main() {
       expect(AppTypography.monoValue.fontSize, 14);
     });
 
+    test('typed input is mono at 16 px, the design system input', () {
+      expect(AppTypography.monoInput.fontSize, 16);
+      expect(
+        AppTypography.monoInput.fontFamilyFallback,
+        AppTypography.monoStack,
+      );
+    });
+
     test('the body ramp is 16 / 14 / 13, the platform sizes', () {
       // #82 decided this direction: the design system took the
       // repository's sizes, the repository did not take the mockups'
