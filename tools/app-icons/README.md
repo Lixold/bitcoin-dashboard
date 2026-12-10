@@ -15,7 +15,7 @@ When the design system changes the mark, pull it into `assets/logos/`
 tools/app-icons/render.sh
 ```
 
-It needs `rsvg-convert` from librsvg (`brew install librsvg`,
+It needs `rsvg-convert` from librsvg 2.52 or later (`brew install librsvg`,
 `apt-get install librsvg2-bin`) and Flutter. Commit everything it changes.
 `test/core/widgets/platform_icon_hygiene_test.dart` fails when an icon is
 missing, is the Flutter template again, or when `web/favicon.svg` no longer
@@ -29,7 +29,7 @@ The exact commands are in `render.sh`. Every image is rendered from
 | File | Drawn as | Used for |
 |---|---|---|
 | `app-icon-1024.png` | the mark as drawn, rounded surface | Windows, Android legacy icon (API 24–25), web icons, `web/favicon.png` |
-| `app-icon-square-1024.png` | the mark with square corners | iOS, which cuts its own corner shape |
+| `app-icon-square-1024.png` | the mark with square corners | iOS, which cuts its own corner shape; a rounded source leaves its corner edge as a faint outline |
 | `app-icon-foreground-1024.png` | the ring and the ₿ without the surface | Android adaptive foreground; the background is the surface colour `#1a1410` |
 | `app-icon-macos-1024.png` | the mark at 824 px in a 1024 px canvas | macOS, which does not mask icons, on Apple's icon grid |
 

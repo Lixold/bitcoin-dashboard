@@ -9,12 +9,21 @@ src=assets/logos/app-icon.svg
 out=tools/app-icons
 surface='#1a1410'
 
+# The variants below drop the surface or its corner radius by matching the
+# source's <rect>. If the design system redraws the surface, those edits
+# would match nothing and quietly keep it, so stop instead.
+if ! grep -q '<rect [^>]*rx="22"' "$src"; then
+  echo "$src no longer draws its surface as <rect rx=\"22\">; update render.sh" >&2
+  exit 1
+fi
+
 # The mark as drawn: the source for Windows, the Android legacy icon and
 # the web icons and favicon fallback.
 rsvg-convert -w 1024 -h 1024 -o "$out/app-icon-1024.png" "$src"
 
-# The mark with square corners: iOS cuts its own corner shape, and a
-# rounded source leaves a seam where the two curves differ.
+# The mark with square corners: iOS cuts its own corner shape. A rounded
+# source, its alpha filled for the App Store, keeps the antialiased edge of
+# its corners as a faint outline inside the iOS mask.
 sed 's/ rx="22"//' "$src" |
   rsvg-convert -w 1024 -h 1024 -o "$out/app-icon-square-1024.png"
 
