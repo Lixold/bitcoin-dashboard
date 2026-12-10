@@ -90,11 +90,26 @@ If the issue links a design, use it. If it is labelled `needs-design`, create it
 
 **The input to a slice design is a thesis, not an existing screen.** Brief it as thesis,
 statement, evidence, states, components, and what is out of scope. A design briefed from an
-existing layout reproduces that layout's omissions. Build it on the design system named
-"Bitcoin Dashboard" (Artifact tool, type Design; the listing marks no default, so take it
-by name), light and dark, with loading, data and error. Design only
-this slice, not the whole screen on spec. If the slice needs a component the design system
-does not cover, extend the design first, then implement.
+existing layout reproduces that layout's omissions. Create it as the slice's own artifact
+(Artifact tool, type Design), built on the design-system artifact named "Bitcoin
+Dashboard" (type Design System; the listing marks no default, so take it by name), light
+and dark, with loading, data and error. Design only this slice, not the whole screen on
+spec.
+
+The run writes only to the slice's design, never to the design system (`CLAUDE.md` §9,
+"One direction"). How a gap in the design system is handled depends on what is missing:
+
+- **A component** — a composition of tokens, glyphs and components the design system
+  already holds. Draw it in the slice's design first, then implement it from there, and
+  list "add <component> to the design system" under **Follow-ups** in the PR: adding it
+  there is the maintainer's, in the artifact itself.
+  A new role-named constant in `lib/core/theme/` that reuses a value the design system
+  already holds — an `AppSizes` entry for the new component, say — is part of the
+  component, not a new token.
+- **A token, a glyph, an icon or a logo** — a value the design system's scales do not
+  contain (a colour, a type style, a spacing or size step), or a mark it does not hold.
+  The app executes the design system's tokens, glyphs, icons and logos and invents none,
+  so this is a stop condition: the design system has to hold it first.
 
 Then post the design link as a comment on the issue and remove `needs-design` (connector,
 or):
@@ -109,7 +124,9 @@ body. Stop at the design only when:
 
 - the issue leaves **thresholds** to the run — a threshold is a product statement. Measure
   live values, propose the boundaries with the measurements and the tone per band, post
-  design and measurements, and wait; or
+  design and measurements, and wait;
+- the slice needs a token, a glyph, an icon or a logo the design system does not hold
+  (above); or
 - the issue's stop criteria ask for a design checkpoint, or an abort criterion of the
   issue triggers (for example: the reading sits in the same band at every measurement).
 
@@ -278,7 +295,8 @@ what you recommend, in one message; ask the one question that unblocks, not seve
 - the slice grows beyond one screen area or one data source — finish the first issue, open
   the second
 - the change needs something that is the maintainer's to give: a new outbound host
-  (ADR-0002), a secret, a Worker deploy, a repository setting, a merge
+  (ADR-0002), a secret, a Worker deploy, a repository setting, a merge, or a token, glyph,
+  icon or logo the design system does not hold (Step 2)
 
 Anything else is not a stop condition. Position of a statement on its screen, display
 precision, which insight category a sentence belongs to, the name of a provider: decide,
