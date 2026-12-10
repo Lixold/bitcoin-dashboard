@@ -200,9 +200,10 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
 /// The field the list is narrowed with.
 ///
 /// Drawn after the design system's `InputField` — mono type, an 8 px
-/// corner, a hairline that turns primary on focus — with a hint and no
-/// glyph: the icon set has no magnifier, and one drawn here would be a
-/// glyph the design system does not own.
+/// corner, a hairline that turns primary on focus and stays primary while
+/// the field holds a query — with a hint and no glyph: the icon set has no
+/// magnifier, and one drawn here would be a glyph the design system does
+/// not own.
 class _SearchField extends StatelessWidget {
   const _SearchField({
     required this.controller,
@@ -216,6 +217,13 @@ class _SearchField extends StatelessWidget {
   final bool enabled;
   final VoidCallback onSubmitted;
 
+  /// The touch-target floor the design system sets for every control.
+  static const double minHeight = 44;
+
+  /// The design system's opacity step for something present but not in
+  /// play.
+  static const double disabledOpacity = 0.4;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -226,13 +234,21 @@ class _SearchField extends StatelessWidget {
       borderSide: BorderSide(color: colour),
     );
 
-    return TextField(
+    // Primary while the field holds a query, as well as while it has focus:
+    // a narrowed list should say what narrowed it even after the keyboard
+    // is gone.
+    final holdsQuery = controller.text.isNotEmpty;
+
+    final field = TextField(
       controller: controller,
       enabled: enabled,
       textInputAction: TextInputAction.search,
       autocorrect: false,
       enableSuggestions: false,
       onSubmitted: (_) => onSubmitted(),
+      // Enter that chooses nothing keeps the field focused, so the reader
+      // can go on typing; Enter that chooses closes the sheet anyway.
+      onEditingComplete: () {},
       style: AppTypography.monoInput.copyWith(color: scheme.onSurface),
       cursorColor: scheme.primary,
       decoration: InputDecoration(
@@ -245,16 +261,20 @@ class _SearchField extends StatelessWidget {
         // system's input sits on `--background`.
         fillColor: theme.scaffoldBackgroundColor,
         isDense: true,
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: minHeight),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.s3,
           vertical: AppSpacing.s3,
         ),
-        enabledBorder: border(scheme.outline),
+        enabledBorder: border(holdsQuery ? scheme.primary : scheme.outline),
         focusedBorder: border(scheme.primary),
-        disabledBorder: border(scheme.outline.withValues(alpha: 0.4)),
+        disabledBorder: border(scheme.outline),
       ),
     );
+
+    // Disabled reads as a whole: hint, fill and outline recede together,
+    // at the system's "excluded" step.
+    return enabled ? field : Opacity(opacity: disabledOpacity, child: field);
   }
 }
 

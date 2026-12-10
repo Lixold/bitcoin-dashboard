@@ -317,6 +317,14 @@ void main() {
 
       expect(find.byType(CurrencyPickerSheet), findsOneWidget);
       expect(_stored(), 'EUR');
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue,
+        reason: 'the reader can go on typing',
+      );
     });
 
     testWidgets('a code the app has no name for is listed and found', (
@@ -356,6 +364,11 @@ void main() {
       );
 
       expect(tester.widget<TextField>(field()).enabled, isFalse);
+      expect(
+        find.ancestor(of: field(), matching: find.byType(Opacity)),
+        findsOneWidget,
+        reason: 'hint, fill and outline recede together',
+      );
       expect(find.byType(LoadingSkeleton), findsWidgets);
     });
 
