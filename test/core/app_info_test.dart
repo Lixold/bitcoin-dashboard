@@ -173,13 +173,14 @@ void main() {
       }
     });
 
-    test('names each native release target', () {
+    test('names each native platform', () {
       const expected = {
         TargetPlatform.macOS: 'macOS',
         TargetPlatform.windows: 'Windows',
         TargetPlatform.linux: 'Linux',
         TargetPlatform.iOS: 'iOS',
         TargetPlatform.android: 'Android',
+        TargetPlatform.fuchsia: 'Fuchsia',
       };
       expected.forEach((platform, name) {
         expect(
@@ -192,8 +193,10 @@ void main() {
   });
 
   test('the report form declares an input for every value the link fills', () {
-    // Not parsed as YAML: the form is read for the `type` and `id` of
-    // each body item, which the indentation GitHub documents fixes.
+    // Not parsed as YAML (`package:yaml` is only a transitive
+    // dependency): the form is read for the `type` and `id` of each body
+    // item. This relies on the file's two-space body layout; a re-indent
+    // fails the test rather than passing it.
     final form = File(
       '.github/ISSUE_TEMPLATE/${AppInfo.reportTemplate}',
     ).readAsStringSync();

@@ -189,9 +189,11 @@ class SettingsRow extends StatelessWidget {
     // in the description is wider than a phone row at its natural width:
     // stacked, the chevron would sit on a line of its own, pointing at
     // nothing. The text wraps beside it instead.
+    final bool bareChevron =
+        chevron != null && trailing == null && value == null;
     final Widget body = switch (end) {
       null => Align(alignment: Alignment.centerLeft, child: text),
-      final Widget glyph when identical(glyph, chevron) => Row(
+      final Widget glyph when bareChevron => Row(
         children: [
           Expanded(child: text),
           const SizedBox(width: AppSpacing.s4),

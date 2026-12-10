@@ -250,8 +250,8 @@ class _AboutSection extends ConsumerWidget {
     // the web a hop through an `await` costs the click its gesture and
     // the tab is blocked without a word — `core/links/url_opener.dart`.
     final open = ref.watch(urlOpenerProvider);
-    // The form is filled in the language the app is showing, which is
-    // the one the tester read the problem in — not the device default.
+    // The form is filled in the locale the app is drawn in — the language
+    // the tester read the problem in, and the region its numbers follow.
     final reportUrl = AppInfo.reportUrl(
       platform: AppInfo.currentPlatform,
       language: Localizations.localeOf(context).toLanguageTag(),

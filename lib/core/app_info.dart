@@ -63,11 +63,18 @@ class AppInfo {
   /// GitHub issue forms read a query parameter into the field whose `id`
   /// it names, so the three keys below are a contract with the form —
   /// `test/core/app_info_test.dart` fails when the form stops declaring
-  /// one of them. The tester sees every value in an editable field before
-  /// anything is sent, and nothing reaches GitHub unless they submit.
+  /// one of them.
   ///
-  /// Nothing beyond what the row could state itself goes into the URL: no
-  /// OS version, no device model, no identifier of any kind.
+  /// The values reach GitHub as part of the address the browser opens —
+  /// signed out, also inside the login redirect. No issue is filed unless
+  /// the tester signs in and submits, and every value sits in an editable
+  /// field until then.
+  ///
+  /// [language] is the full tag of the locale the app is drawn in, region
+  /// included where the app has one (`de-CH`): the number format follows
+  /// the region, so a report about a figure needs it. Nothing else goes
+  /// into the URL: no OS version, no device model, no identifier of any
+  /// kind.
   ///
   /// Signed out, GitHub answers the address with its login page and
   /// returns to the form afterwards — which is why the row says up front
@@ -87,6 +94,9 @@ class AppInfo {
       platformName(isWeb: kIsWeb, platform: defaultTargetPlatform);
 
   /// The name the report form gets for [platform], or `Web` in a browser.
+  ///
+  /// `Fuchsia` is not a release target; it is named only so the switch
+  /// stays exhaustive.
   ///
   /// Read from [kIsWeb] and [defaultTargetPlatform] rather than from
   /// `dart:io`, which the web build cannot compile. In a browser
