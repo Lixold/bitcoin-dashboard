@@ -1,7 +1,7 @@
 # ADR-0011 — Home-screen widgets: the app computes, the widget displays
 
 - **Date:** 2026-12-10
-- **Status:** Proposed
+- **Status:** Accepted
 - **Decider:** Lixold
 - **Related:** [ADR-0001](0001-flutter-tech-stack.md) (stack, release targets),
   [ADR-0002](0002-data-sources-and-apis.md) (hosts),

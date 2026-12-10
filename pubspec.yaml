@@ -33,7 +33,8 @@ dependencies:
   # i18n / number formatting
   intl: ^0.20.2
 
-  # SVG rendering for nav icons + brand logos exported from Claude Design.
+  # SVG rendering for nav icons + brand logos pulled from the design-system
+  # artifact (CLAUDE.md §9).
   flutter_svg: ^2.0.10
   go_router: ^17.5.0
 

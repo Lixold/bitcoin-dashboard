@@ -1,9 +1,11 @@
 import 'package:bitcoin_dashboard/core/fx/fx_provider.dart';
 import 'package:bitcoin_dashboard/core/theme/app_colors.dart';
+import 'package:bitcoin_dashboard/core/theme/app_sizes.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
 import 'package:bitcoin_dashboard/core/widgets/loading_skeleton.dart';
 import 'package:bitcoin_dashboard/features/settings/data/settings_controller.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
+import 'package:bitcoin_dashboard/features/settings/presentation/sheet_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +71,26 @@ void main() {
       find.text('BTC'),
       findsNothing,
       reason: 'this picker sets the fiat unit, not the crypto one',
+    );
+  });
+
+  testWidgets('the drag handle is a short bar, not the width of the sheet', (
+    tester,
+  ) async {
+    useView(tester, TestView.phone);
+    await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+    final bar = find.descendant(
+      of: find.byType(SheetHandle),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(
+      tester.getSize(bar),
+      const Size(AppSizes.sheetHandleWidth, AppSizes.sheetHandleHeight),
+    );
+    expect(
+      tester.getCenter(bar).dx,
+      tester.getCenter(find.byType(CurrencyPickerSheet)).dx,
     );
   });
 

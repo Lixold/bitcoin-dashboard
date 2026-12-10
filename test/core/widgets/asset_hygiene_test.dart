@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Asset hygiene, beside the bundling check in `brand_icon_test.dart`
 /// rather than at a mirrored path — CLAUDE.md §3.
 ///
-/// Claude Design signs a C2PA manifest into every file it saves, so a
-/// pulled glyph arrives with roughly 14 KB of base64 that renders nothing,
+/// A design tool can sign a C2PA manifest into any file it saves, so a
+/// pulled glyph can arrive with roughly 14 KB of base64 that renders nothing,
 /// ships in the bundle on all five platforms, and changes on every export.
 ///
 /// A glyph set as SVG text asks for a font the app does not bundle, so it
@@ -22,8 +22,8 @@ const String _howToFix =
     'Remove the <metadata> element and the xmlns:c2pa attribute on <svg>, '
     'and nothing else. Do not run an SVG optimiser: it rewrites the '
     'serialisation and breaks the normalised comparison against the design '
-    'system (CLAUDE.md §9). The manifest is re-signed on every save in '
-    'Claude Design, so this is a step of every pull, not a one-off.';
+    'system (CLAUDE.md §9). A design tool can sign a manifest into any '
+    'file it saves, so this is a step of every pull, not a one-off.';
 
 final RegExp _c2paNamespace = RegExp(r'xmlns:c2pa\b');
 final RegExp _metadataElement = RegExp(r'<metadata[\s>/]');
