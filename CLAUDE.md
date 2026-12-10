@@ -557,7 +557,7 @@ One subject, one canonical place. Everything else links to it.
 | Executable step sequences for agents | `.claude/skills/` |
 | Backlog, tasks, status | GitHub Issues and the project board |
 | Commercial topics (pricing, positioning, other products) | maintained outside this repository (§12) |
-| Glyphs, logos and design tokens | the design-system project in Claude Design |
+| Glyphs, logos and design tokens | the design-system artifact "Bitcoin Dashboard" (Claude artifact of type *Design System*) |
 
 **Precedence.** This repository is authoritative for how the project is built. If an
 external note, an earlier session, or a private document says otherwise, this file
@@ -576,14 +576,18 @@ outranks it, and none has to be kept in sync with it.
 is canonical for files inside it, so its boundary is fixed here rather than decided per
 pull:
 
-- **One direction.** `/design-sync` pulls; it never pushes. Claude Design is the source
-  for glyph geometry, this repository executes it. A push from the CLI would reverse
-  that precedence.
+- **One direction.** A run pulls; it never pushes. The design-system artifact "Bitcoin
+  Dashboard" is the source for glyph geometry, logos, icons and design tokens, and this
+  repository executes it. A pull reads the artifact's assets and files with the artifact
+  tools' read calls and never writes to the artifact: a change to the design system is
+  the maintainer's, made in the artifact itself. A write from a run would reverse that
+  precedence.
 - **One boundary.** Drawing crosses: geometry, `viewBox`, attributes, path data.
   Generator metadata does not — no C2PA manifest, no editor annotations, no export
-  timestamps. Claude Design re-signs a manifest into every file it saves, so stripping
-  it is a step of every pull, not a one-off; `test/core/widgets/asset_hygiene_test.dart`
-  fails when one reaches `assets/`.
+  timestamps. Design tools sign such metadata into the files they save, and whatever the
+  source does today can change with its next save, so stripping it is a step of every
+  pull, not a one-off; `test/core/widgets/asset_hygiene_test.dart` fails when one
+  reaches `assets/`.
 - **Glyphs cross as outlines.** A character inside a mark is path data, never an SVG
   `<text>`: the app bundles no font for it, so a `<text>` renders through whatever
   fallback the platform has, or as a missing-glyph box (#223). The outline is made in
@@ -592,7 +596,11 @@ pull:
 - **Normalised comparison.** Byte-identity with the design system is not the goal — that
   serialiser is not ours and can change at any time. Compare the two stores by
   normalising empty-element serialisation (`<path/>` against `<path></path>`) and the
-  trailing newline first, never by comparing bytes.
+  trailing newline first, never by comparing bytes. Two facts about the artifact's asset
+  store, observed on 2026-12-10: it serialises empty elements as `<path></path>`, and it
+  removes `<style>` blocks from uploaded SVGs. A mark that needs CSS — a
+  `prefers-color-scheme` rule, say — cannot be stored there, so a mark is drawn without
+  CSS (#244).
 
 ---
 
