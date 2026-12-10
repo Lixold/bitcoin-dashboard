@@ -119,25 +119,38 @@ class LinearPriceAxis {
   /// The label of every gridline, in [ticks] order, in [currency] and the
   /// reader's [locale].
   ///
-  /// **The short form where it says the exact amount and tells every
-  /// gridline apart; otherwise the whole amount.** `$46K` reads at a glance
-  /// on a year whose gridlines are 25,000 apart, but on a narrow day whose
-  /// gridlines are 250 apart the short form rounds 45,750 to `$45.8K` and
-  /// writes the same `46K` under two lines. There the whole amount without
-  /// decimals is the one that is true: `45.750 €`. Below one unit, where a
-  /// whole amount would be zero, the full amount with its decimals.
+  /// **The axis form where it says the exact amount, tells every gridline
+  /// apart and reads the same all the way up; otherwise the whole
+  /// amount.** The axis form is [formatMoneyAxis]: the short form where
+  /// the locale abbreviates, the grouped whole amount where it does not
+  /// (German `56.000 €`, #256). `$46K` reads at a glance on a year whose
+  /// gridlines are 25,000 apart, but on a narrow day whose gridlines are
+  /// 250 apart the short form rounds 45,750 to `$45.8K` and writes the same
+  /// `46K` under two lines. There the whole amount without decimals is the
+  /// one that is true: `45.750 €`. Below one unit, where a whole amount
+  /// would be zero, the full amount with its decimals.
   ///
   /// All gridlines are labelled in one form — an axis that switches form
-  /// half-way up reads as two scales.
+  /// half-way up reads as two scales. German abbreviates only from a
+  /// million on, so an axis across that line (`950.000 kr`, `1 Mio. kr`)
+  /// is written whole all the way up instead: `950.000 kr`, `1.000.000 kr`.
   List<String> labels({required String locale, required String currency}) {
-    final compact = [
-      for (final tick in ticks) formatMoneyCompact(locale, tick, currency),
-    ];
-    if (ticks.every(_compactIsExact) && _distinct(compact)) return compact;
-
     final whole = [
       for (final tick in ticks) formatMoneyWhole(locale, tick, currency),
     ];
+    final short = [
+      for (final tick in ticks) formatMoneyAxis(locale, tick, currency),
+    ];
+    final abbreviated = [
+      for (var i = 0; i < ticks.length; i++) short[i] != whole[i],
+    ];
+    final uniform =
+        abbreviated.every((value) => value) ||
+        abbreviated.every((value) => !value);
+    if (uniform && ticks.every(_compactIsExact) && _distinct(short)) {
+      return short;
+    }
+
     if (ticks.every(_isWhole) && _distinct(whole)) return whole;
 
     return [for (final tick in ticks) formatMoney(locale, tick, currency)];

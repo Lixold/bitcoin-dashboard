@@ -199,6 +199,36 @@ String formatMoneyCompact(String locale, double amount, String currency) =>
       name: _isoCode(currency),
     ).format(amount);
 
+/// One amount as a gridline label: the short form where the locale
+/// abbreviates it, the whole grouped amount where it does not (#256).
+///
+/// **The short form is not short in every locale.** English abbreviates
+/// from a thousand on (`$56K`), German only from a million (`1 Mio. €`):
+/// below that, `intl`'s German short form is the plain number without a
+/// thousands separator (`56000 €`), where every other figure in the app
+/// is grouped (`5.987 Tage`). So from 1,000 on the short form is taken
+/// only where it writes fewer digits than the whole amount — where it
+/// actually abbreviates — and the grouped whole amount otherwise:
+/// `56.000 €`, `100.000 €`, `1 Mio. €`.
+///
+/// **Below 1,000 the short form is returned as it is** (`$1.00`, `100 €`).
+/// Not because there is nothing to group: the digit comparison would turn
+/// `$1.00` (three digits) into `$1` (one), which changes the log axis's
+/// labels below a thousand — a different question from #256's.
+///
+/// Digits are counted as ASCII `0`–`9`, which is what both shipped
+/// locales write. A locale with native digits would count none in either
+/// form, and then the whole amount wins — the safe side.
+String formatMoneyAxis(String locale, double amount, String currency) {
+  final short = formatMoneyCompact(locale, amount, currency);
+  if (amount.abs() < 1000) return short;
+  final whole = formatMoneyWhole(locale, amount, currency);
+  return _digitCount(short) < _digitCount(whole) ? short : whole;
+}
+
+int _digitCount(String text) =>
+    text.codeUnits.where((unit) => unit >= 0x30 && unit <= 0x39).length;
+
 /// The symbol `intl` sets an amount in [currency] with — `€`, `$`, `₩`.
 ///
 /// The sats line names the unit on its own rather than in front of a

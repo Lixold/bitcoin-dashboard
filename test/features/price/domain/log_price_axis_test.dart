@@ -120,8 +120,19 @@ void main() {
           LogPriceAxis.tickLabel(decade, locale: 'de', currency: 'EUR');
 
       expect(de(-1), '0,10 €');
-      expect(de(3), '1000 €');
+      expect(de(2), '100 €');
       expect(de(6), '1 Mio. €');
+    });
+
+    test('in German the amounts below a million are grouped', () {
+      // intl's German short form only abbreviates from a million on, and
+      // below it writes `1000 €` without a separator (#256).
+      String de(int decade) =>
+          LogPriceAxis.tickLabel(decade, locale: 'de', currency: 'EUR');
+
+      expect(de(3), '1.000 €');
+      expect(de(4), '10.000 €');
+      expect(de(5), '100.000 €');
     });
   });
 }

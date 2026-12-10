@@ -2313,6 +2313,9 @@ void _allRangeTests() {
       expect(find.text('über 5.987 Tage'), findsOneWidget);
       final texts = _chartTexts(tester);
       expect(texts, contains('KURSVERLAUF · LOG. SKALA'));
+      // Grouped like every other German figure, never `100000 €` (#256).
+      expect(texts, containsAll(<String>['1.000$_nbsp€', '100.000$_nbsp€']));
+      expect(texts, isNot(contains('100000$_nbsp€')));
       expect(texts, contains('856 WOCHENSCHLUSSKURSE'));
       expect(
         find.descendant(
@@ -2329,7 +2332,7 @@ void _allRangeTests() {
       useView(tester, TestView.tallPhone);
       await _pumpAll(tester, money: _inEuros(), locale: const Locale('de'));
 
-      // `100000 €` is the widest label any locale writes for the euro
+      // `100.000 €` is the widest label any locale writes for the euro
       // series; a gutter sized for English cuts or wraps it.
       final labels = [
         for (var decade = -1; decade <= 5; decade++)
@@ -2571,6 +2574,12 @@ void _linearAxisTests() {
         ).where((text) => text.endsWith('$_nbsp€')).toList();
         expect(labels, hasLength(lines.length), reason: range.key);
         expect(labels.toSet(), hasLength(labels.length), reason: range.key);
+        // Below a million German writes the grouped amount (#256).
+        expect(
+          labels.where((label) => RegExp(r'^\d{4,}').hasMatch(label)),
+          isEmpty,
+          reason: '${range.key}: $labels',
+        );
         expect(
           _chartTexts(tester),
           contains('KURSVERLAUF'),

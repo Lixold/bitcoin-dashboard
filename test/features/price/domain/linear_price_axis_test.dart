@@ -135,11 +135,12 @@ void main() {
         r'$58K',
         r'$60K',
       ]);
-      // German writes the short form in full below a million.
+      // German abbreviates only from a million on, so below it the axis
+      // writes the grouped whole amount (#256), never `56000 $`.
       expect(axis.labels(locale: 'de', currency: 'USD'), [
-        '56000$_nbsp\$',
-        '58000$_nbsp\$',
-        '60000$_nbsp\$',
+        '56.000$_nbsp\$',
+        '58.000$_nbsp\$',
+        '60.000$_nbsp\$',
       ]);
     });
 
@@ -194,6 +195,30 @@ void main() {
       ])!.labels(locale: 'en', currency: 'USD');
       expect(labels, contains(r'$45,800'));
       expect(labels.where((label) => label.contains('K')), isEmpty);
+    });
+
+    test('an axis across a million in German is written whole all the way '
+        'up, not in two forms', () {
+      // German abbreviates only from a million on: `950.000 kr` beside
+      // `1 Mio. kr` would read as two scales (#256).
+      final axis = LinearPriceAxis.fit(const [900000, 1100000])!;
+      expect(axis.ticks, [900000, 950000, 1000000, 1050000, 1100000]);
+
+      expect(axis.labels(locale: 'de', currency: 'SEK'), [
+        '900.000${_nbsp}kr',
+        '950.000${_nbsp}kr',
+        '1.000.000${_nbsp}kr',
+        '1.050.000${_nbsp}kr',
+        '1.100.000${_nbsp}kr',
+      ]);
+      // English abbreviates on both sides of the million, in one form.
+      expect(axis.labels(locale: 'en', currency: 'SEK'), [
+        'kr900K',
+        'kr950K',
+        'kr1M',
+        'kr1.05M',
+        'kr1.1M',
+      ]);
     });
 
     test('below one unit the amount keeps its decimals', () {
