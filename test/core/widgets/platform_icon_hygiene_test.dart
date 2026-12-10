@@ -99,4 +99,52 @@ void main() {
           '$_howToFix',
     );
   });
+
+  // The browser draws the tab icon on its own chrome, light or dark, and a
+  // favicon cannot follow the colour scheme: the design system's asset
+  // store strips <style>, so a prefers-color-scheme rule does not survive
+  // a pull. A transparent favicon whose ₿ is the surface colour therefore
+  // disappears on dark chrome (#244). The mark brings its own surface
+  // instead, and draws the ₿ in a colour that is not that surface.
+  test('the favicon carries its own surface', () {
+    final svg = File('assets/logos/favicon.svg').readAsStringSync();
+
+    final viewBox = RegExp(
+      r'viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"',
+    ).firstMatch(svg);
+    expect(viewBox, isNotNull, reason: 'favicon.svg has no 0-origin viewBox');
+
+    final surface = RegExp(
+      r'<rect\b[^>]*\bfill="(#[0-9a-fA-F]{6})"[^>]*>',
+    ).firstMatch(svg);
+    expect(
+      surface,
+      isNotNull,
+      reason:
+          'assets/logos/favicon.svg draws no surface of its own, so its ₿ '
+          'can vanish against dark browser chrome (#244)',
+    );
+    final rect = surface!.group(0)!;
+    expect(rect, contains('width="${viewBox!.group(1)}"'));
+    expect(rect, contains('height="${viewBox.group(2)}"'));
+    expect(
+      rect,
+      isNot(matches(RegExp(r'\b(opacity|fill-opacity|x|y)="'))),
+      reason: 'the surface must be opaque and cover the whole favicon',
+    );
+
+    final surfaceColour = surface.group(1)!.toLowerCase();
+    final inks = [
+      for (final m in RegExp(
+        r'<path\b[^>]*\bfill="(#[0-9a-fA-F]{6})"',
+      ).allMatches(svg))
+        m.group(1)!.toLowerCase(),
+    ];
+    expect(inks, isNotEmpty, reason: 'favicon.svg draws no ₿');
+    expect(
+      inks,
+      everyElement(isNot(surfaceColour)),
+      reason: 'the ₿ is drawn in the colour of the surface it sits on',
+    );
+  });
 }
