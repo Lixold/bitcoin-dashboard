@@ -15,6 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// Since #227 the report row opens a prefilled GitHub issue form, which
 /// adds a third: a URL that fills a field the form no longer declares.
+///
+/// Since #225 the Data sources row opens the allowlist in `PRIVACY.md`
+/// instead of naming hosts, which adds a fourth: an anchor that points at
+/// a heading the file no longer has.
 void main() {
   test('the stated version is the version in pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
@@ -43,66 +47,20 @@ void main() {
     );
   });
 
-  group('the Data sources row', () {
-    // The `app` rows of the allowlist in PRIVACY.md, in file order. The
-    // format is the one PRIVACY.md documents under "Format".
-    List<String> allowlistedAppHosts() {
-      final privacy = File('PRIVACY.md').readAsStringSync();
-      final block = RegExp(
-        r'^<!-- allowlist:begin -->$(.*?)^<!-- allowlist:end -->$',
-        multiLine: true,
-        dotAll: true,
-      ).firstMatch(privacy);
-      expect(block, isNotNull, reason: 'PRIVACY.md has no allowlist block');
-
-      final rows = block!
-          .group(1)!
-          .split('\n')
-          .where((line) => line.trim().startsWith('|'))
-          .skip(2); // header and separator
-      final hosts = <String>[];
-      for (final row in rows) {
-        final cells = row.split('|').map((cell) => cell.trim()).toList();
-        // cells[0] is the empty string before the leading pipe.
-        final host = RegExp(r'^`([^`]+)`$').firstMatch(cells[1]);
-        final component = RegExp(r'^`([^`]+)`$').firstMatch(cells[2]);
-        expect(host, isNotNull, reason: 'unparseable host cell: $row');
-        expect(component, isNotNull, reason: 'unparseable component: $row');
-        if (component!.group(1) == 'app') hosts.add(host!.group(1)!);
-      }
-      return hosts;
-    }
-
-    test('names exactly the hosts PRIVACY.md allows the app, in order', () {
-      expect(
-        AppInfo.sources.map((source) => source.host).toList(),
-        allowlistedAppHosts(),
-        reason:
-            'AppInfo.sources and the app rows of the PRIVACY.md allowlist '
-            'have drifted apart — the About section would name a source '
-            'the app does not call, or leave out one it does',
-      );
-    });
-
-    test('prints every source by name', () {
-      expect(
-        AppInfo.dataSources,
-        'Binance Public API · mempool.space · alternative.me · '
-        'data.bitcoin-dashboard.app',
-      );
-    });
-  });
-
   group('every address the About group opens', () {
     final urls = <String, Uri>{
       'repository': AppInfo.repositoryUrl,
       'report form': AppInfo.reportUrl(platform: 'Web', language: 'en'),
       'licence': AppInfo.licenceUrl,
+      'data sources': AppInfo.dataSourcesUrl,
     };
 
     test('is absolute and reaches GitHub over https', () {
       urls.forEach((name, url) {
-        expect(url.isAbsolute, isTrue, reason: '$name has no scheme');
+        // `hasScheme`, not `Uri.isAbsolute`: that one follows RFC 3986's
+        // absolute-URI and is false for any address with a fragment, so
+        // it would reject the anchor the data sources row lands on.
+        expect(url.hasScheme, isTrue, reason: '$name has no scheme');
         expect(url.scheme, 'https', reason: name);
         expect(url.host, 'github.com', reason: name);
       });
@@ -125,6 +83,35 @@ void main() {
       startsWith('https://${AppInfo.repository}/'),
       reason: 'the licence of this repository, not a copy somewhere else',
     );
+  });
+
+  group('the data sources link', () {
+    test('opens PRIVACY.md of this repository at its allowlist', () {
+      final url = AppInfo.dataSourcesUrl;
+
+      expect(
+        url.toString(),
+        startsWith('https://${AppInfo.repository}/'),
+        reason: 'the host list of this repository, not a copy elsewhere',
+      );
+      expect(url.path, endsWith('/PRIVACY.md'));
+      expect(url.fragment, 'allowlist');
+    });
+
+    test('PRIVACY.md still has the heading the anchor lands on', () {
+      // GitHub derives the anchor from the heading text: lower-cased,
+      // spaces turned into hyphens. Renaming the heading leaves the link
+      // opening the top of the file, which no compiler and no gate sees.
+      final privacy = File('PRIVACY.md').readAsStringSync();
+
+      expect(
+        RegExp(r'^## Allowlist\s*$', multiLine: true).hasMatch(privacy),
+        isTrue,
+        reason:
+            'PRIVACY.md has no "## Allowlist" heading — the Data sources '
+            'row would open the top of the file, not the host list',
+      );
+    });
   });
 
   group('the report link', () {

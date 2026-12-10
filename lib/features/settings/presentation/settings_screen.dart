@@ -230,16 +230,18 @@ class _LanguageAndRegionSection extends StatelessWidget {
 /// needs a GitHub account, and the row says so: a report without one
 /// would need a write path this app does not have (CLAUDE.md §1).
 ///
-/// Three of the five rows leave the app. They hand their address to the
+/// Four of the five rows leave the app. They hand their address to the
 /// platform browser and read nothing back: the app opens no connection of
 /// its own here, so a link target is not a host under CLAUDE.md §1 — see
 /// SECURITY.md. What the browser then finds is the browser's screen to
 /// draw, which is why nothing is checked first and no error state is
 /// offered.
 ///
-/// Version, licence identifier and data sources stay facts: an address
-/// they could open would not tell the reader more than the line already
-/// does.
+/// Data sources opens the allowlist in `PRIVACY.md` rather than naming
+/// hosts on the row: that table is checked against the code on every pull
+/// request and covers the data pipeline as well, so nothing in the app has
+/// to be kept in step with it. The version stays a fact: an address it
+/// could open would not tell the reader more than the line already does.
 class _AboutSection extends ConsumerWidget {
   const _AboutSection();
 
@@ -269,7 +271,8 @@ class _AboutSection extends ConsumerWidget {
         ),
         SettingsRow(
           label: l10n.settingsDataSources,
-          description: AppInfo.dataSources,
+          hint: l10n.settingsOpensInBrowser,
+          onTap: () => open(AppInfo.dataSourcesUrl),
         ),
         SettingsRow(
           label: l10n.settingsSourceCode,

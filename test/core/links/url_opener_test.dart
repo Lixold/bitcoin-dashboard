@@ -154,5 +154,6 @@ void main() {
       isTrue,
     );
     expect(isAllowedLinkUrl(AppInfo.licenceUrl), isTrue);
+    expect(isAllowedLinkUrl(AppInfo.dataSourcesUrl), isTrue);
   });
 }
