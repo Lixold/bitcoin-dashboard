@@ -1,0 +1,29 @@
+# Platform icons, generated from the brand mark (#230). Do not run the
+# generator on its own: tools/app-icons/render.sh renders the source images
+# first and the web maskable icons after it — see tools/app-icons/README.md.
+flutter_launcher_icons:
+  image_path: tools/app-icons/app-icon-1024.png
+
+  android: true
+  min_sdk_android: 24
+  adaptive_icon_background: "#1a1410"
+  adaptive_icon_foreground: tools/app-icons/app-icon-foreground-1024.png
+  adaptive_icon_foreground_inset: 16
+
+  ios: true
+  image_path_ios: tools/app-icons/app-icon-square-1024.png
+  # The App Store rejects a 1024 icon with alpha. The square source has
+  # none to remove; this keeps a later source with alpha from slipping in.
+  remove_alpha_ios: true
+  background_color_ios: "#1a1410"
+
+  macos:
+    generate: true
+    image_path: tools/app-icons/app-icon-macos-1024.png
+
+  windows:
+    generate: true
+    icon_size: 256
+
+  web:
+    generate: true

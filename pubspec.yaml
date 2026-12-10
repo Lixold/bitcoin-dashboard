@@ -50,6 +50,15 @@ dev_dependencies:
   # custom_lint is pulled in transitively.
   riverpod_lint: ^3.1.3
 
+  # Writes the platform icon sets from the brand mark (#230). A build-time
+  # generator: nothing of it ships in the app. Run it through
+  # tools/app-icons/render.sh, never on its own.
+  flutter_launcher_icons: ^0.14.4
+
+  # SHA-256 for the platform icon hygiene test. Already in the graph
+  # through the SDK; listed so the test may import it.
+  crypto: ^3.0.7
+
 flutter:
   uses-material-design: true
   generate: true                # enables flutter gen-l10n via l10n.yaml
