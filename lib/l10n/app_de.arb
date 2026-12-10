@@ -91,7 +91,7 @@
   },
   "priceTrendSpanDays": "{days} Tage",
   "@priceTrendSpanDays": {
-    "placeholders": { "days": { "type": "int" } }
+    "placeholders": { "days": { "type": "int", "format": "decimalPattern" } }
   },
   "priceTrendPeriod": "über {span}",
   "@priceTrendPeriod": {
@@ -101,7 +101,6 @@
   "priceTrendChartTitle": "Kursverlauf",
   "priceTrendChartTitleLog": "Kursverlauf · log. Skala",
   "priceTrendWeeklyCloses": "{count} Wochenschlusskurse",
-  "priceTrendSince": "seit {date}, von {start}",
   "priceTrendUpdatedDaily": "täglich aktualisiert",
   "priceTrendPoints": "{count} Punkte",
   "@priceTrendPoints": {

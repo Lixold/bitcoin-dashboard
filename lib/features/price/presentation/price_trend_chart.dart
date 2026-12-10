@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../domain/linear_price_axis.dart';
 import '../domain/log_price_axis.dart';
 import '../domain/price_history.dart';
 import '../domain/price_range.dart';
@@ -30,21 +31,26 @@ enum TrendChartTone {
   sparse,
 }
 
-/// The evidence under the trend statement: the curve, how many points it
-/// is made of, where it starts and that it ends now.
+/// The evidence under the trend statement: the curve, the scale it is
+/// read against, how many points it is made of, where it starts and that
+/// it ends now.
 ///
-/// **No axes, no grid, no tooltips, no zoom, no pan, no second series.**
-/// The design draws one polyline and two labels; everything a chart
-/// library offers beyond that answers a question this statement does not
-/// ask. The figure above says what happened — this shows the shape it
-/// happened in.
+/// **Every range draws a labelled price axis** (#228): dashed gridlines on
+/// round amounts in the display currency, each labelled with its amount in
+/// a measured gutter at the left. The figure above says how far the price
+/// moved; the axis lets the reader check that against the curve without a
+/// second figure. The look is the one the long range shipped with (#215),
+/// and only where the gridlines fall differs:
 ///
-/// **The one exception is the logarithmic range** ([PriceScale]). A curve
-/// from ten cents to tens of thousands means nothing without saying which
-/// height is which amount, so `ALL` draws a gridline at each power of ten
-/// in the display currency and labels it with the amount (#215). The
-/// title says the scale is logarithmic, because a reader who takes the
-/// curve for a linear one misreads every step of it.
+/// - 1D to 1Y are linear, with three to five gridlines a round step apart
+///   ([LinearPriceAxis]);
+/// - `ALL` is logarithmic, with a gridline at every power of ten
+///   ([LogPriceAxis]), and the title says so, because a reader who takes
+///   that curve for a linear one misreads every step of it.
+///
+/// **No tooltips, no zoom, no pan, no crosshair, no second series.** The
+/// gridlines are how an amount is read off the curve, and a finer reading
+/// is a question this statement does not ask.
 class PriceTrendChart extends StatelessWidget {
   const PriceTrendChart({
     super.key,
@@ -76,15 +82,14 @@ class PriceTrendChart extends StatelessWidget {
   final PriceRange range;
   final TrendChartTone tone;
 
-  /// The display the amounts of a logarithmic range are read in. Linear
-  /// ranges draw no amount and ignore it.
+  /// The display the axis amounts are read in.
   ///
-  /// Without it, or without a `currency` on the document, a logarithmic
-  /// curve is drawn in the published numbers and its gridlines stay
-  /// unlabelled: an axis amount under a guessed symbol is a wrong amount.
+  /// Without it, or without a `currency` on the document, the curve is
+  /// drawn in the published numbers and its gridlines stay unlabelled: an
+  /// axis amount under a guessed symbol is a wrong amount.
   final MoneyDisplay? money;
 
-  /// Space between a gridline label and the plot of a logarithmic chart.
+  /// Space between a gridline label and the plot.
   ///
   /// The gutter itself is not a constant: it is measured from the labels
   /// the chart is about to draw ([gutterFor]), because their width depends
@@ -92,7 +97,7 @@ class PriceTrendChart extends StatelessWidget {
   /// `100000 CHF` in German is half as wide again as `$100K` in English.
   static const double axisLabelGap = AppSpacing.s2;
 
-  /// Width the gridline labels of a logarithmic chart take at the left:
+  /// Width the gridline labels take at the left:
   /// the widest of [labels] laid out on one line in [style], plus
   /// [axisLabelGap], rounded up to a whole pixel.
   static double gutterFor(
@@ -115,7 +120,7 @@ class PriceTrendChart extends StatelessWidget {
     return (widest + axisLabelGap).ceilToDouble();
   }
 
-  /// Whether the gridlines of a logarithmic chart carry amounts — only
+  /// Whether the gridlines carry amounts — only
   /// where the document names its currency and a display is given.
   bool get _hasAxisLabels => money != null && history.currency != null;
 
@@ -131,13 +136,13 @@ class PriceTrendChart extends StatelessWidget {
     final points = history.points;
     final colour = _colour(theme);
     final width = MediaQuery.sizeOf(context).width;
-    final log = isLogarithmic ? _logCurve(locale) : null;
+    final curve = _curve(locale);
     final labelStyle = _gridLabelStyle(theme);
-    final labels = log?.labels;
+    final labels = curve.labels;
     final gutter = labels == null
         ? 0.0
         : gutterFor(
-            labels.values,
+            labels,
             // The label renders through [Text], which merges its style
             // into the ambient one; measure with the same merge, or the
             // font family the gutter is measured in is not the one drawn.
@@ -190,11 +195,7 @@ class PriceTrendChart extends StatelessWidget {
             const SizedBox(height: AppSpacing.s3),
             SizedBox(
               height: heightFor(width),
-              child: LineChart(
-                log == null
-                    ? _data(points, colour)
-                    : _logData(theme, log, gutter, labelStyle, colour),
-              ),
+              child: LineChart(_data(theme, curve, gutter, labelStyle, colour)),
             ),
             const SizedBox(height: AppSpacing.s2),
             // Under a labelled axis the start label moves in with the
@@ -255,52 +256,16 @@ class PriceTrendChart extends StatelessWidget {
     }.toUpperCase();
   }
 
-  LineChartData _data(List<PricePoint> points, Color colour) {
-    final spots = <FlSpot>[
-      for (final point in points)
-        // The x value is the timestamp itself, read from the point rather
-        // than counted off its index. The spacing inside a document is
-        // nominal — the last interval is always shorter, because the last
-        // point is "now" — so an evenly spaced x axis would draw the end
-        // of every series slightly wrong (ADR-0005).
-        FlSpot(point.at.millisecondsSinceEpoch.toDouble(), point.price),
-    ];
-
-    var low = spots.first.y;
-    var high = spots.first.y;
-    for (final spot in spots) {
-      if (spot.y < low) low = spot.y;
-      if (spot.y > high) high = spot.y;
-    }
-    // A flat series would give the chart a zero-height range to divide
-    // by. Giving it a nominal one draws the flat line in the middle,
-    // which is what a flat series looks like.
-    final padding = high == low ? (high.abs() * 0.01) + 1 : (high - low) * 0.08;
-
-    return LineChartData(
-      minY: low - padding,
-      maxY: high + padding,
-      minX: spots.first.x,
-      maxX: spots.last.x,
-      gridData: const FlGridData(show: false),
-      titlesData: const FlTitlesData(show: false),
-      borderData: FlBorderData(show: false),
-      // No touch handling: the design draws no tooltip and no crosshair,
-      // and a chart that highlights a point on hover promises a reading
-      // it then does not give.
-      lineTouchData: const LineTouchData(enabled: false),
-      lineBarsData: [_bar(spots, colour)],
-    );
-  }
-
-  /// The logarithmic curve: `log10` of each amount in the display
-  /// currency, the axis fitted to those amounts, and the label of every
-  /// gridline — `null` where the chart draws its gridlines unlabelled.
+  /// What the chart draws, in the coordinates it plots: the spots, the
+  /// two ends of the plot, the gridlines and — where the gridlines carry
+  /// amounts — the label of each.
   ///
-  /// **The currency is applied before the logarithm**, never after: the
-  /// gridlines are powers of ten of what the reader reads, and the labels
-  /// are amounts the reader can check against the figure above.
-  _LogCurve _logCurve(String locale) {
+  /// **The currency is applied before anything else**, on both scales: the
+  /// axis is fitted to the amounts the reader reads, so the gridlines fall
+  /// on round amounts of their currency (and on a log scale on its powers
+  /// of ten), and the labels are amounts the reader can check against the
+  /// figures above.
+  _Curve _curve(String locale) {
     final points = history.points;
     final currency = history.currency;
     final display = money;
@@ -310,56 +275,83 @@ class PriceTrendChart extends StatelessWidget {
     final labelCurrency = _hasAxisLabels
         ? display!.displayedCurrency(currency!)
         : null;
-
     final amounts = [for (final point in points) amountOf(point.price)];
-    final spots = <FlSpot>[
-      for (var i = 0; i < points.length; i++)
-        if (LogPriceAxis.toLog(amounts[i]) case final value?)
-          FlSpot(points[i].at.millisecondsSinceEpoch.toDouble(), value),
-    ];
-    // [PriceHistory] keeps only positive prices and the statement draws no
-    // chart for an empty series, so the axis always has a point to fit.
-    final axis = LogPriceAxis.fit(amounts)!;
-    return _LogCurve(
-      spots: spots,
-      axis: axis,
+
+    // The x value is the timestamp itself, read from the point rather than
+    // counted off its index. The spacing inside a document is nominal —
+    // the last interval is always shorter, because the last point is
+    // "now" — so an evenly spaced x axis would draw the end of every
+    // series slightly wrong (ADR-0005).
+    double xOf(int i) => points[i].at.millisecondsSinceEpoch.toDouble();
+
+    // [PriceHistory] keeps only positive, finite prices and the statement
+    // draws no chart for an empty series, so either axis always has a
+    // point to fit.
+    if (isLogarithmic) {
+      final axis = LogPriceAxis.fit(amounts)!;
+      return _Curve(
+        spots: [
+          for (var i = 0; i < points.length; i++)
+            if (LogPriceAxis.toLog(amounts[i]) case final value?)
+              FlSpot(xOf(i), value),
+        ],
+        minY: axis.minLog,
+        maxY: axis.maxLog,
+        gridlines: [for (final decade in axis.decades) decade.toDouble()],
+        // One decade between two gridlines, in the plotted log values.
+        step: 1,
+        labels: labelCurrency == null
+            ? null
+            : [
+                for (final decade in axis.decades)
+                  LogPriceAxis.tickLabel(
+                    decade,
+                    locale: locale,
+                    currency: labelCurrency,
+                  ),
+              ],
+      );
+    }
+
+    final axis = LinearPriceAxis.fit(amounts)!;
+    return _Curve(
+      spots: [
+        for (var i = 0; i < points.length; i++) FlSpot(xOf(i), amounts[i]),
+      ],
+      minY: axis.min,
+      maxY: axis.max,
+      gridlines: axis.ticks,
+      step: axis.step,
       labels: labelCurrency == null
           ? null
-          : {
-              for (final decade in axis.decades)
-                decade: LogPriceAxis.tickLabel(
-                  decade,
-                  locale: locale,
-                  currency: labelCurrency,
-                ),
-            },
+          : axis.labels(locale: locale, currency: labelCurrency),
     );
   }
 
-  LineChartData _logData(
+  LineChartData _data(
     ThemeData theme,
-    _LogCurve log,
+    _Curve curve,
     double gutter,
     TextStyle labelStyle,
     Color colour,
   ) {
-    final labels = log.labels;
+    final labels = curve.labels;
     final gridColour = theme.colorScheme.outline;
 
     return LineChartData(
-      minY: log.axis.minLog,
-      maxY: log.axis.maxLog,
-      minX: log.spots.first.x,
-      maxX: log.spots.last.x,
+      minY: curve.minY,
+      maxY: curve.maxY,
+      minX: curve.spots.first.x,
+      maxX: curve.spots.last.x,
       gridData: const FlGridData(show: false),
       extraLinesData: ExtraLinesData(
         // Under the curve: the gridlines are the scale it is read against,
         // not a mark drawn across it.
         extraLinesOnTop: false,
         horizontalLines: [
-          for (final decade in log.axis.decades)
+          for (final y in curve.gridlines)
             HorizontalLine(
-              y: decade.toDouble(),
+              y: y,
               color: gridColour,
               strokeWidth: 1,
               dashArray: const <int>[3, 4],
@@ -374,14 +366,14 @@ class PriceTrendChart extends StatelessWidget {
           sideTitles: SideTitles(
             showTitles: labels != null,
             reservedSize: gutter,
-            interval: 1,
+            // fl_chart asks for a title at every multiple of the step, the
+            // same values the gridlines sit on; [_Curve.labelAt] matches
+            // them back with a tolerance for the float arithmetic.
+            interval: curve.step,
             minIncluded: false,
             maxIncluded: false,
             getTitlesWidget: (value, meta) {
-              final decade = value.round();
-              final label = (value - decade).abs() > 1e-6
-                  ? null
-                  : labels?[decade];
+              final label = curve.labelAt(value);
               if (label == null) return const SizedBox.shrink();
               return SideTitleWidget(
                 meta: meta,
@@ -399,11 +391,11 @@ class PriceTrendChart extends StatelessWidget {
         ),
       ),
       borderData: FlBorderData(show: false),
-      // No touch handling here either: the gridlines are how an amount is
-      // read off this curve, and a tooltip would be a second, finer
-      // reading the design does not give on any other range.
+      // No touch handling: the gridlines are how an amount is read off
+      // this curve, and a chart that highlights a point on hover promises
+      // a finer reading the design does not give.
       lineTouchData: const LineTouchData(enabled: false),
-      lineBarsData: [_bar(log.spots, colour)],
+      lineBarsData: [_bar(curve.spots, colour)],
     );
   }
 
@@ -429,16 +421,40 @@ class PriceTrendChart extends StatelessWidget {
   );
 }
 
-/// What a logarithmic chart draws: the curve in `log10`, the axis fitted
-/// to it, and the label of each gridline, if the gridlines carry any.
-class _LogCurve {
-  const _LogCurve({
+/// What a chart draws, in the values it plots — prices on a linear range,
+/// `log10` of them on the logarithmic one: the curve, the two ends of the
+/// plot, the gridlines, and the label of each gridline if they carry any.
+class _Curve {
+  const _Curve({
     required this.spots,
-    required this.axis,
+    required this.minY,
+    required this.maxY,
+    required this.gridlines,
+    required this.step,
     required this.labels,
   });
 
   final List<FlSpot> spots;
-  final LogPriceAxis axis;
-  final Map<int, String>? labels;
+  final double minY;
+  final double maxY;
+
+  /// The gridlines, lowest first.
+  final List<double> gridlines;
+
+  /// The distance between two gridlines.
+  final double step;
+
+  /// The label of each of [gridlines], in the same order, or `null` where
+  /// the gridlines stay unlabelled.
+  final List<String>? labels;
+
+  /// The label of the gridline at [value], or `null` where none sits there.
+  String? labelAt(double value) {
+    final labels = this.labels;
+    if (labels == null) return null;
+    for (var i = 0; i < gridlines.length; i++) {
+      if ((gridlines[i] - value).abs() <= step * 1e-6) return labels[i];
+    }
+    return null;
+  }
 }

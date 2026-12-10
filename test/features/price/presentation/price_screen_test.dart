@@ -10,9 +10,11 @@ import 'package:bitcoin_dashboard/core/widgets/notice_pill.dart';
 import 'package:bitcoin_dashboard/core/widgets/progress_meter.dart';
 import 'package:bitcoin_dashboard/core/widgets/segmented_control.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
+import 'package:bitcoin_dashboard/core/widgets/statement_figure.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
+import 'package:bitcoin_dashboard/features/price/domain/linear_price_axis.dart';
 import 'package:bitcoin_dashboard/features/price/domain/log_price_axis.dart';
 import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
@@ -112,6 +114,7 @@ void main() {
   _sourceTests();
   _trendTests();
   _allRangeTests();
+  _linearAxisTests();
   _marketTests();
   _currencyTests();
 }
@@ -814,6 +817,7 @@ Future<void> _pumpTrend(
   DateTime? now,
   Locale locale = const Locale('en'),
   Object? failure,
+  MoneyDisplay? money,
 }) => pumpApp(
   tester,
   child: const PriceScreen(),
@@ -828,6 +832,7 @@ Future<void> _pumpTrend(
       if (history == null) return Completer<PriceHistory>().future;
       return history;
     }),
+    if (money != null) moneyDisplayProvider.overrideWithValue(money),
   ],
 );
 
@@ -2093,21 +2098,38 @@ List<String> _chartTexts(WidgetTester tester) => tester
 
 void _allRangeTests() {
   group('ALL', () {
-    testWidgets('states where the price started in 2010 and where it is '
-        'today', (tester) async {
+    testWidgets('states the change in percent over the measured days, like '
+        'every other range', (tester) async {
       useView(tester, TestView.tallPhone);
       await _pumpAll(tester);
 
-      // $0.08584 in the week of 2010-07-19 to $47,461 now — the two ends
-      // of the series, as amounts. A percentage of +55 million would be
-      // true and say nothing.
+      // $0.08584 in the week of 2010-07-19 to $47,461 in the week of
+      // 2026-12-07: +55,289,974.6 %, written whole from 1,000 % on (#228),
+      // over a span grouped like any other figure.
       expect(find.text('Rising'), findsOneWidget);
       expect(find.text('UPWARD'), findsOneWidget);
-      expect(find.text(r'$47,461.00'), findsOneWidget);
-      expect(find.text(r'since Jul 19, 2010, from $0.09'), findsOneWidget);
+      expect(find.text('+55,289,975 %'), findsOneWidget);
+      expect(find.text('over 5,987 days'), findsOneWidget);
+      // The two amounts it used to state are gone with their key.
+      expect(find.text(r'$47,461.00'), findsNothing);
+      expect(find.textContaining('since Jul'), findsNothing);
+    });
+
+    testWidgets('the whole-percent figure carries its span on a line of its '
+        'own', (tester) async {
+      // Beside "+55,289,975 %" the span would wrap to a column of words
+      // on a phone.
+      useView(tester, TestView.tallPhone);
+      await _pumpAll(tester);
+
+      final figure = find.ancestor(
+        of: find.text('+55,289,975 %'),
+        matching: find.byType(StatementFigure),
+      );
+      expect(tester.widget<StatementFigure>(figure).unitBelow, isTrue);
       expect(
-        find.descendant(of: _movement, matching: find.textContaining('%')),
-        findsNothing,
+        tester.getTopLeft(find.text('over 5,987 days')).dy,
+        greaterThan(tester.getTopLeft(find.text('+55,289,975 %')).dy),
       );
     });
 
@@ -2266,9 +2288,9 @@ void _allRangeTests() {
       useView(tester, TestView.tallPhone);
       await _pumpAll(tester, money: _inEuros());
 
-      // 47,461 and 0.08584 USD at 0.86088154.
-      expect(find.text('€40,858.30'), findsOneWidget);
-      expect(find.text('since Jul 19, 2010, from €0.07'), findsOneWidget);
+      // A change in percent is the same in every currency: the rate
+      // cancels out of the quotient.
+      expect(find.text('+55,289,975 %'), findsOneWidget);
 
       final data = tester.widget<LineChart>(find.byType(LineChart)).data;
       final spots = data.lineBarsData.single.spots;
@@ -2287,8 +2309,8 @@ void _allRangeTests() {
       useView(tester, TestView.tallPhone);
       await _pumpAll(tester, money: _inEuros(), locale: const Locale('de'));
 
-      expect(find.text('40.858,30 €'), findsOneWidget);
-      expect(find.text('seit 19. Juli 2010, von 0,07 €'), findsOneWidget);
+      expect(find.text('+55.289.975 %'), findsOneWidget);
+      expect(find.text('über 5.987 Tage'), findsOneWidget);
       final texts = _chartTexts(tester);
       expect(texts, contains('KURSVERLAUF · LOG. SKALA'));
       expect(texts, contains('856 WOCHENSCHLUSSKURSE'));
@@ -2350,7 +2372,7 @@ void _allRangeTests() {
       expect(find.byType(LoadingSkeleton), findsWidgets);
     });
 
-    testWidgets('a document without a currency states no amount', (
+    testWidgets('a document without a currency labels no gridline', (
       tester,
     ) async {
       useView(tester, TestView.tallPhone);
@@ -2363,12 +2385,14 @@ void _allRangeTests() {
         ),
       );
 
-      // The verdict stands; the amounts and the axis labels, which would
-      // need a symbol nobody published, do not.
+      // The verdict and the change stand — a percentage needs no symbol.
+      // The axis labels, which would need one nobody published, do not.
       expect(find.text('Rising'), findsOneWidget);
-      expect(find.text(r'$47,461.00'), findsNothing);
+      expect(find.text('+55,289,975 %'), findsOneWidget);
       expect(_chartTexts(tester), isNot(contains(r'$100K')));
-      expect(find.byType(PriceTrendChart), findsOneWidget);
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      expect(data.extraLinesData.horizontalLines, isNotEmpty);
+      expect(data.titlesData.leftTitles.sideTitles.showTitles, isFalse);
     });
 
     testWidgets('an unreachable document is the shipped error with a retry', (
@@ -2395,10 +2419,79 @@ void _allRangeTests() {
       expect(find.text('History unreachable'), findsOneWidget);
       expect(find.text('TRY AGAIN'), findsWidgets);
     });
+  });
+}
 
-    testWidgets('the shorter ranges stay linear and unlabelled', (
+// -- The linear ranges' axis (#228) ------------------------------------------
+
+/// All six captures, each behind its own range.
+Map<PriceRange, PriceHistory> _allCaptures() => {
+  for (final range in PriceRange.values)
+    range: range == PriceRange.all ? _allCapture() : _capture(range.key),
+};
+
+/// What `intl` sets between a German amount and its symbol.
+const String _nbsp = '\u00a0';
+
+void _linearAxisTests() {
+  group('every range', () {
+    testWidgets('states a signed percentage over its measured span', (
       tester,
     ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpTrend(tester, histories: _allCaptures(), now: _allFresh);
+      await tester.pumpAndSettle();
+
+      // The captures as the CDN served them: the change from the first to
+      // the last point, and the span between the two, rounded.
+      const expected = {
+        '1D': ('+2.2 %', 'over 24 hours'),
+        '1W': ('−5.5 %', 'over 7 days'),
+        '1M': ('+21.7 %', 'over 30 days'),
+        '3M': ('−22.6 %', 'over 90 days'),
+        '1Y': ('−29.3 %', 'over 365 days'),
+        'ALL': ('+55,289,975 %', 'over 5,987 days'),
+      };
+      for (final MapEntry(key: label, value: (figure, span))
+          in expected.entries) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: _movement, matching: find.text(figure)),
+          findsOneWidget,
+          reason: label,
+        );
+        expect(
+          find.descendant(of: _movement, matching: find.text(span)),
+          findsOneWidget,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('waits while the rates are on their way, on a linear range '
+        'too', (tester) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpTrend(
+        tester,
+        histories: {PriceRange.oneMonth: _capture('1M')},
+        money: MoneyDisplay.resolve(
+          wanted: 'EUR',
+          rates: null,
+          isLoading: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PriceTrendChart), findsNothing);
+      expect(find.text('LOADING THE HISTORY…'), findsOneWidget);
+      expect(find.text('+21.7 %'), findsNothing);
+    });
+  });
+
+  group('linear axis', () {
+    testWidgets('the month draws gridlines on round dollar amounts, labelled '
+        'in the short form', (tester) async {
       useView(tester, TestView.tallPhone);
       await _pumpTrend(
         tester,
@@ -2406,10 +2499,153 @@ void _allRangeTests() {
       );
       await tester.pumpAndSettle();
 
+      // 62,575 to 81,731 dollars: four gridlines 5,000 apart.
       final data = tester.widget<LineChart>(find.byType(LineChart)).data;
-      expect(data.extraLinesData.horizontalLines, isEmpty);
-      expect(data.titlesData.show, isFalse);
-      expect(_chartTexts(tester), contains('PRICE HISTORY'));
+      expect(data.extraLinesData.horizontalLines.map((line) => line.y), [
+        65000.0,
+        70000.0,
+        75000.0,
+        80000.0,
+      ]);
+      expect(data.titlesData.leftTitles.sideTitles.showTitles, isTrue);
+      expect(data.titlesData.leftTitles.sideTitles.interval, 5000);
+      final texts = _chartTexts(tester);
+      expect(texts, containsAll(<String>[r'$65K', r'$70K', r'$75K', r'$80K']));
+      // Linear, so the title does not say otherwise, and the curve is
+      // plotted in the amounts themselves.
+      expect(texts, contains('PRICE HISTORY'));
+      expect(texts, isNot(contains('PRICE HISTORY · LOG SCALE')));
+      expect(
+        data.lineBarsData.single.spots.first.y,
+        closeTo(63474.26282448312, 1e-6),
+      );
+    });
+
+    testWidgets('in euros the gridlines fall on round euro amounts', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpTrend(
+        tester,
+        histories: {PriceRange.oneMonth: _capture('1M')},
+        money: _inEuros(),
+      );
+      await tester.pumpAndSettle();
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      final spots = data.lineBarsData.single.spots;
+      expect(spots.first.y, closeTo(63474.26282448312 * 0.86088154, 1e-6));
+      for (final line in data.extraLinesData.horizontalLines) {
+        expect(line.y % 1000, 0, reason: '${line.y} is a round amount');
+      }
+      final texts = _chartTexts(tester);
+      expect(texts.where((text) => text.startsWith('€')), isNotEmpty);
+      expect(texts.where((text) => text.contains(r'$')), isEmpty);
+    });
+
+    testWidgets('every range up to a year labels its gridlines, each one '
+        'differently', (tester) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpTrend(
+        tester,
+        histories: _allCaptures(),
+        money: _inEuros(),
+        locale: const Locale('de'),
+      );
+      await tester.pumpAndSettle();
+
+      for (final range in PriceRange.values) {
+        if (range == PriceRange.all) continue;
+        await tester.tap(find.text(_rangeLabelDe(range)));
+        await tester.pumpAndSettle();
+
+        final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+        final lines = data.extraLinesData.horizontalLines;
+        expect(
+          lines.length,
+          inInclusiveRange(LinearPriceAxis.minTicks, LinearPriceAxis.maxTicks),
+          reason: range.key,
+        );
+        final labels = _chartTexts(
+          tester,
+        ).where((text) => text.endsWith('$_nbsp€')).toList();
+        expect(labels, hasLength(lines.length), reason: range.key);
+        expect(labels.toSet(), hasLength(labels.length), reason: range.key);
+        expect(
+          _chartTexts(tester),
+          contains('KURSVERLAUF'),
+          reason: '${range.key} is linear',
+        );
+      }
+    });
+
+    testWidgets('the gutter fits the widest gridline label', (tester) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpTrend(
+        tester,
+        histories: {PriceRange.oneMonth: _capture('1M')},
+        money: _inEuros(),
+        locale: const Locale('de'),
+      );
+      await tester.pumpAndSettle();
+
+      final labels = _chartTexts(
+        tester,
+      ).where((text) => text.endsWith('$_nbsp€')).toList();
+      expect(labels, isNotEmpty);
+      for (final label in labels) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byType(PriceTrendChart),
+            matching: find.text(label),
+          ),
+        );
+        expect(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(paragraph.size.width + 0.01),
+          reason: '$label must fit its gutter',
+        );
+        expect(
+          paragraph.size.height,
+          paragraph.getMinIntrinsicHeight(double.infinity),
+          reason: '$label must stay on one line',
+        );
+      }
+    });
+
+    testWidgets('a document without a currency draws its gridlines '
+        'unlabelled', (tester) async {
+      useView(tester, TestView.tallPhone);
+      final capture = _capture('1M');
+      await _pumpTrend(
+        tester,
+        histories: {
+          PriceRange.oneMonth: PriceHistory(
+            fetchedAt: capture.fetchedAt,
+            points: capture.points,
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      expect(data.extraLinesData.horizontalLines, isNotEmpty);
+      expect(data.titlesData.leftTitles.sideTitles.showTitles, isFalse);
+      expect(_chartTexts(tester), isNot(contains(r'$70K')));
+      expect(find.text('+21.7 %'), findsOneWidget);
     });
   });
+}
+
+/// The German label of [range] in the range strip.
+String _rangeLabelDe(PriceRange range) {
+  final l10n = lookupAppL10n(const Locale('de'));
+  return switch (range) {
+    PriceRange.oneDay => l10n.priceRange1D,
+    PriceRange.oneWeek => l10n.priceRange1W,
+    PriceRange.oneMonth => l10n.priceRange1M,
+    PriceRange.threeMonths => l10n.priceRange3M,
+    PriceRange.oneYear => l10n.priceRange1Y,
+    PriceRange.all => l10n.priceRangeAll,
+  };
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/format/money_format.dart';
 import '../../../core/format/percent_format.dart';
@@ -39,7 +38,7 @@ class PriceTrendSection extends ConsumerWidget {
     // runs during this build, but a watch that only happens on one branch
     // reads as conditional and is the shape riverpod_lint warns about.
     final now = ref.watch(clockProvider)();
-    // Read on every range for the same reason; only `ALL` renders amounts.
+    // Every range draws its axis in amounts of the reader's currency.
     final money = ref.watch(moneyDisplayProvider);
 
     return historyAsync.when(
@@ -51,11 +50,11 @@ class PriceTrendSection extends ConsumerWidget {
       error: (_, _) =>
           _TrendError(onRetry: () => ref.invalidate(historyProvider(range))),
       data: (history) =>
-          // `ALL` states amounts and draws its axis in them, and while the
+          // Every range labels its axis in amounts (#228), and while the
           // rates are still on their way no amount can be drawn in the
           // reader's currency: an unconverted one under their symbol is a
           // wrong number. The statement waits with the rest of the screen.
-          range == PriceRange.all && money.isPending
+          money.isPending
           ? _TrendLoading(range: range)
           : _TrendStatement(
               history: history,
@@ -128,16 +127,24 @@ class _TrendStatement extends StatelessWidget {
               // whole explanation rather than promising a sheet.
               infoLabel: l10n.priceTrendInfo,
             ),
+      // **The same figure on every range, `ALL` included** (#228): the
+      // signed change over the measured span. From ten cents to today is
+      // some +55 million per cent, which is large, true, and read exactly
+      // like "+21.7 % over 30 days" — how far, which way, over how long.
+      // The amounts it runs between are on the axis of the curve below.
       figures: trend == null
           ? null
-          : range == PriceRange.all
-          ? _amounts(l10n, locale)
           : StatementFigure(
               // The sign belongs to the figure: "9.6 %" over a period
               // does not say which way, and this statement is only about
               // which way.
-              value: '${formatSignedPercent(locale, trend.changePercent)} %',
+              value:
+                  '${formatSignedChangePercent(locale, trend.changePercent)} %',
               unit: l10n.priceTrendPeriod(_period(l10n, trend)),
+              // A figure written whole can run to eight digits, and with
+              // "over 5,987 days" beside it wider than a phone: the unit
+              // would wrap to a column of words in what the figure leaves.
+              unitBelow: changeIsWrittenWhole(trend.changePercent),
             ),
       // **The insight slot stays empty while there is a verdict.** The
       // word, its badge and the unit under the figure already say what
@@ -223,35 +230,6 @@ class _TrendStatement extends StatelessWidget {
           notices[i],
         ],
       ],
-    );
-  }
-
-  /// The `ALL` figure: where the price is now, and where it started.
-  ///
-  /// **Two amounts, not a percentage.** From $0.09 to $47,461 is a change
-  /// of some +55,000,000 %, a figure that is true and reads as nothing.
-  /// The two ends of the series are what the statement claims — "from
-  /// under ten cents to today's price" — so they are what it shows, in
-  /// the reader's currency, converted before anything else is done with
-  /// them.
-  ///
-  /// The start date is the first week's own date, read in UTC: the weeks
-  /// of this document begin on a Monday 00:00 UTC (ADR-0005), and a
-  /// reader west of Greenwich would otherwise be told it began on a
-  /// Sunday. Without a `currency` on the document there is no amount to
-  /// state, and the verdict stands alone.
-  Widget? _amounts(AppL10n l10n, String locale) {
-    final currency = history.currency;
-    if (currency == null) return null;
-    final first = history.points.first;
-    final last = history.points.last;
-    return StatementFigure(
-      value: money.format(locale, last.price, from: currency),
-      unit: l10n.priceTrendSince(
-        DateFormat.yMMMd(locale).format(first.at.toUtc()),
-        money.format(locale, first.price, from: currency),
-      ),
-      unitBelow: true,
     );
   }
 

@@ -49,6 +49,14 @@ void main() {
     });
   });
 
+  group('the whole amount', () {
+    test('drops the cents and keeps the grouping of the locale', () {
+      expect(formatMoneyWhole('en', 45750, 'eur'), '€45,750');
+      expect(formatMoneyWhole('de', 45750, 'EUR'), '45.750$nbsp€');
+      expect(formatMoneyWhole('en', 45750.4, 'USD'), r'$45,750');
+    });
+  });
+
   group('the short form is a false friend', () {
     test('10^12 is a trillion in English and a Billion in German', () {
       // The bug this test exists to prevent: a hand-written suffix table

@@ -46,6 +46,30 @@ String formatSignedPercent(String locale, double value) {
   return formatted;
 }
 
+/// A change over a range, with its sign: one decimal below 1,000 %, whole
+/// and grouped from there (#228).
+///
+/// The long-range series climbs by some +55 million per cent, and a
+/// decimal on that is noise — `+55,289,974.6 %` reads as a typo for the
+/// figure it is. The rule is the same on every range, so a short range
+/// that ever crossed it would read the same way.
+///
+/// **The boundary is on the figure as it would be written.** 999.96 would
+/// round to `+1,000.0` at one decimal, so it is already written whole:
+/// `+1,000.0 %` would claim the decimal the rule exists to drop.
+String formatSignedChangePercent(String locale, double value) =>
+    changeIsWrittenWhole(value)
+    ? formatSignedWholePercent(locale, value)
+    : formatSignedPercent(locale, value);
+
+/// Whether [formatSignedChangePercent] writes [value] as a whole percent.
+bool changeIsWrittenWhole(double value) =>
+    (value.abs() * 10).round() >= wholeChangePercentFrom * 10;
+
+/// The change, in percent, from which [formatSignedChangePercent] drops the
+/// decimal — in either direction.
+const double wholeChangePercentFrom = 1000;
+
 /// A distance in whole percent, with its sign — the 200-week statement's
 /// figure (#35), where a decimal would claim a precision a four-year mean
 /// does not have.

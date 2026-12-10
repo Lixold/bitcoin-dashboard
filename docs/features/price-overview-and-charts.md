@@ -70,21 +70,36 @@ still loading there is no amount and no sentence.
 
 ## Notes
 
-- The ranges follow F01.3. The `ALL` range reads `history-ALL.json` alone and
-  never falls back to, or splices in, the five shorter ranges (issue #215).
-  It differs from them in four ways:
+- The ranges follow F01.3, and every range reads the same way (issue #228):
+  - **A signed change in percent over the measured span.** The figure is the
+    change from the first to the last point, under it "over N hours" or
+    "over N days" — the measured span, not the nominal length of the range.
+    Below 1,000 % the change keeps one decimal; from 1,000 % in either
+    direction it is a whole, grouped percent (`+55,289,975 %` rather than
+    `+55,289,974.6 %`), and the span moves under the figure, because the two
+    side by side are wider than a phone. Day counts are grouped
+    (`5,987 days`, `5.987 Tage`).
+  - **A labelled price axis.** Dashed gridlines on round amounts, each
+    labelled with its amount in a measured gutter at the left. The axis is
+    fitted to the amounts converted into the display currency first, so the
+    gridlines fall on round amounts of the reader's currency. 1D to 1Y are
+    linear, with three to five gridlines a step of 1, 2, 2.5 or 5 × 10ⁿ apart,
+    labelled in the short form (`$65K`) where that writes every gridline's
+    exact amount and tells them apart, otherwise as the whole amount
+    (`45.750 €`).
+  - **Waiting for the rates.** Because every range draws amounts, every range
+    shows its loading state while the exchange rates are still loading. Without
+    a `currency` in the file the gridlines are drawn unlabelled; the figure, a
+    percentage, still stands.
+- The `ALL` range reads `history-ALL.json` alone and never falls back to, or
+  splices in, the five shorter ranges (issue #215). It differs from them in
+  three ways:
   - **A logarithmic price axis.** The series runs from $0.086 to tens of
     thousands of dollars; on a linear axis everything before 2017 would lie on
     the floor. The chart plots `log10` of each amount, converted into the
     display currency first, with a dashed gridline at every power of ten
     inside the plotted range, labelled as an amount ($0.10 … $100K), never as
-    an exponent. The title says "log scale". 1D to 1Y stay linear and
-    unlabelled.
-  - **Two amounts instead of a percentage.** The figure is the latest close,
-    with "since <first week>, from <first close>" under it; a change of some
-    +55,000,000 % would be true and say nothing. While the exchange rates are
-    still loading the range shows its loading state, and without a `currency`
-    in the file no amount is stated.
+    an exponent. The title says "log scale".
   - **A daily cadence.** The file is rewritten once a day, so the statement
     carries no live dot and says "updated daily" beside its age. It turns
     stale after 26 hours and gains the alert glyph after 48, the watchdog's
