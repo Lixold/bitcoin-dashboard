@@ -400,6 +400,137 @@
   "@settingsCurrencyPickerUnavailable": {
     "description": "Stands in for the list when fx-rates.json is unreachable or quotes nothing. The current setting is not changed by this."
   },
+  "settingsCurrencySearchHint": "Search by code or name",
+  "@settingsCurrencySearchHint": {
+    "description": "Hint inside the search field of the currency picker. Matches the ISO code and the currency name in the language on screen."
+  },
+  "settingsCurrencySearchNoMatch": "No currency matches “{query}”.",
+  "@settingsCurrencySearchNoMatch": {
+    "description": "Stands in for the list when the typed text matches no code and no currency name.",
+    "placeholders": {
+      "query": {"type": "String", "example": "xyz"}
+    }
+  },
+  "currencyNameAud": "Australian dollar",
+  "@currencyNameAud": {
+    "description": "Name of the currency with the ISO 4217 code AUD, as the currency picker lists and searches it. One key per code that fx-rates.json publishes; a code without a key shows its code alone."
+  },
+  "currencyNameBrl": "Brazilian real",
+  "@currencyNameBrl": {
+    "description": "Name of the currency BRL in the currency picker."
+  },
+  "currencyNameCad": "Canadian dollar",
+  "@currencyNameCad": {
+    "description": "Name of the currency CAD in the currency picker."
+  },
+  "currencyNameChf": "Swiss franc",
+  "@currencyNameChf": {
+    "description": "Name of the currency CHF in the currency picker."
+  },
+  "currencyNameCny": "Chinese yuan",
+  "@currencyNameCny": {
+    "description": "Name of the currency CNY in the currency picker."
+  },
+  "currencyNameCzk": "Czech koruna",
+  "@currencyNameCzk": {
+    "description": "Name of the currency CZK in the currency picker."
+  },
+  "currencyNameDkk": "Danish krone",
+  "@currencyNameDkk": {
+    "description": "Name of the currency DKK in the currency picker."
+  },
+  "currencyNameEur": "Euro",
+  "@currencyNameEur": {
+    "description": "Name of the currency EUR in the currency picker."
+  },
+  "currencyNameGbp": "British pound",
+  "@currencyNameGbp": {
+    "description": "Name of the currency GBP in the currency picker."
+  },
+  "currencyNameHkd": "Hong Kong dollar",
+  "@currencyNameHkd": {
+    "description": "Name of the currency HKD in the currency picker."
+  },
+  "currencyNameHuf": "Hungarian forint",
+  "@currencyNameHuf": {
+    "description": "Name of the currency HUF in the currency picker."
+  },
+  "currencyNameIdr": "Indonesian rupiah",
+  "@currencyNameIdr": {
+    "description": "Name of the currency IDR in the currency picker."
+  },
+  "currencyNameIls": "Israeli new shekel",
+  "@currencyNameIls": {
+    "description": "Name of the currency ILS in the currency picker."
+  },
+  "currencyNameInr": "Indian rupee",
+  "@currencyNameInr": {
+    "description": "Name of the currency INR in the currency picker."
+  },
+  "currencyNameIsk": "Icelandic króna",
+  "@currencyNameIsk": {
+    "description": "Name of the currency ISK in the currency picker."
+  },
+  "currencyNameJpy": "Japanese yen",
+  "@currencyNameJpy": {
+    "description": "Name of the currency JPY in the currency picker."
+  },
+  "currencyNameKrw": "South Korean won",
+  "@currencyNameKrw": {
+    "description": "Name of the currency KRW in the currency picker."
+  },
+  "currencyNameMxn": "Mexican peso",
+  "@currencyNameMxn": {
+    "description": "Name of the currency MXN in the currency picker."
+  },
+  "currencyNameMyr": "Malaysian ringgit",
+  "@currencyNameMyr": {
+    "description": "Name of the currency MYR in the currency picker."
+  },
+  "currencyNameNok": "Norwegian krone",
+  "@currencyNameNok": {
+    "description": "Name of the currency NOK in the currency picker."
+  },
+  "currencyNameNzd": "New Zealand dollar",
+  "@currencyNameNzd": {
+    "description": "Name of the currency NZD in the currency picker."
+  },
+  "currencyNamePhp": "Philippine peso",
+  "@currencyNamePhp": {
+    "description": "Name of the currency PHP in the currency picker."
+  },
+  "currencyNamePln": "Polish złoty",
+  "@currencyNamePln": {
+    "description": "Name of the currency PLN in the currency picker."
+  },
+  "currencyNameRon": "Romanian leu",
+  "@currencyNameRon": {
+    "description": "Name of the currency RON in the currency picker."
+  },
+  "currencyNameSek": "Swedish krona",
+  "@currencyNameSek": {
+    "description": "Name of the currency SEK in the currency picker."
+  },
+  "currencyNameSgd": "Singapore dollar",
+  "@currencyNameSgd": {
+    "description": "Name of the currency SGD in the currency picker."
+  },
+  "currencyNameThb": "Thai baht",
+  "@currencyNameThb": {
+    "description": "Name of the currency THB in the currency picker."
+  },
+  "currencyNameTry": "Turkish lira",
+  "@currencyNameTry": {
+    "description": "Name of the currency TRY in the currency picker."
+  },
+  "currencyNameUsd": "US dollar",
+  "@currencyNameUsd": {
+    "description": "Name of the currency USD in the currency picker."
+  },
+  "currencyNameZar": "South African rand",
+  "@currencyNameZar": {
+    "description": "Name of the currency ZAR in the currency picker."
+  },
   "settingsNumberFormat": "Number format",
   "settingsNumberFormatDescription": "Follows the language and the device region.",
 

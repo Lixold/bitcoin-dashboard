@@ -48,6 +48,16 @@ All currencies of the ECB reference rate feed, updated daily by `cron-fx-rates`.
 ([ADR-0005](../adr/0005-static-json-api-via-cdn.md)), and the app converts on the
 device: `price_local = price_usd × fx_rates["USD"][currency]`.
 
+**Currency names.** `intl` formats amounts in every currency but has no
+localised currency names, so the names are strings like any other: one ARB key
+per code (`currencyNameChf` → "Swiss franc" / "Schweizer Franken"), resolved in
+`currencyName` (`lib/features/settings/domain/currency_search.dart`). The
+currency picker lists code, name and symbol, and its search matches the code
+and the name in the language on screen, ignoring case and diacritics. A new
+locale therefore brings thirty names with it; until it does, it falls back to
+English like every other string. A code the producer publishes before the app
+names it is still offered and still found by its code.
+
 The default currencies RUB, BDT and PKR in the table are not in that set, and
 Arabic has no default yet. Before those languages ship, the default is either
 another currency or the FX source gains a second provider; this has to be
