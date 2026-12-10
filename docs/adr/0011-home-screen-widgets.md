@@ -52,14 +52,16 @@ Facts this ADR was written against, checked on 2026-12-10:
   Android it stores into `SharedPreferences` (file `HomeWidgetPreferences`)
   and depends on `androidx.glance:glance-appwidget`, `androidx.work` and
   `kotlinx-coroutines`; on iOS it stores into the App Group's
-  `UserDefaults` and requires **iOS 14.0**. Its direct Dart dependency is
-  `path_provider`, used for its image-rendering feature.
-- `workmanager` 0.10.10 is federated: `workmanager_android` runs on
-  `androidx.work`; `workmanager_apple` runs on `BGTaskScheduler` on iOS,
-  requires **iOS 14.0**, and on macOS only schedules work while the app is
-  running.
-- Neither plugin's Dart, Kotlin or Swift source names a host or calls a
-  networking API.
+  `UserDefaults` and requires **iOS 14.0**. Its direct Dart dependencies
+  are `path_provider` and `path_provider_foundation`, used for its
+  image-rendering feature.
+- `workmanager` 0.10.10 is federated over `workmanager_android`,
+  `workmanager_apple`, `workmanager_linux` and `workmanager_web`.
+  `workmanager_android` runs on `androidx.work`; `workmanager_apple` runs
+  on `BGTaskScheduler` on iOS, requires **iOS 14.0**, and is built into the
+  macOS app too, where it only schedules work while the app is running.
+- None of these packages' Dart, Kotlin or Swift sources names a host or
+  calls a networking API.
 - The app targets **iOS 13.0** and **macOS 10.15** (README, CLAUDE.md §2).
   WidgetKit needs iOS 14 and macOS 11.
 - The network screen orders its statements as: nodes, pool
@@ -90,7 +92,7 @@ the gate cannot read. Rejected by decision 1.
 on macOS (chosen).** `home_widget` writes to the platform store the
 widget reads, asks the OS to redraw the widget, and hands a widget tap
 back to Dart. It has no macOS implementation, so the macOS Runner gets
-one method channel of its own (`app.bitcoindashboard/widget`) with the
+one method channel of its own (`bitcoindashboard/widget`) with the
 same two calls: store the snapshot, reload the timelines. That is about
 thirty lines of Swift around `UserDefaults(suiteName:)` and
 `WidgetCenter.shared.reloadAllTimelines()`, behind `#available(macOS 11, *)`.
@@ -177,6 +179,8 @@ reads a `schema` it does not know shows the no-snapshot state.
 {
   "schema": 1,
   "generatedAt": "2026-12-10T14:05:12Z",
+  "locale": "en-US",
+  "currency": "EUR",
   "theme": "system",
   "palette": {
     "light": { "surface": "#FFFFFF", "onSurface": "#221D17", "onSurfaceVariant": "#6E6759",
@@ -228,8 +232,10 @@ copy. The palette's colour per tone is what `AppColors.positiveFor`,
 |---|---|---|
 | `schema` | int | `1`. |
 | `generatedAt` | string, ISO 8601 UTC | When the document was last written. |
+| `locale` | string, BCP 47 tag | The locale the strings were rendered in: the app language with the region its number format follows, as `Localizations.localeOf` gives it. |
+| `currency` | string, ISO 4217 code | The selected fiat currency. |
 | `theme` | `"system"` \| `"light"` \| `"dark"` | The app's theme setting. `system` follows the platform's appearance; the other two fix the palette. |
-| `palette.light`, `palette.dark` | object of `#RRGGBB` strings | `surface`, `onSurface`, `onSurfaceVariant` and one colour per tone, copied from `AppColors` for that brightness. The widget holds no colour of its own. |
+| `palette.light`, `palette.dark` | object of `#RRGGBB` strings | `surface`, `onSurface`, `onSurfaceVariant` and one colour per tone, copied from `AppColors` for that brightness. The data and stale states use no colour of their own (the no-snapshot state, §4, has no palette to use). |
 | `<block>.generatedAt` | string, ISO 8601 UTC | When this block was computed. Blocks are written independently (§3). |
 | `<block>.staleAt` | string, ISO 8601 UTC | `generatedAt` plus the block's threshold (§4). The widget compares it with the clock and does nothing else with time. |
 | `<block>.title` | string | The widget's heading, localised. |
@@ -249,8 +255,10 @@ hero on the price screen carries — the amount and the line that says
 where it comes from — and nothing beyond it.
 
 Nothing in the snapshot identifies the device or the user. It holds the
-three preferences the settings box already holds, in rendered form, and
-values the app already shows.
+three preferences the settings box already holds (`locale`, `currency`,
+`theme`) and values the app already shows. The three preferences are
+fields of their own, not only part of the rendered strings, because the
+background run reads them back (§3).
 
 ### 2. The network combination
 
@@ -281,7 +289,9 @@ The same holds for the Market block: both statements, or no rewrite.
 
 **From the running app.** A `widgetSnapshotWriter` listens to the
 providers that feed the three blocks (the live price, `moneyDisplayProvider`,
-the two market providers, the six network providers) and to the settings.
+the two market providers, and the five network providers behind the six
+statements — `networkHealthProvider` feeds both nodes and pools) and to
+the settings.
 It writes:
 
 - once all of a block's inputs have data after the app starts;
@@ -304,15 +314,20 @@ Dart entry point that:
 1. reads the stored snapshot; with none, it ends without a request —
    there is no language, currency or theme to render with before the app
    has run once;
-2. takes `theme`, the locale and the currency from it, and refreshes each
-   block that is older than **half its threshold** (§4) — the price on
-   every run, the network block every second run, the market block about
-   twice a day;
+2. takes `locale`, `currency` and `theme` from it and refreshes the
+   blocks that are due — the price on every run, the network block once
+   it is older than 45 minutes (about every second run), the market block
+   once it is older than 12 hours;
 3. uses the app's own providers and API clients, so it contacts only
    hosts the `app` component is listed for in `PRIVACY.md`;
 4. opens **no Hive box.** Hive is not safe across isolates, and the app's
-   isolate may hold its boxes open at the same moment. The run reads the
-   preferences from the snapshot and fetches without the payload cache.
+   isolate may hold its boxes open at the same moment. The run's
+   `ProviderContainer` overrides the settings with the three values from
+   the snapshot — `moneyDisplayProvider` otherwise reads them through
+   `settingsControllerProvider` from the settings box — and fetches
+   without the payload cache;
+5. asks the OS to redraw the widgets, whether or not a block was
+   refreshed, so a widget whose `staleAt` has passed is drawn stale.
 
 **In the background, iOS.** The same task through `workmanager`'s
 `BGAppRefreshTask`, earliest start 30 minutes. The OS decides whether and
@@ -327,7 +342,7 @@ Every widget defines three, and only these:
 
 | State | When | What it shows |
 |---|---|---|
-| No snapshot | No `widget_snapshot_v1`, an unknown `schema`, or no block for this widget | "Open the app once" and the widget's name, from the platform's own string resources in English and German, following the system language. These are the only native strings: before the app has run, there is no snapshot to carry the app's language. |
+| No snapshot | No `widget_snapshot_v1`, an unknown `schema`, or no block for this widget | "Open the app once" and the widget's name, from the platform's own string resources in English and German, following the system language, in the platform's default widget background and text colours. These are the only native strings and colours: before the app has run, there is no snapshot to carry the app's language or palette, and this state draws no tone. |
 | Stale | The clock is at or past the block's `staleAt` | The block's content with every tone drawn in the palette's `neutral` colour, and `staleLine` in the `warning` colour — as the app drops a reading's live claim and adds a warning notice when its payload has aged. |
 | Data | Before `staleAt` | The block's content, each tone in its own palette colour. |
 
@@ -335,21 +350,28 @@ Every widget defines three, and only these:
 
 | Widget | Stale after | Why |
 |---|---|---|
-| Price | 1 hour | Two missed Android runs. An hour-old price is no longer "the price". |
-| Market | 26 hours | Both inputs move once a day; the same 26 hours the app allows the network health document (`stalePayloadAge`). |
-| Network | 2 hours | Four missed Android runs. Its fastest inputs move by the minute, but its bands move over hours. |
+| Price | 1 hour | Set by the reader, not by the cadence: an hour-old price is no longer "the price". Refreshed on every 30-minute run, so one missed run brings it to the edge and two take it past. |
+| Market | 26 hours | Both inputs move once a day; the same 26 hours the app allows the network health document (`stalePayloadAge`). Refreshed after 12 hours, so one missed refresh still leaves it current. |
+| Network | 2 hours | Its fastest inputs move by the minute, but its bands move over hours. Refreshed after 45 minutes, about hourly, so one missed refresh still leaves it current. |
 
 **The stale line states a moment, not an age.** `staleLine` says when the
-data is from ("Data from 10 Dec, 14:05"), formatted by the app in its own
+data is from ("Data from Dec 10, 14:05"), formatted by the app in its own
 locale. A relative age ("3 hours ago") would have to be recomputed by the
 widget as time passes, and the platforms' relative-time formatters
 (`Text(_:style: .relative)`, `DateUtils.getRelativeTimeSpanString`) speak
 the system language, which need not be the app's. A moment stays true
 without recomputation.
 
-Flipping from data to stale needs no app: WidgetKit gets a timeline with
-a second entry at `staleAt`; the Android provider compares `staleAt` with
-the clock whenever it draws, and its `updatePeriodMillis` is 30 minutes.
+Flipping from data to stale needs no app. WidgetKit gets a timeline with
+a second entry at `staleAt`, and redraws at that moment. An Android
+`AppWidgetProvider` builds its `RemoteViews` only in `onUpdate`, where it
+compares `staleAt` with the clock; `onUpdate` comes from each background
+run (step 5 above) and from `updatePeriodMillis`, 30 minutes, the shortest
+period Android honours. A widget can therefore look current up to 30
+minutes past its `staleAt` on Android — about 90 minutes after the last
+price write in the worst case. Scheduling an exact alarm at `staleAt`
+would close that gap at the cost of the exact-alarm permission; rejected
+for a widget.
 
 ### 5. Tapping a widget
 
@@ -369,12 +391,13 @@ call, and nothing it carries is read beyond the segment.
 
 | Package | Platforms | Why it is acceptable under §1 |
 |---|---|---|
-| `home_widget` | Android, iOS | Stores into the platform store the widget reads and asks the OS to redraw. No host, no networking API, no analytics. Its `path_provider` dependency serves image rendering, which this app does not use. |
-| `workmanager` | Android, iOS | Schedules the background task and starts the headless Dart entry point. No host, no networking API, no analytics. |
+| `home_widget` | Android, iOS | Stores into the platform store the widget reads and asks the OS to redraw. No host, no networking API, no analytics. Its `path_provider` and `path_provider_foundation` dependencies serve image rendering, which this app does not use. |
+| `workmanager` | Called on Android and iOS; its federated packages are also built into macOS, Linux and web, where the app never calls it | Schedules the background task and starts the headless Dart entry point. No host, no networking API, no analytics in any of its five packages. |
 
 Both are added to `pubspec.yaml` by the Android slice. `path_provider`
 stays out of the direct dependencies; the gate's rule against it is
-unchanged.
+unchanged. The app calls `workmanager` only behind a platform check for
+Android and iOS.
 
 ### 7. Privacy Gate and `PRIVACY.md`
 
@@ -391,15 +414,28 @@ never by loosening a check (CLAUDE.md §1):
 - **The persistence check learns the store kind.** A call that writes
   through `home_widget` (`HomeWidget.saveWidgetData`) or through the macOS
   channel names a key; the gate fails when that key is not a listed one,
-  and fails on `home_widget` imported anywhere but the one file that
-  writes the snapshot. Every other non-Hive persistence keeps failing as
-  today.
+  and fails on `home_widget` or the channel name imported or named
+  anywhere outside `lib/features/widgets/`, the feature that holds the
+  snapshot writer, the tap handling and the background entry point. Every
+  other non-Hive persistence keeps failing as today.
+- **The App Group is named, not contacted.** `group.app.bitcoindashboard`
+  is a dotted literal the host check reads as a host, in Dart
+  (`HomeWidget.setAppGroupId`) and in the iOS and macOS widget sources.
+  It gets a row in the existing "Named, never contacted" table for `app`
+  and the two widget components, which is what that table is for. The
+  channel name `bitcoindashboard/widget`, the key, the tap URI and the
+  widget kinds (`PriceWidget`, `MarketWidget`, `NetworkWidget`) contain
+  no dot, so the host check does not read them as hosts; they were chosen
+  that way.
 - **A fourth check: widget sources.** It reads
   `android/app/src/main/kotlin/app/bitcoindashboard/widget/`,
   `ios/BitcoinDashboardWidget/`, `macos/BitcoinDashboardWidget/` and the
-  macOS Runner's bridge file, and fails on:
-  - a literal with a network scheme (`http`, `https`, `ws`, `wss`, `ftp`)
-    or one the host check reads as a host — the tap URI above has neither;
+  macOS Runner's bridge file — each a component of its own for the
+  "Named, never contacted" table — with the source scanner extended to
+  Kotlin and Swift string literals, and fails on:
+  - a literal with a network scheme (`http`, `https`, `ws`, `wss`, `ftp`),
+    or one the host check reads as a host and the named-only table does
+    not list for that component — the tap URI above is neither;
   - a networking API: `URLSession`, `URLRequest`, `NSURLConnection`,
     `NWConnection`, `import Network` in Swift; `HttpURLConnection`,
     `java.net.URL`, `java.net.Socket`, `okhttp3`, `retrofit2`, `ktor`,
@@ -426,7 +462,8 @@ never by loosening a check (CLAUDE.md §1):
   identifier is accepted for a Developer ID–signed app distributed outside
   the Mac App Store; Apple has required the Team-ID-prefixed form
   (`<Team ID>.app.bitcoindashboard`) there. If it still does, the macOS
-  suite name is that form; the key and the snapshot are unchanged.
+  suite name is that form, and its row in the "Named, never contacted"
+  table changes with it; the key and the snapshot are unchanged.
 
 ## Consequences
 
@@ -451,6 +488,8 @@ never by loosening a check (CLAUDE.md §1):
   stale state says so; nothing more can be done without a push channel,
   which §1 rules out.
 - **The macOS widget is only as fresh as the last app run.**
+- **Android turns a widget stale late:** up to 30 minutes after its
+  `staleAt` when no background run comes in between (§4).
 - **A few native strings** — "Open the app once" and the widget names in
   the widget gallery — exist in platform resource files in English and
   German, outside the ARB files, and follow the system language.
@@ -463,5 +502,7 @@ never by loosening a check (CLAUDE.md §1):
 
 ## Open questions
 
-- [ ] The copy of the `NetworkOverall` verdict words and of each
-      widget's layout — the Android slice's design.
+- [ ] The copy of the `NetworkOverall` verdict words and each widget's
+      layout. Decided by the Android slice's design, in the Android
+      implementation issue opened after this ADR is merged (#232,
+      decision 4).
