@@ -23,6 +23,21 @@ const String _howToFix =
 final RegExp _c2paNamespace = RegExp(r'xmlns:c2pa\b');
 final RegExp _metadataElement = RegExp(r'<metadata[\s>/]');
 
+/// Why a bundled glyph may not set type, for the session that meets the
+/// failure (#223).
+const String _whyNoText =
+    'An SVG text element asks for a font, and the app bundles none for its '
+    'glyphs: flutter_svg resolves the characters through whatever fallback '
+    'the platform has, which on web arrives after the first frame and on '
+    'some Windows or Linux installs never has the character at all, so the '
+    'glyph renders as an empty space or a missing-glyph box. Outline the '
+    'text in the design system and pull the path (CLAUDE.md §9); do not '
+    'bundle a font for it.';
+
+/// Every SVG element that sets type: `<text>` and the two that only live
+/// inside one, so a glyph cannot slip through as a lone `<tspan>`.
+final RegExp _textElement = RegExp(r'<(text|tspan|textPath)[\s>/]');
+
 void main() {
   test('no bundled asset carries generator metadata', () {
     final assets = Directory('assets');
@@ -52,5 +67,29 @@ void main() {
     }
 
     expect(offenders, isEmpty, reason: _howToFix);
+  });
+  test('no bundled SVG sets a glyph as font text', () {
+    final svgs =
+        Directory('assets')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((file) => file.path.toLowerCase().endsWith('.svg'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    // The logos are the files this guards; a scan that finds none of them
+    // passes for the wrong reason.
+    expect(
+      svgs.map((file) => file.path.replaceAll(r'\', '/')),
+      contains('assets/logos/logo-dark.svg'),
+      reason: 'the scan did not reach assets/logos/',
+    );
+
+    final offenders = [
+      for (final file in svgs)
+        if (_textElement.firstMatch(file.readAsStringSync()) case final match?)
+          '${file.path} carries <${match.group(1)}>',
+    ];
+
+    expect(offenders, isEmpty, reason: _whyNoText);
   });
 }

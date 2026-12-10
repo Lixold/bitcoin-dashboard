@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 100 100">
   <circle cx="50" cy="50" r="40" fill="none" stroke="#1a1410" stroke-opacity="0.2" stroke-width="8"/>
-  <circle cx="50" cy="50" r="40" fill="none" stroke="#F7931A" stroke-width="8"
-          stroke-dasharray="180 71" stroke-dashoffset="-28"
-          stroke-linecap="round" transform="rotate(-90 50 50)"/>
-  <text x="50" y="68" text-anchor="middle"
-        font-family="'Newsreader', serif" font-weight="500"
-        font-size="52" fill="#1a1410">₿</text>
+  <circle cx="50" cy="50" r="40" fill="none" stroke="#F7931A" stroke-width="8" stroke-dasharray="180 71" stroke-dashoffset="-28" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+  <path fill="#1a1410" d="M42.31 35.83 42.42 33.16H51.59Q55.48 33.16 57.9 34.24Q60.32 35.32 61.44 37.18Q62.56 39.04 62.56 41.38Q62.56 44.6 60.42 46.81Q58.28 49.02 54.61 49.36L54.69 48.97Q59.31 49.23 61.98 51.6Q64.65 53.98 64.65 57.63Q64.65 60.6 63.3 62.95Q61.95 65.3 59.1 66.65Q56.25 68 51.67 68H42.44L42.32 65.33H50.7Q53.28 65.33 55.13 64.54Q56.98 63.75 57.98 62.09Q58.98 60.43 58.98 57.84Q58.98 55.78 58.13 54.21Q57.28 52.63 55.5 51.74Q53.73 50.85 50.93 50.85H42.29L42.31 48.18H50.58Q53.64 48.18 55.41 46.58Q57.19 44.98 57.19 41.78Q57.19 40.01 56.4 38.68Q55.61 37.35 54.01 36.59Q52.4 35.83 49.96 35.83ZM35.3 68V66.95L39.31 65.55V35.61L35.3 34.21V33.16H44.66V68ZM45.87 33.19H48.07V29.33H45.87ZM45.87 71.83H48.07V67.97H45.87ZM52.91 33.19H55.11V29.33H52.91ZM52.91 71.83H55.11V67.97H52.91Z"/>
 </svg>

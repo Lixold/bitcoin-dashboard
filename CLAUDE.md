@@ -582,6 +582,11 @@ pull:
   timestamps. Claude Design re-signs a manifest into every file it saves, so stripping
   it is a step of every pull, not a one-off; `test/core/widgets/asset_hygiene_test.dart`
   fails when one reaches `assets/`.
+- **Glyphs cross as outlines.** A character inside a mark is path data, never an SVG
+  `<text>`: the app bundles no font for it, so a `<text>` renders through whatever
+  fallback the platform has, or as a missing-glyph box (#223). The outline is made in
+  the design system; the same hygiene test fails on a `<text>`, `<tspan>` or
+  `<textPath>` under `assets/`.
 - **Normalised comparison.** Byte-identity with the design system is not the goal — that
   serialiser is not ours and can change at any time. Compare the two stores by
   normalising empty-element serialisation (`<path/>` against `<path></path>`) and the
