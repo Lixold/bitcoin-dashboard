@@ -19,7 +19,9 @@ import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
+import 'package:bitcoin_dashboard/features/price/presentation/price_hero.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
+import 'package:bitcoin_dashboard/features/price/presentation/price_statement_parts.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_trend_chart.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
@@ -114,7 +116,7 @@ void main() {
   _currencyTests();
 }
 
-// -- Price source (#134) ----------------------------------------------------
+// -- Price header (#134, #229) ---------------------------------------------
 
 /// The captured mempool.space answer of 2026-12-08, as the app reads it.
 final PriceTick _mempoolTick = PriceTick.fromMempoolPrices(
@@ -131,22 +133,71 @@ Stream<PriceTick> Function(Ref) _emit(PriceTick tick) => (ref) {
   return controller.stream;
 };
 
+/// The header's qualifier line, as the screen sets it: upper case, the
+/// stamp in the reader's zone, then the source and, for mempool.space, the
+/// age.
+String _qualifiers(PriceTick tick, {String locale = 'en', String? age}) => [
+  priceStamp(locale, tick.observedAt),
+  tick.source.displayName,
+  ?age,
+].join(' · ').toUpperCase();
+
+/// The header of the live price: the [StatementCategory] the hero renders.
+StatementCategory _header(WidgetTester tester) => tester.widget(
+  find.descendant(
+    of: find.byType(PriceHero),
+    matching: find.byType(StatementCategory),
+  ),
+);
+
 void _sourceTests() {
-  group('source line', () {
-    testWidgets('names Binance and the pair it quoted, with no age', (
+  group('header', () {
+    testWidgets('is a statement eyebrow: the label in upper case, the live '
+        'dot, and the time and source on the line below', (tester) async {
+      useView(tester, TestView.phone);
+      await _pumpPrice(tester);
+      await tester.pump();
+
+      final header = _header(tester);
+      expect(header.label, 'Live price');
+      expect(header.isLive, isTrue);
+      expect(find.text('LIVE PRICE'), findsOneWidget);
+      expect(find.text(_qualifiers(_tick)), findsOneWidget);
+
+      // Two lines, the qualifiers under the label.
+      final label = tester.getTopLeft(find.text('LIVE PRICE'));
+      final line = tester.getTopLeft(find.text(_qualifiers(_tick)));
+      expect(line.dy, greaterThan(label.dy));
+
+      // The hero no longer builds a row of its own.
+      expect(find.textContaining('Live price ·'), findsNothing);
+    });
+
+    testWidgets('the qualifier line is set like every other statement\'s', (
       tester,
     ) async {
       useView(tester, TestView.phone);
       await _pumpPrice(tester);
       await tester.pump();
 
-      expect(find.text('Binance · BTC/USDT'), findsOneWidget);
-      expect(find.textContaining('ago'), findsNothing);
-      // The pair says USDT; the amount still reads as dollars.
+      final line = tester.widget<Text>(find.text(_qualifiers(_tick)));
+      expect(line.style?.fontSize, AppTypography.monoLabel.fontSize);
+      expect(line.style?.color, AppColors.neutralFor(Brightness.dark));
+    });
+
+    testWidgets('Binance carries no age, and the pair is not in the header', (
+      tester,
+    ) async {
+      useView(tester, TestView.phone);
+      await _pumpPrice(tester);
+      await tester.pump();
+
+      expect(find.textContaining('AGO'), findsNothing);
+      expect(find.text('BINANCE · BTC/USDT'), findsNothing);
       expect(find.textContaining(r'$96,442.50'), findsOneWidget);
     });
 
-    testWidgets('names mempool.space, its pair and how old its price is', (
+    testWidgets('mempool.space continues with how old its price is', (
       tester,
     ) async {
       useView(tester, TestView.phone);
@@ -158,8 +209,11 @@ void _sourceTests() {
       );
       await tester.pump();
 
-      expect(find.text('mempool.space · BTC/USD · 4 min ago'), findsOneWidget);
-      expect(find.textContaining('Binance ·'), findsNothing);
+      expect(
+        find.text(_qualifiers(_mempoolTick, age: '4 min ago')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('BINANCE'), findsNothing);
       expect(find.textContaining(r'$47,635.00'), findsOneWidget);
     });
 
@@ -167,19 +221,25 @@ void _sourceTests() {
       tester,
     ) async {
       useView(tester, TestView.phone);
+      final now = _fourMinutesOn.subtract(
+        const Duration(minutes: 3, seconds: 30),
+      );
       await pumpApp(
         tester,
         child: const PriceScreen(),
-        now: _fourMinutesOn.subtract(const Duration(minutes: 3, seconds: 30)),
+        now: now,
         overrides: [priceLiveProvider.overrideWith(_emit(_mempoolTick))],
       );
       await tester.pump();
 
-      expect(find.text('mempool.space · BTC/USD · just now'), findsOneWidget);
-      expect(find.textContaining('0 min ago'), findsNothing);
+      expect(
+        find.text(_qualifiers(_mempoolTick, age: 'just now')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('0 MIN AGO'), findsNothing);
     });
 
-    testWidgets('the fallback line is German in German', (tester) async {
+    testWidgets('the header is German in German', (tester) async {
       useView(tester, TestView.phone);
       await pumpApp(
         tester,
@@ -190,7 +250,11 @@ void _sourceTests() {
       );
       await tester.pump();
 
-      expect(find.text('mempool.space · BTC/USD · vor 4 Min.'), findsOneWidget);
+      expect(find.text('AKTUELLER KURS'), findsOneWidget);
+      expect(
+        find.text(_qualifiers(_mempoolTick, locale: 'de', age: 'vor 4 Min.')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('under a minute the German line reads "gerade eben"', (
@@ -207,37 +271,27 @@ void _sourceTests() {
       await tester.pump();
 
       expect(
-        find.text('mempool.space · BTC/USD · gerade eben'),
+        find.text(_qualifiers(_mempoolTick, locale: 'de', age: 'gerade eben')),
         findsOneWidget,
       );
     });
 
-    testWidgets('the line is set like the label above it', (tester) async {
-      useView(tester, TestView.phone);
-      await _pumpPrice(tester);
-      await tester.pump();
-
-      final line = tester.widget<Text>(find.text('Binance · BTC/USDT'));
-      expect(line.style?.fontSize, AppTypography.monoCaption.fontSize);
-      expect(
-        line.style?.letterSpacing,
-        AppTypography.monoCaption.letterSpacing,
-      );
-    });
-
-    testWidgets('while loading there is no source to name', (tester) async {
+    testWidgets('while loading the line says so, with no dot and no source', (
+      tester,
+    ) async {
       useView(tester, TestView.phone);
       // The harness's default price stream never emits.
       await pumpApp(tester, child: const PriceScreen());
       await tester.pump();
 
-      expect(find.text('Loading price…'), findsOneWidget);
+      expect(_header(tester).isLive, isFalse);
+      expect(find.text('LOADING PRICE…'), findsOneWidget);
       expect(find.textContaining('BTC/USD'), findsNothing);
+      expect(find.byType(LoadingSkeleton), findsWidgets);
     });
 
-    testWidgets('when both sources failed there is no source to name', (
-      tester,
-    ) async {
+    testWidgets('when both sources failed the line says so in the error '
+        'colour, with no source to name', (tester) async {
       useView(tester, TestView.phone);
       await pumpApp(
         tester,
@@ -250,13 +304,15 @@ void _sourceTests() {
       );
       await tester.pump();
 
-      expect(find.text('Could not fetch price'), findsOneWidget);
+      expect(_header(tester).isLive, isFalse);
+      final line = tester.widget<Text>(find.text('COULD NOT FETCH PRICE'));
+      expect(line.style?.color, AppColors.negativeFor(Brightness.dark));
       expect(find.textContaining('BTC/USD'), findsNothing);
-      expect(find.textContaining('mempool.space ·'), findsNothing);
+      expect(find.textContaining('MEMPOOL.SPACE'), findsNothing);
     });
 
-    testWidgets('a failure after a price keeps that price and its source, '
-        'in the error colour', (tester) async {
+    testWidgets('a failure after a price keeps that price, its time and its '
+        'source, in the error colour', (tester) async {
       useView(tester, TestView.phone);
       final ticks = StreamController<PriceTick>();
       addTearDown(ticks.close);
@@ -271,10 +327,11 @@ void _sourceTests() {
       ticks.addError(Exception('both unreachable'));
       await tester.pump();
 
-      expect(find.text('mempool.space · BTC/USD · 4 min ago'), findsOneWidget);
+      final qualifiers = _qualifiers(_mempoolTick, age: '4 min ago');
+      expect(find.text(qualifiers), findsOneWidget);
       expect(find.textContaining(r'$47,635.00'), findsOneWidget);
-      final label = tester.widget<Text>(find.textContaining('Live price ·'));
-      expect(label.style?.color, AppColors.negativeFor(Brightness.dark));
+      final line = tester.widget<Text>(find.text(qualifiers));
+      expect(line.style?.color, AppColors.negativeFor(Brightness.dark));
     });
   });
 }
@@ -348,7 +405,7 @@ void _marketTests() {
         ),
         findsNothing,
       );
-      expect(find.byType(InsightPill), findsNothing);
+      expect(_statementPills(), findsNothing);
     });
 
     testWidgets('names the record the distance is measured from', (
@@ -832,7 +889,7 @@ void _trendTests() {
       // is not a bare number for it: the word above it, the badge beside
       // it and the unit under it are what read it, and a third tinted
       // block down this screen is what the price design decided against.
-      expect(find.byType(InsightPill), findsNothing);
+      expect(_statementPills(), findsNothing);
       expect(find.text('Rising'), findsOneWidget);
       expect(find.text('UPWARD'), findsOneWidget);
       expect(find.text('+21.7 %'), findsOneWidget);
@@ -1207,7 +1264,7 @@ void _trendTests() {
       expect(find.text('Falling'), findsNothing);
       // The one state that keeps the block: with no verdict and no
       // figure, nothing else says why nothing is being claimed.
-      expect(find.byType(InsightPill), findsOneWidget);
+      expect(_statementPills(), findsOneWidget);
       expect(find.textContaining('Only 3 of 30 points'), findsOneWidget);
     });
 
@@ -1316,7 +1373,7 @@ void _trendTests() {
 
       expect(find.text('LOADING THE HISTORY…'), findsOneWidget);
       expect(find.byType(PriceTrendChart), findsNothing);
-      expect(find.byType(InsightPill), findsNothing);
+      expect(_statementPills(), findsNothing);
       expect(
         find.descendant(of: _movement, matching: find.byType(StatementVerdict)),
         findsNothing,
@@ -1405,7 +1462,7 @@ void _trendTests() {
       expect(find.text('Steigend'), findsOneWidget);
       expect(find.text('+21,7 %'), findsOneWidget);
       expect(find.text('über 30 Tage'), findsOneWidget);
-      expect(find.byType(InsightPill), findsNothing);
+      expect(_statementPills(), findsNothing);
     });
 
     testWidgets('the shortest range is said in hours, not in one day', (
@@ -1606,7 +1663,7 @@ void _currencyTests() {
       expect(find.byType(CurrencyPickerSheet), findsOneWidget);
     });
 
-    testWidgets('the source currency says there was nothing to convert', (
+    testWidgets('the source currency says why there was nothing to convert', (
       tester,
     ) async {
       useView(tester, TestView.tallPhone);
@@ -1621,14 +1678,42 @@ void _currencyTests() {
       await tester.pumpAndSettle();
 
       expect(find.text('USD / BTC'), findsOneWidget);
+      final origin = _origin(tester);
+      expect(origin.category, 'Source');
       expect(
-        find.text('SOURCE CURRENCY · NO CONVERSION NEEDED'),
-        findsOneWidget,
+        origin.text,
+        'The price comes from the BTC/USDT market on Binance. USDT is pegged '
+        'to the US dollar and shown as USD, so no conversion is needed.',
       );
+      expect(origin.tone, StatementTone.neutral);
       expect(
-        _noticeTone(tester, 'SOURCE CURRENCY · NO CONVERSION NEEDED'),
-        AppColors.darkOnSurfaceVariant,
-        reason: 'nothing is wrong — the reader simply picked the source',
+        _heroNotices(),
+        findsNothing,
+        reason: 'nothing is wrong — the sentence says it all',
+      );
+    });
+
+    testWidgets('a dollar market in dollars only names the market', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await pumpApp(
+        tester,
+        child: const PriceScreen(),
+        now: _fourMinutesOn,
+        overrides: [
+          priceLiveProvider.overrideWith(_emit(_mempoolTick)),
+          marketProvider.overrideWith(asyncData(_snapshot())),
+          moneyDisplayProvider.overrideWithValue(
+            MoneyDisplay.resolve(wanted: 'USD', rates: null, isLoading: false),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _origin(tester).text,
+        'The price comes from the BTC/USD market on mempool.space.',
       );
     });
 
@@ -1653,6 +1738,12 @@ void _currencyTests() {
         reason: 'the reader asked for euros and is not getting them',
       );
       expect(find.textContaining('€'), findsNothing);
+      // The sentence still names the market, and claims nothing about a
+      // conversion — the amber notice above it carries that.
+      expect(
+        _origin(tester).text,
+        'The price comes from the BTC/USDT market on Binance.',
+      );
     });
 
     testWidgets('a rate still on its way prints no amount at all', (
@@ -1675,20 +1766,46 @@ void _currencyTests() {
         findsNothing,
         reason: 'the amount row waits with the hero rather than half-filling',
       );
+      expect(
+        find.descendant(
+          of: find.byType(PriceHero),
+          matching: find.byType(InsightPill),
+        ),
+        findsNothing,
+        reason: 'no amount on screen, so nothing to explain',
+      );
     });
   });
 
-  group('the age of the rate', () {
-    testWidgets('a rate from today is dated without its weekday', (
+  group('the conversion sentence', () {
+    testWidgets('names the market, the currency and the date of the rate', (
       tester,
     ) async {
       useView(tester, TestView.tallPhone);
       await _pumpMoney(tester, _inEuros());
       await tester.pumpAndSettle();
 
-      // Stamped in UTC and labelled as such, so the line does not change
-      // meaning with the reader's zone.
-      expect(find.text('ECB RATE OF SEP 10, 2026 · 16:15 UTC'), findsOneWidget);
+      final origin = _origin(tester);
+      expect(origin.category, 'Conversion');
+      expect(origin.tone, StatementTone.neutral);
+      expect(
+        origin.text,
+        'The price comes from the BTC/USDT market on Binance and is converted '
+        "into EUR with the European Central Bank's reference rates of "
+        'September 10, 2026.',
+      );
+    });
+
+    testWidgets('no second timestamp: a current rate carries no pill', (
+      tester,
+    ) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpMoney(tester, _inEuros());
+      await tester.pumpAndSettle();
+
+      expect(_heroNotices(), findsNothing);
+      expect(find.textContaining('ECB RATE'), findsNothing);
+      expect(find.textContaining('UTC'), findsNothing);
     });
 
     testWidgets('an older rate names the weekday that explains the gap', (
@@ -1704,10 +1821,13 @@ void _currencyTests() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('FRIDAY'), findsOneWidget);
       expect(
-        _noticeTone(tester, 'ECB RATE OF FRIDAY, SEP 11, 2026 · 16:15 UTC'),
-        AppColors.darkOnSurfaceVariant,
+        _origin(tester).text,
+        endsWith('reference rates of Friday, September 11, 2026.'),
+      );
+      expect(
+        _heroNotices(),
+        findsNothing,
         reason: 'a weekend is not a missed publication',
       );
     });
@@ -1723,13 +1843,12 @@ void _currencyTests() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('ECB RATE OF'), findsOneWidget);
+      expect(_origin(tester).category, 'Conversion');
       expect(find.textContaining('AMOUNTS MAY DIFFER'), findsNothing);
     });
 
-    testWidgets('past four days it says so and keeps the amounts', (
-      tester,
-    ) async {
+    testWidgets('past four days the amber notice warns, the sentence still '
+        'dates the rate, and the amounts stay', (tester) async {
       useView(tester, TestView.tallPhone);
       await _pumpMoney(tester, _inEuros(), now: DateTime.utc(2026, 9, 15, 20));
       await tester.pumpAndSettle();
@@ -1741,6 +1860,10 @@ void _currencyTests() {
         reason: 'the ECB skipped a working day — this one is amber',
       );
       expect(
+        _origin(tester).text,
+        endsWith('reference rates of Thursday, September 10, 2026.'),
+      );
+      expect(
         find.textContaining('€83,025.57'),
         findsOneWidget,
         reason: 'an old rate qualifies the figures, it does not withdraw them',
@@ -1748,13 +1871,22 @@ void _currencyTests() {
     });
   });
 
-  group('the rate note in German', () {
-    testWidgets('dates the rate and says when it is too old', (tester) async {
+  group('the conversion sentence in German', () {
+    testWidgets('says the same, and warns when the rate is too old', (
+      tester,
+    ) async {
       useView(tester, TestView.tallPhone);
       await _pumpMoney(tester, _inEuros(), locale: const Locale('de'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('EZB-KURS VOM'), findsOneWidget);
+      final origin = _origin(tester);
+      expect(origin.category, 'Umrechnung');
+      expect(
+        origin.text,
+        'Der Kurs stammt aus dem Markt BTC/USDT bei Binance und wird mit den '
+        'Referenzkursen der Europäischen Zentralbank vom 10. September 2026 '
+        'in EUR umgerechnet.',
+      );
 
       await _pumpMoney(
         tester,
@@ -1770,6 +1902,20 @@ void _currencyTests() {
       );
     });
 
+    testWidgets('says why USDT needs no conversion', (tester) async {
+      useView(tester, TestView.tallPhone);
+      await _pumpMoney(
+        tester,
+        MoneyDisplay.resolve(wanted: 'USD', rates: null, isLoading: false),
+        locale: const Locale('de'),
+      );
+      await tester.pumpAndSettle();
+
+      final origin = _origin(tester);
+      expect(origin.category, 'Herkunft');
+      expect(origin.text, contains('USDT ist an den US-Dollar gekoppelt'));
+    });
+
     testWidgets('names the fallback in German too', (tester) async {
       useView(tester, TestView.tallPhone);
       await _pumpMoney(
@@ -1782,6 +1928,10 @@ void _currencyTests() {
       expect(
         find.text('UMRECHNUNG NICHT VERFÜGBAR · ANZEIGE IN USD'),
         findsOneWidget,
+      );
+      expect(
+        _origin(tester).text,
+        'Der Kurs stammt aus dem Markt BTC/USDT bei Binance.',
       );
     });
   });
@@ -1860,6 +2010,29 @@ void _currencyTests() {
 /// glyphs are not this notice's to count.
 Color? _noticeTone(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
+
+/// The insight pills of the statements below the live price — the hero's
+/// own sentence (#229) is not theirs to count.
+Finder _statementPills() => find.byElementPredicate(
+  (element) =>
+      element.widget is InsightPill &&
+      element.findAncestorWidgetOfExactType<PriceHero>() == null,
+);
+
+/// The sentence under the live price.
+InsightPill _origin(WidgetTester tester) => tester.widget(
+  find.descendant(
+    of: find.byType(PriceHero),
+    matching: find.byType(InsightPill),
+  ),
+);
+
+/// The notices inside the live price — the market statements below it
+/// carry their own, which are not this block's to count.
+Finder _heroNotices() => find.descendant(
+  of: find.byType(PriceHero),
+  matching: find.byType(NoticePill),
+);
 
 // -- The ALL range ------------------------------------------------------------
 

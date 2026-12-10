@@ -37,17 +37,36 @@ notes below.
 The cache lifetimes are in ADR-0005. The price is polled every 60 seconds, and
 after a failure it backs off exponentially up to five minutes.
 
-**The source line.** Under the live price label a line says where the price
-comes from: `Binance · BTC/USDT`, or on the fallback
-`mempool.space · BTC/USD · 4 min ago`, with the age of the mempool.space price
-as relative time in the reader's language — "just now" under a minute, then
-minutes, hours and days, as every age on this screen is stated. The source
-names are proper names; the layout and the age come from the ARB files. The
-age is stated, not judged: no band and no warning tone. While loading, and when both sources failed before
-any price arrived, there is no line, because no source answered. A failure
-after a price keeps that price and its source line on screen. When the fallback is used and why
-Binance is skipped for the rest of the session after a 451 or 403 is in
-[ADR-0002](../adr/0002-data-sources-and-apis.md).
+**The header and the source.** The live price heads its block like every other
+statement: the label `LIVE PRICE` with its live dot, and under it the time of
+the price and the source that answered — `Binance`, or on the fallback
+`mempool.space` followed by the age of its price, as relative time in the
+reader's language: "just now" under a minute, then minutes, hours and days, as
+every age on this screen is stated. The source names are proper names; the
+layout and the age come from the ARB files. The age is stated, not judged: no
+band and no warning tone. While loading, and when both sources failed before
+any price arrived, that line says so instead, because no source answered; a
+failure is set in the negative colour. A failure after a price keeps that price,
+its time and its source on screen, in the negative colour. When the fallback is
+used and why Binance is skipped for the rest of the session after a 451 or 403
+is in [ADR-0002](../adr/0002-data-sources-and-apis.md).
+
+**The conversion sentence.** Under the amount and the sats line one sentence
+says which market the price comes from and what was done with it (issue #229):
+
+- converted into the reader's currency — the pair, the source, the currency and
+  the date of the ECB reference rates used, with the weekday when the rate is
+  not from today, because that is what explains a weekend gap;
+- USD selected and a `USDT` pair — the market, and that USDT is pegged to the US
+  dollar and shown as USD, so no conversion is needed;
+- USD selected and a `USD` pair, or a conversion that could not be made — the
+  market alone.
+
+The pair is in this sentence and not in the header: the header says when and
+from whom, the sentence says which market. The time of day of the rate is not
+stated, the date is. A rate older than four days and a conversion that could
+not be made keep their amber notice above the sentence; while the rates are
+still loading there is no amount and no sentence.
 
 ## Notes
 

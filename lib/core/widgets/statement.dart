@@ -104,6 +104,7 @@ class StatementCategory extends StatelessWidget {
     required this.label,
     this.isLive = false,
     this.trailing,
+    this.trailingTone = StatementTone.neutral,
   });
 
   final String label;
@@ -115,6 +116,12 @@ class StatementCategory extends StatelessWidget {
   /// What qualifies the subject right now — the data stamp, its age, a
   /// loading note. They share the second line, joined by `·`.
   final List<String>? trailing;
+
+  /// The colour of the qualifier line, by tone. Neutral unless the line
+  /// reports a failure — the live price's "could not fetch" stays in the
+  /// negative colour, as does the stamp of a price kept on screen after a
+  /// later fetch failed.
+  final StatementTone trailingTone;
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +154,7 @@ class StatementCategory extends StatelessWidget {
             // A step down from the subject and in the neutral colour:
             // this is metadata about the figures, not a second heading.
             style: AppTypography.monoLabel.copyWith(
-              color: AppColors.neutralFor(theme.brightness),
+              color: trailingTone.colorFor(theme.brightness),
             ),
           ),
         ],
@@ -160,8 +167,7 @@ class StatementCategory extends StatelessWidget {
 class LiveDot extends StatelessWidget {
   const LiveDot({super.key, required this.color, this.size = defaultSize});
 
-  /// The diameter a dot has unless a caller asks for another — also what a
-  /// line set under a dotted label indents by to align with its text.
+  /// The diameter a dot has unless a caller asks for another.
   static const double defaultSize = 6;
 
   final Color color;

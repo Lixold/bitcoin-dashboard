@@ -10,11 +10,7 @@
   "navMiner": "Miner",
   "navNews": "News",
 
-  "priceLive": "Live-Preis",
-  "priceHeroLabel": "Aktueller Kurs · {timestamp}",
-  "priceLastUpdated": "Aktualisiert {time}",
-  "priceSource": "{source} · {pair}",
-  "priceSourceAged": "{source} · {pair} · {age}",
+  "priceLive": "Aktueller Kurs",
   "priceLoading": "Preis wird geladen…",
   "priceError": "Preis konnte nicht geladen werden",
   "priceRetry": "Erneut versuchen",
@@ -139,21 +135,6 @@
       "sats": { "type": "String" }
     }
   },
-  "priceFxAsOf": "EZB-Kurs vom {date} · {time} UTC",
-  "@priceFxAsOf": {
-    "placeholders": {
-      "date": { "type": "String" },
-      "time": { "type": "String" }
-    }
-  },
-  "priceFxAsOfWeekday": "EZB-Kurs von {weekday}, {date} · {time} UTC",
-  "@priceFxAsOfWeekday": {
-    "placeholders": {
-      "weekday": { "type": "String" },
-      "date": { "type": "String" },
-      "time": { "type": "String" }
-    }
-  },
   "priceFxStale": "Kurs {days} Tage alt · Beträge können abweichen",
   "@priceFxStale": {
     "placeholders": {
@@ -161,7 +142,31 @@
     }
   },
   "priceFxUnavailable": "Umrechnung nicht verfügbar · Anzeige in USD",
-  "priceFxSourceCurrency": "Quellwährung · keine Umrechnung nötig",
+  "priceOriginConversionCategory": "Umrechnung",
+  "priceOriginSourceCategory": "Herkunft",
+  "priceOriginConverted": "Der Kurs stammt aus dem Markt {pair} bei {source} und wird mit den Referenzkursen der Europäischen Zentralbank vom {date} in {currency} umgerechnet.",
+  "@priceOriginConverted": {
+    "placeholders": {
+      "pair": { "type": "String" },
+      "source": { "type": "String" },
+      "currency": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "priceOriginStablecoin": "Der Kurs stammt aus dem Markt {pair} bei {source}. USDT ist an den US-Dollar gekoppelt und wird als USD angezeigt; eine Umrechnung ist nicht nötig.",
+  "@priceOriginStablecoin": {
+    "placeholders": {
+      "pair": { "type": "String" },
+      "source": { "type": "String" }
+    }
+  },
+  "priceOriginMarket": "Der Kurs stammt aus dem Markt {pair} bei {source}.",
+  "@priceOriginMarket": {
+    "placeholders": {
+      "pair": { "type": "String" },
+      "source": { "type": "String" }
+    }
+  },
 
   "currencyPair": "{currency} / BTC",
 

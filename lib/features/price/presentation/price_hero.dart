@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/format/money_format.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/time/clock.dart';
@@ -12,19 +10,28 @@ import '../../../core/widgets/notice_pill.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/data/money_display_provider.dart';
+import '../domain/price_origin.dart';
 import '../domain/price_tick.dart';
 import '../domain/sats_quote.dart';
 import 'price_statement_parts.dart';
 
 /// The price, in the reader's currency, with the sats line under it and
-/// the rate it was converted with dated below that.
+/// one sentence that says which market it comes from and what was done
+/// with it.
 ///
-/// **The price says where it comes from** (#134): a line under the label
-/// names the source that answered and the pair it quoted, and for the
-/// mempool.space fallback how old that price is. There is no line while
-/// loading, or when both sources failed before any price arrived — nothing
-/// answered, so there is no source to name. A failure after a price keeps
-/// that price on screen, with its source line, under the error colour.
+/// **The header is a statement eyebrow like every other** (#229): the label
+/// with its live dot, and under it the time of the price, the source that
+/// answered and — for the mempool.space fallback, which dates its own
+/// price — how old that price is (#134). While loading, and when both
+/// sources failed before any price arrived, the second line carries that
+/// state instead: nothing answered, so there is no source to name. A
+/// failure after a price keeps that price on screen, with its time and
+/// source, under the error colour.
+///
+/// **The pair is not in the header.** The header says when and from whom;
+/// the sentence under the amount says which market and whether the amount
+/// was converted from it, with the date of the rate it was converted with.
+/// [PriceOriginSentence] decides that copy; the hero renders it.
 ///
 /// **Two things have to arrive before there is an amount to show**: the
 /// observation from a price source and, when the reader has picked something
@@ -41,8 +48,6 @@ class PriceHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppL10n.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final money = ref.watch(moneyDisplayProvider);
     final now = ref.watch(clockProvider)();
@@ -52,39 +57,27 @@ class PriceHero extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            // The dot claims the price is being observed right now, so it
-            // appears only when there is an observation to point at — and
-            // an observation the reader cannot be shown yet is not one.
-            if (tick != null) ...[
-              LiveDot(color: AppColors.positiveFor(theme.brightness)),
-              const SizedBox(width: AppSpacing.s2),
+        StatementCategory(
+          label: l10n.priceLive,
+          // The dot claims the price is being observed right now, so it
+          // appears only when there is an observation to point at — and
+          // an observation the reader cannot be shown yet is not one.
+          isLive: tick != null,
+          trailing: switch ((tick, tickAsync)) {
+            (final PriceTick observed, _) => [
+              priceStamp(locale, observed.observedAt),
+              observed.source.displayName,
+              // The age is stated, not judged: no tone, no band (#134).
+              if (observed.source.statesItsOwnTime)
+                priceAge(l10n, observed.ageAt(now)),
             ],
-            Expanded(
-              child: Text(
-                switch ((tick, tickAsync)) {
-                  (final PriceTick observed, _) => l10n.priceHeroLabel(
-                    DateFormat.yMMMd(
-                      locale,
-                    ).add_Hm().format(observed.observedAt.toLocal()),
-                  ),
-                  (_, AsyncError()) => l10n.priceError,
-                  _ => l10n.priceLoading,
-                },
-                style: AppTypography.monoCaption.copyWith(
-                  color: tickAsync.hasError
-                      ? AppColors.negativeFor(theme.brightness)
-                      : scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
+            (_, AsyncError()) => [l10n.priceError],
+            _ => [l10n.priceLoading],
+          },
+          trailingTone: tickAsync.hasError
+              ? StatementTone.negative
+              : StatementTone.neutral,
         ),
-        if (tick != null) ...[
-          const SizedBox(height: AppSpacing.s1),
-          _SourceLine(tick: tick, now: now),
-        ],
         const SizedBox(height: AppSpacing.s2),
         if (tick != null)
           _HeroAmount(tick: tick, money: money, now: now)
@@ -101,49 +94,12 @@ class PriceHero extends ConsumerWidget {
   }
 }
 
-/// Which source answered and which pair it quoted, and — for a source
-/// that dates its own price — how old that price is.
-///
-/// Set in the label's caption style and indented to the label's text, so
-/// it reads as the second half of that label: the first says when, this
-/// one says from where. The age is stated, not judged: no tone, no band
-/// (#134, decision 7).
-class _SourceLine extends StatelessWidget {
-  const _SourceLine({required this.tick, required this.now});
-
-  final PriceTick tick;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppL10n.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final source = tick.source.displayName;
-    final text = tick.source.statesItsOwnTime
-        ? l10n.priceSourceAged(
-            source,
-            tick.pair,
-            priceAge(l10n, tick.ageAt(now)),
-          )
-        : l10n.priceSource(source, tick.pair);
-    return Padding(
-      padding: const EdgeInsets.only(left: LiveDot.defaultSize + AppSpacing.s2),
-      child: Text(
-        text,
-        style: AppTypography.monoCaption.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-/// The figure, the sats line under it, and where the rate behind it comes
-/// from.
+/// The figure, the sats line under it, a warning where the conversion
+/// needs one, and the sentence that says where the figure comes from.
 ///
 /// Only the figure is certain: the sats line falls away for a price that
-/// cannot be divided into, and the rate note for rates that have not
-/// arrived yet.
+/// cannot be divided into, and the warning for a conversion that went as
+/// intended.
 class _HeroAmount extends StatelessWidget {
   const _HeroAmount({
     required this.tick,
@@ -162,7 +118,14 @@ class _HeroAmount extends StatelessWidget {
     final from = tick.quoteCurrency;
     final displayed = money.displayedAmount(tick.price, from: from);
     final sats = satsPerUnit(displayed);
-    final notice = _fxNotice(l10n, locale, money, now);
+    final warning = _fxWarning(l10n, money, now);
+    final origin = PriceOriginSentence.of(
+      l10n: l10n,
+      locale: locale,
+      tick: tick,
+      money: money,
+      now: now,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,7 +140,18 @@ class _HeroAmount extends StatelessWidget {
             ),
           ),
         ],
-        if (notice != null) ...[const SizedBox(height: AppSpacing.s4), notice],
+        if (warning != null) ...[
+          const SizedBox(height: AppSpacing.s4),
+          warning,
+        ],
+        if (origin != null) ...[
+          const SizedBox(height: AppSpacing.s4),
+          InsightPill(
+            category: origin.category,
+            text: origin.text,
+            tone: StatementTone.neutral,
+          ),
+        ],
       ],
     );
   }
@@ -208,31 +182,18 @@ class _SatsLine extends StatelessWidget {
   }
 }
 
-/// Where the conversion stands, in the one shape this screen gives a
-/// remark.
+/// The amber warning, for the two conversion states that need one: a rate
+/// the ECB failed to renew, and a conversion that could not be made at all.
 ///
-/// One remark per state, and none at all while the rates are on their way:
-/// there is no amount on screen to qualify then, so it returns `null`
-/// rather than claiming either success or failure.
-///
-/// Two of the four are amber and carry the alert glyph — a rate the ECB
-/// failed to renew, and a conversion that could not be made at all. The
-/// other two state a fact about figures that are exactly as intended.
-Widget? _fxNotice(
-  AppL10n l10n,
-  String locale,
-  MoneyDisplay money,
-  DateTime now,
-) {
+/// Everything else the reader needs to know about the conversion — which
+/// market, whether it was converted, the date of the rate — is in the
+/// sentence under it, so a conversion that went as intended has no pill
+/// (#229). Both warnings carry the alert glyph; the amounts stay on screen.
+Widget? _fxWarning(AppL10n l10n, MoneyDisplay money, DateTime now) {
   switch (money.state) {
     case MoneyDisplayState.pending:
-      return null;
-
     case MoneyDisplayState.source:
-      return NoticePill(
-        text: l10n.priceFxSourceCurrency.toUpperCase(),
-        tone: NoticeTone.neutral,
-      );
+      return null;
 
     case MoneyDisplayState.unavailable:
       return NoticePill(
@@ -242,26 +203,11 @@ Widget? _fxNotice(
 
     case MoneyDisplayState.converted:
       final rates = money.rates!;
-      if (rates.isStaleAt(now)) {
-        return NoticePill(
-          text: l10n.priceFxStale(rates.ageAt(now).inDays).toUpperCase(),
-          showAlert: true,
-        );
-      }
-      // Formatted without `toLocal()`: the stamp is UTC and the line says
-      // so, because that is the zone the ECB publishes in. The weekday is
-      // added once the rate is not from today — it is what explains a gap
-      // the ECB's calendar left, and on the day itself it says nothing.
-      final date = DateFormat.yMMMd(locale).format(rates.fetchedAt);
-      final time = DateFormat.Hm(locale).format(rates.fetchedAt);
-      final text = rates.isFromDayOf(now)
-          ? l10n.priceFxAsOf(date, time)
-          : l10n.priceFxAsOfWeekday(
-              DateFormat.EEEE(locale).format(rates.fetchedAt),
-              date,
-              time,
-            );
-      return NoticePill(text: text.toUpperCase(), tone: NoticeTone.neutral);
+      if (!rates.isStaleAt(now)) return null;
+      return NoticePill(
+        text: l10n.priceFxStale(rates.ageAt(now).inDays).toUpperCase(),
+        showAlert: true,
+      );
   }
 }
 
