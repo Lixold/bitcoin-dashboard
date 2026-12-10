@@ -233,7 +233,7 @@
   },
   "priceRangeAll": "ALL",
   "@priceRangeAll": {
-    "description": "Range option for the whole series since 2010. The design system's timeframe label, kept as ALL in German too."
+    "description": "Range option for the whole series since 2010. German uses MAX rather than ALL: an English word stood out in an otherwise German strip, and MAX is the usual label for the full history in German-language finance apps. Display copy only: the CDN file name stays history-ALL.json."
   },
   "priceTrendLoadingLabel": "Loading the history…",
   "priceTrendVerdictUp": "Rising",

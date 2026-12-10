@@ -23,6 +23,7 @@ import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart'
 import 'package:bitcoin_dashboard/features/price/presentation/price_trend_chart.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
+import 'package:bitcoin_dashboard/l10n/generated/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -921,6 +922,40 @@ void _trendTests() {
             .segments,
         hasLength(PriceRange.values.length),
       );
+    });
+
+    testWidgets('in German the strip reads MAX last, and MAX selects the '
+        'whole series', (tester) async {
+      // An English ALL stood out in an otherwise German strip (#231). Only
+      // the label changes: the range behind it is still the one whose CDN
+      // file is history-ALL.json.
+      useView(tester, TestView.tallPhone);
+      await _pumpTrend(
+        tester,
+        locale: const Locale('de'),
+        histories: {PriceRange.oneMonth: _capture('1M')},
+      );
+      await tester.pumpAndSettle();
+
+      AppSegmentedControl<PriceRange> control() =>
+          tester.widget<AppSegmentedControl<PriceRange>>(
+            find.byType(AppSegmentedControl<PriceRange>),
+          );
+
+      expect(control().segments.map((segment) => segment.label), <String>[
+        '1T',
+        '1W',
+        '1M',
+        '3M',
+        '1J',
+        'MAX',
+      ]);
+
+      await tester.tap(find.text('MAX'));
+      await tester.pump();
+
+      expect(control().selected, PriceRange.all);
+      expect(PriceRange.all.key, 'ALL');
     });
 
     testWidgets('the statement changes with the tab, not just the curve', (
@@ -1866,7 +1901,8 @@ Future<void> _pumpAll(
     ],
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('ALL'));
+  // The label follows the locale — ALL in English, MAX in German (#231).
+  await tester.tap(find.text(lookupAppL10n(locale).priceRangeAll));
   await tester.pumpAndSettle();
 }
 
