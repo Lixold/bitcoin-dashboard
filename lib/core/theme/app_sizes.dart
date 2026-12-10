@@ -22,6 +22,13 @@ class AppSizes {
   /// another picker.
   static const double accentEdge = 2;
 
+  /// The length of a picker sheet's drag handle.
+  static const double sheetHandleWidth = 48;
+
+  /// The thickness of a picker sheet's drag handle; its ends are fully
+  /// rounded.
+  static const double sheetHandleHeight = 4;
+
   // -- Glyphs ----------------------------------------------------------------
 
   /// The glyph set in front of a section's error or unavailable title, beside

@@ -4,6 +4,7 @@ import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import 'sheet_handle.dart';
 
 /// The language a [Locale] is called in the language currently on screen.
 ///
@@ -85,16 +86,7 @@ class LanguagePickerSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 48,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: AppSpacing.s5),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.outline,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const SheetHandle(),
           Text(
             l10n.settingsLanguagePickerTitle,
             textAlign: TextAlign.center,
