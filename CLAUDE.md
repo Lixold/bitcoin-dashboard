@@ -576,16 +576,16 @@ outranks it, and none has to be kept in sync with it.
 is canonical for files inside it, so its boundary is fixed here rather than decided per
 pull:
 
-- **One direction.** A run pulls; it never pushes. The design-system artifact "Bitcoin
-  Dashboard" is the source for glyph geometry, logos, icons and design tokens, and this
-  repository executes it. A pull reads the artifact's assets and files with the artifact
-  tools' read calls and never writes to the artifact: a change to the design system is
-  the maintainer's, made in the artifact itself. A write from a run would reverse that
-  precedence.
+- **One direction.** A run pulls from the design system; it never pushes to it. The
+  design-system artifact "Bitcoin Dashboard" is the source for glyph geometry, logos,
+  icons and design tokens, and this repository executes it. A pull reads the artifact's
+  assets and files with the artifact tools' read calls and never writes to the artifact:
+  a change to the design system is the maintainer's, made in the artifact itself. A
+  write from a run would reverse that precedence.
 - **One boundary.** Drawing crosses: geometry, `viewBox`, attributes, path data.
   Generator metadata does not — no C2PA manifest, no editor annotations, no export
-  timestamps. Design tools sign such metadata into the files they save, and whatever the
-  source does today can change with its next save, so stripping it is a step of every
+  timestamps. A design tool can sign such metadata into any file it saves, and whatever
+  the source does today can change with its next save, so stripping it is a step of every
   pull, not a one-off; `test/core/widgets/asset_hygiene_test.dart` fails when one
   reaches `assets/`.
 - **Glyphs cross as outlines.** A character inside a mark is path data, never an SVG

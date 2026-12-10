@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Design-system colours (design-system artifact "Bitcoin Dashboard",
-/// `tokens.json`).
+/// `project/tokens.json`).
 ///
 /// Source values are authored in OKLCh; the constants below are the
 /// pre-converted sRGB representations used at runtime. Keep both columns

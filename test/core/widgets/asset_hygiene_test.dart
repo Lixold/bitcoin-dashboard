@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Asset hygiene, beside the bundling check in `brand_icon_test.dart`
 /// rather than at a mirrored path — CLAUDE.md §3.
 ///
-/// Design tools sign a C2PA manifest into the files they save, so a pulled
-/// glyph can arrive with roughly 14 KB of base64 that renders nothing,
+/// A design tool can sign a C2PA manifest into any file it saves, so a
+/// pulled glyph can arrive with roughly 14 KB of base64 that renders nothing,
 /// ships in the bundle on all five platforms, and changes on every export.
 ///
 /// A glyph set as SVG text asks for a font the app does not bundle, so it
