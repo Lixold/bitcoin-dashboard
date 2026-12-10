@@ -18,10 +18,9 @@ class StatementFigure extends StatelessWidget {
 
   /// Sets the unit on its own line under the value rather than beside it.
   ///
-  /// For a unit that is a phrase rather than a word — the `ALL` range's
-  /// "since Jul 19, 2010, from $0.09" — beside an amount: the two together
-  /// are wider than a phone, and a phrase squeezed into what the amount
-  /// leaves over wraps to a column of single words.
+  /// For a unit beside a value that together are wider than a phone — a
+  /// change of "+55,289,975 %" "over 5,987 days": a phrase squeezed into
+  /// what the value leaves over wraps to a column of single words.
   final bool unitBelow;
 
   @override

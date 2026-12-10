@@ -171,6 +171,19 @@ String formatMoney(String locale, double amount, String currency) =>
       decimalDigits: 2,
     ).format(amount);
 
+/// One amount to the whole unit, with its currency symbol and the locale's
+/// grouping: `$45,750`, `45.750 €`.
+///
+/// For a scale whose steps are whole amounts — the gridlines of a linear
+/// price axis — where the cents of [formatMoney] are noise and the short
+/// form of [formatMoneyCompact] would round the step away.
+String formatMoneyWhole(String locale, double amount, String currency) =>
+    NumberFormat.simpleCurrency(
+      locale: locale,
+      name: _isoCode(currency),
+      decimalDigits: 0,
+    ).format(amount);
+
 /// One amount in short form, for figures too large to read digit by
 /// digit — a market capitalisation in the trillions.
 ///

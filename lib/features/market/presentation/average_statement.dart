@@ -50,7 +50,7 @@ class AverageSection extends ConsumerWidget {
       // The statement states two amounts, and while the rates are still on
       // their way neither can be drawn in the reader's currency: an
       // unconverted one under their symbol is a wrong number. It waits with
-      // the price screen's `ALL` range, which has the same rule.
+      // the price screen's trend statement, which has the same rule.
       data: (reading) => money.isPending
           ? const AverageLoading()
           : AverageStatement(reading: reading, now: now, money: money),

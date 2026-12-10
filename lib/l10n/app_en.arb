@@ -225,9 +225,9 @@
   },
   "priceTrendSpanDays": "{days} days",
   "@priceTrendSpanDays": {
-    "description": "The measured span of the series, said in days.",
+    "description": "The measured span of the series, said in days. Grouped, because the ALL range spans thousands of days.",
     "placeholders": {
-      "days": { "type": "int" }
+      "days": { "type": "int", "format": "decimalPattern" }
     }
   },
   "priceTrendPeriod": "over {span}",
@@ -248,14 +248,6 @@
     "description": "Point count in the chart header of the ALL range, where each point is the last price of one week. Read from the series.",
     "placeholders": {
       "count": { "type": "int" }
-    }
-  },
-  "priceTrendSince": "since {date}, from {start}",
-  "@priceTrendSince": {
-    "description": "Unit under the ALL figure, which is the latest price. `date` is the first week of the series, `start` the first price as an amount in the display currency.",
-    "placeholders": {
-      "date": { "type": "String" },
-      "start": { "type": "String" }
     }
   },
   "priceTrendUpdatedDaily": "updated daily",

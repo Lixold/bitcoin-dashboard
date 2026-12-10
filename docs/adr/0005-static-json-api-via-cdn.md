@@ -222,11 +222,11 @@ What differs is what a point is (#44,
   history files.
 - **About 860 points and 18 KB** (the example's first two and last pair
   are the seed of 2026-12-08), one point more each week.
-- **The client reads `currency`** (#215): the `ALL` range states its first
-  and latest close as amounts and labels its logarithmic axis in money, so it
-  converts from the currency the file names, before taking the logarithm. A
-  file without `currency` renders the series with no amount. The client holds
-  the file to 26 hours before it calls it stale, not to 45 minutes.
+- **The client reads `currency`** (#215, #228): every range labels its price
+  axis in money, so it converts from the currency the file names before it
+  fits the axis — on `ALL` before taking the logarithm. A file without
+  `currency` renders its gridlines with no amount. The client holds this file
+  to 26 hours before it calls it stale, not to 45 minutes.
 
 Before it writes, `cron-history` holds the file to the guard of the other
 history files — half of the 856 weeks measured, strictly ascending, finite

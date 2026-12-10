@@ -3,6 +3,8 @@ import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/fixtures.dart';
+
 /// The moment the constructed series ends on. Fixed rather than `now`, so
 /// a span assertion means the same thing on every day the suite runs.
 final DateTime _end = DateTime.utc(2026, 9, 10, 19, 43, 40);
@@ -181,6 +183,21 @@ void main() {
         isFalse,
         reason: '36 hours rounds to two days',
       );
+    });
+  });
+
+  group('the ALL capture', () {
+    test('states a change in percent like every other range', () {
+      // $0.08584 in the week of 2010-07-19 to $47,461 in the last one.
+      final trend = PriceTrend.from(
+        PriceHistory.fromJson(loadJsonFixture('history-ALL.json')),
+      )!;
+
+      expect(trend.changePercent, closeTo((47461 / 0.08584 - 1) * 100, 1e-6));
+      expect(trend.verdict, TrendVerdict.rising);
+      // 2010-07-19 00:00 to 2026-12-08 21:00 UTC.
+      expect(trend.spanDays, 5987);
+      expect(trend.readsInHours, isFalse);
     });
   });
 
