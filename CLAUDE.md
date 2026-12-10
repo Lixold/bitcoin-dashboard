@@ -143,6 +143,7 @@ bitcoin-dashboard/
 │   ├── cron-network-stats/     # BTC Nodes + mempool.space → network-health.json
 │   └── package.json            # Shared deps + `npm test` for all Workers
 ├── tools/                      # Repository tooling that is not the app
+│   ├── app-icons/              # Platform icons rendered from the brand mark
 │   ├── cdn-watchdog/           # Scheduled check of the published payloads
 │   ├── history-seed/           # One-off seed of history-ALL.json (ADR-0009)
 │   ├── privacy-gate/           # CI check of the §1 guarantees (Privacy Gate)

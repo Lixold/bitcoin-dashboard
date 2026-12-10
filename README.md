@@ -168,7 +168,8 @@ bitcoin-dashboard/
 │   └── cron-network-stats/    # BTC Nodes + mempool.space → network-health.json
 ├── tools/                     # Repository tooling: CDN watchdog, privacy
 │                              # gate, release tools (changelog, notes),
-│                              # one-off seed of history-ALL.json
+│                              # one-off seed of history-ALL.json,
+│                              # platform icons from the brand mark
 ├── docs/                      # Requirements, feature notes, roadmap, ADRs
 ├── .github/workflows/         # CI (format, analyze, test, builds, workers),
 │                              # manual Worker deploys, tag-driven releases
