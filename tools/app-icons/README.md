@@ -42,7 +42,10 @@ finishes three things the generator does not:
   instead: the surface to every edge, the ring and the ₿ at 68 % in the
   centre, inside the maskable safe zone.
 - **`web/favicon.svg`,** a copy of `assets/logos/favicon.svg`, linked from
-  `web/index.html` ahead of the PNG fallback.
+  `web/index.html` ahead of the PNG fallback. The favicon is drawn on its
+  own surface, like the app icon, so the ₿ reads on light and dark browser
+  chrome alike (#244). It cannot switch with `prefers-color-scheme`
+  instead: the design system's asset store strips `<style>` from an SVG.
 - **Two generator slips** (0.14.4) put back: it writes `AppIcon` into a
   boolean build setting of the iOS project, and drops the trailing newline
   of `web/manifest.json`.
