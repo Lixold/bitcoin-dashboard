@@ -267,7 +267,9 @@ void main() {
         'coingecko',
       ]) {
         expect(
-          find.textContaining(RegExp(host, caseSensitive: false)),
+          find.textContaining(
+            RegExp(RegExp.escape(host), caseSensitive: false),
+          ),
           findsNothing,
           reason: '$host is named on the settings screen',
         );
@@ -277,6 +279,35 @@ void main() {
         matching: find.byType(SettingsRow),
       );
       expect(tester.widget<SettingsRow>(row).description, isNull);
+    });
+
+    testWidgets('the data sources row reads as a link with no address', (
+      tester,
+    ) async {
+      // The one About link with neither a value nor a description line:
+      // the chevron and the hint are all that say it leaves the app.
+      final handle = tester.ensureSemantics();
+      await openSettings(tester);
+
+      final row = find.ancestor(
+        of: find.text('Data sources'),
+        matching: find.byType(SettingsRow),
+      );
+      expect(
+        tester.getSemantics(row),
+        isSemantics(
+          hint: 'Opens in your browser',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        find.descendant(of: row, matching: find.byType(RotatedBox)),
+        findsOneWidget,
+        reason: 'a row that opens something shows the chevron',
+      );
+
+      handle.dispose();
     });
 
     testWidgets('the report row opens the form, filled in', (tester) async {
