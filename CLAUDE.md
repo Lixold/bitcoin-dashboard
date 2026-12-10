@@ -509,7 +509,8 @@ loosen the comparison.
   tests, so every glyph is a solid block. Spacing, sizes, colours and the
   order and placement of elements are pinned; glyph shapes and real text
   widths — so the wrapping and truncation of real strings — are not. A
-  green golden is never a typography check.
+  green golden is never a typography check. The ₿ in the brand mark is not
+  text but path data (#223), so its shape is pinned like any other drawing.
 - **Regenerate on Linux,** the platform of the CI runner, with the Flutter
   version pinned in `ci.yml`: `flutter test --update-goldens <file>`.
   Rasterisation differs between platforms, so goldens written on macOS or
@@ -586,7 +587,7 @@ pull:
   `<text>`: the app bundles no font for it, so a `<text>` renders through whatever
   fallback the platform has, or as a missing-glyph box (#223). The outline is made in
   the design system; the same hygiene test fails on a `<text>`, `<tspan>` or
-  `<textPath>` under `assets/`.
+  `<textPath>` in an SVG under `assets/`.
 - **Normalised comparison.** Byte-identity with the design system is not the goal — that
   serialiser is not ours and can change at any time. Compare the two stores by
   normalising empty-element serialisation (`<path/>` against `<path></path>`) and the

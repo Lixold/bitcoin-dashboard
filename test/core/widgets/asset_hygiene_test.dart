@@ -9,6 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// Claude Design signs a C2PA manifest into every file it saves, so a
 /// pulled glyph arrives with roughly 14 KB of base64 that renders nothing,
 /// ships in the bundle on all five platforms, and changes on every export.
+///
+/// A glyph set as SVG text asks for a font the app does not bundle, so it
+/// renders through the platform's fallback or as a missing-glyph box
+/// (#223): every character in a bundled SVG is an outline.
+///
 /// The boundary this enforces is stated once, in CLAUDE.md §9.
 
 /// What the failure has to tell the next session, because guessing here
@@ -68,25 +73,35 @@ void main() {
 
     expect(offenders, isEmpty, reason: _howToFix);
   });
+
   test('no bundled SVG sets a glyph as font text', () {
+    final assets = Directory('assets');
+    expect(
+      assets.existsSync(),
+      isTrue,
+      reason: 'assets/ not found — `flutter test` runs from the package root',
+    );
+
     final svgs =
-        Directory('assets')
+        assets
             .listSync(recursive: true)
             .whereType<File>()
             .where((file) => file.path.toLowerCase().endsWith('.svg'))
             .toList()
           ..sort((a, b) => a.path.compareTo(b.path));
-    // The logos are the files this guards; a scan that finds none of them
+    // The logos are the files this guards; a scan that reaches none of them
     // passes for the wrong reason.
     expect(
       svgs.map((file) => file.path.replaceAll(r'\', '/')),
-      contains('assets/logos/logo-dark.svg'),
-      reason: 'the scan did not reach assets/logos/',
+      contains(startsWith('assets/logos/')),
+      reason: 'the scan found no SVG under assets/logos/',
     );
 
-    final offenders = [
+    final offenders = <String>[
       for (final file in svgs)
-        if (_textElement.firstMatch(file.readAsStringSync()) case final match?)
+        // latin1, as above, so an SVG that is not UTF-8 is still scanned.
+        if (_textElement.firstMatch(latin1.decode(file.readAsBytesSync()))
+            case final match?)
           '${file.path} carries <${match.group(1)}>',
     ];
 
