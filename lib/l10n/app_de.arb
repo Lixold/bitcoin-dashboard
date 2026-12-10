@@ -81,7 +81,7 @@
   "priceRange1M": "1M",
   "priceRange3M": "3M",
   "priceRange1Y": "1J",
-  "priceRangeAll": "ALL",
+  "priceRangeAll": "MAX",
   "priceTrendLoadingLabel": "Verlauf wird geladen…",
   "priceTrendVerdictUp": "Steigend",
   "priceTrendVerdictFlat": "Seitwärts",
