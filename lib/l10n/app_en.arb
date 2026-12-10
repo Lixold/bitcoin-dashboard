@@ -20,12 +20,6 @@
   "@priceLive": {
     "description": "Statement eyebrow of the live price, shown uppercased. The line under it carries the time of the price, its source and, for the mempool.space fallback, its age."
   },
-  "priceLastUpdated": "Last updated {time}",
-  "@priceLastUpdated": {
-    "placeholders": {
-      "time": { "type": "String" }
-    }
-  },
   "priceLoading": "Loading price…",
   "priceError": "Could not fetch price",
   "priceRetry": "Retry",

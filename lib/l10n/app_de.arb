@@ -11,7 +11,6 @@
   "navNews": "News",
 
   "priceLive": "Aktueller Kurs",
-  "priceLastUpdated": "Aktualisiert {time}",
   "priceLoading": "Preis wird geladen…",
   "priceError": "Preis konnte nicht geladen werden",
   "priceRetry": "Erneut versuchen",
