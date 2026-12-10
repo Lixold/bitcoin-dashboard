@@ -12,6 +12,7 @@ import '../../../core/widgets/loading_skeleton.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/settings_controller.dart';
 import '../domain/currency_search.dart';
+import 'sheet_handle.dart';
 
 /// Slide-up picker listing every currency the published rates reach, with
 /// a field that narrows the list by code or name.
@@ -143,16 +144,7 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 48,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: AppSpacing.s5),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.outline,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const SheetHandle(),
           Text(
             l10n.settingsCurrencyPickerTitle,
             textAlign: TextAlign.center,
