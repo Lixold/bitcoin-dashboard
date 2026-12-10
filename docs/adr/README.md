@@ -25,6 +25,7 @@ lives.
 | [ADR-0007](0007-information-architecture-and-navigation.md) | Information architecture: six sections, adaptive navigation, where preferences live | Accepted (v2) |
 | [ADR-0008](0008-release-process.md) | Release process: semantic versions, a generated changelog, tag-driven builds on GitHub Actions | Accepted |
 | [ADR-0009](0009-long-range-price-history.md) | Long-range price history: weekly closes, seeded once, appended daily | Accepted |
+| [ADR-0011](0011-home-screen-widgets.md) | Home-screen widgets: the app computes, the widget displays | Proposed |
 
 ## Format
 
