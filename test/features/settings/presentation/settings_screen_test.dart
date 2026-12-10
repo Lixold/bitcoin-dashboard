@@ -243,6 +243,73 @@ void main() {
       expect(opened, [AppInfo.licenceUrl]);
     });
 
+    testWidgets('the data sources row opens the checked host list', (
+      tester,
+    ) async {
+      final opened = await openSettings(tester);
+
+      await tester.tap(find.text('Data sources'));
+
+      expect(opened, [AppInfo.dataSourcesUrl]);
+    });
+
+    testWidgets('the data sources row names no host', (tester) async {
+      await openSettings(tester);
+
+      // The list lives behind the link, where the Privacy Gate keeps it
+      // in step with the code. A name on the row would be a second copy
+      // that nothing checks.
+      for (final host in [
+        'binance',
+        'mempool.space',
+        'alternative.me',
+        'data.bitcoin-dashboard.app',
+        'coingecko',
+      ]) {
+        expect(
+          find.textContaining(
+            RegExp(RegExp.escape(host), caseSensitive: false),
+          ),
+          findsNothing,
+          reason: '$host is named on the settings screen',
+        );
+      }
+      final row = find.ancestor(
+        of: find.text('Data sources'),
+        matching: find.byType(SettingsRow),
+      );
+      expect(tester.widget<SettingsRow>(row).description, isNull);
+    });
+
+    testWidgets('the data sources row reads as a link with no address', (
+      tester,
+    ) async {
+      // The one About link with neither a value nor a description line:
+      // the chevron and the hint are all that say it leaves the app.
+      final handle = tester.ensureSemantics();
+      await openSettings(tester);
+
+      final row = find.ancestor(
+        of: find.text('Data sources'),
+        matching: find.byType(SettingsRow),
+      );
+      expect(
+        tester.getSemantics(row),
+        isSemantics(
+          hint: 'Opens in your browser',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        find.descendant(of: row, matching: find.byType(RotatedBox)),
+        findsOneWidget,
+        reason: 'a row that opens something shows the chevron',
+      );
+
+      handle.dispose();
+    });
+
     testWidgets('the report row opens the form, filled in', (tester) async {
       final opened = await openSettings(tester);
 
@@ -293,22 +360,20 @@ void main() {
       );
     });
 
-    testWidgets('the rows that state a fact stay facts', (tester) async {
+    testWidgets('the row that states a fact stays a fact', (tester) async {
       final handle = tester.ensureSemantics();
       await openSettings(tester);
 
-      for (final label in ['Version', 'Data sources']) {
-        expect(
-          tester.getSemantics(
-            find.ancestor(
-              of: find.text(label),
-              matching: find.byType(SettingsRow),
-            ),
+      expect(
+        tester.getSemantics(
+          find.ancestor(
+            of: find.text('Version'),
+            matching: find.byType(SettingsRow),
           ),
-          isSemantics(hasTapAction: false, isButton: false),
-          reason: '$label opens nothing, so it must not read as a control',
-        );
-      }
+        ),
+        isSemantics(hasTapAction: false, isButton: false),
+        reason: 'Version opens nothing, so it must not read as a control',
+      );
 
       handle.dispose();
     });

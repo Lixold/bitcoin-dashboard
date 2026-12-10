@@ -19,29 +19,6 @@ class AppInfo {
   /// SPDX identifier of the licence in `LICENSE`.
   static const String licence = 'MIT';
 
-  /// The hosts this build actually opens a connection to, in the order
-  /// the About section names them.
-  ///
-  /// The README and [ADR-0002](docs/adr/0002-data-sources-and-apis.md) list
-  /// every source the product will use; naming those here would tell the
-  /// user about requests this binary never makes. The `app` rows of the
-  /// allowlist in `PRIVACY.md` are the same set, and
-  /// `test/core/app_info_test.dart` fails when the two disagree — add a
-  /// source to both in the slice that starts calling it.
-  static const List<DataSource> sources = [
-    DataSource(name: 'Binance Public API', host: 'api.binance.com'),
-    DataSource(name: 'mempool.space', host: 'mempool.space'),
-    DataSource(name: 'alternative.me', host: 'api.alternative.me'),
-    DataSource(
-      name: 'data.bitcoin-dashboard.app',
-      host: 'data.bitcoin-dashboard.app',
-    ),
-  ];
-
-  /// The Data sources row: [sources] by name, in their declared order.
-  static String get dataSources =>
-      sources.map((source) => source.name).join(' · ');
-
   static const String repository = 'github.com/Lixold/bitcoin-dashboard';
 
   /// [repository] in the absolute form the platform browser needs.
@@ -127,19 +104,17 @@ class AppInfo {
   /// from.
   static Uri get licenceUrl => _https('$repository/blob/main/LICENSE');
 
+  /// Where the reader finds every host the app and its data pipeline
+  /// contact: the allowlist table in `PRIVACY.md`.
+  ///
+  /// A link rather than a list of names. The `Privacy Gate` check holds
+  /// that table to the code on every pull request, so it cannot fall
+  /// behind; a list kept here could, and could only ever name the hosts
+  /// this binary calls, not the origins behind the CDN. The anchor is the
+  /// `## Allowlist` heading, and `test/core/app_info_test.dart` fails when
+  /// that heading is renamed.
+  static Uri get dataSourcesUrl =>
+      _https('$repository/blob/main/PRIVACY.md#allowlist');
+
   static Uri _https(String address) => Uri.parse('https://$address');
-}
-
-/// One host the app reads, and the name the About section gives it.
-///
-/// The name is a proper noun and reads the same in every locale, so it is
-/// an identifier here rather than ARB copy.
-class DataSource {
-  const DataSource({required this.name, required this.host});
-
-  /// What the About section prints.
-  final String name;
-
-  /// The exact hostname the app connects to, as `PRIVACY.md` lists it.
-  final String host;
 }

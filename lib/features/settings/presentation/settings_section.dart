@@ -168,8 +168,8 @@ class SettingsRow extends StatelessWidget {
         ],
       ),
       // A row that opens something and states no value — the About links
-      // carry their address or a sentence in the description line, so the
-      // chevron is the whole right-hand side.
+      // carry their address or a sentence in the description line, or only
+      // their label, so the chevron is the whole right-hand side.
       _ => chevron,
     };
 

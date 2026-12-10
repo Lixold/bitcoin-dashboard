@@ -206,7 +206,7 @@ void main() {
             description: 'github.com/x/y',
             onTap: () {},
           ),
-          const SettingsRow(label: 'Data sources', description: 'Binance'),
+          const SettingsRow(label: 'Version', value: '0.1.0'),
         ]),
       );
 

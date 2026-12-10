@@ -5,9 +5,10 @@ can write to. This file states, for the app and for everything this
 repository runs on its behalf, which hosts are contacted and why, what is
 stored on the device, and what never happens.
 
-It is also the **host allowlist**: the table below is read by scripts
-(the `Privacy Gate` check in `tools/privacy-gate/`, and `test/core/app_info_test.dart`), so its format
-is part of the contract — see [Format](#format) before editing it. The
+It is also the **host allowlist**: the table below is read by the
+`Privacy Gate` check in `tools/privacy-gate/`, and the app links to it from
+Settings → About → Data sources, so its format and its heading are part of
+the contract — see [Format](#format) before editing it. The
 reasoning behind each source is in
 [ADR-0002](docs/adr/0002-data-sources-and-apis.md); this file is the list,
 the ADR is the decision.
@@ -145,8 +146,8 @@ The privacy gate parses this file, so these rules hold:
 
 A new host lands as a row here and as an entry in
 [ADR-0002](docs/adr/0002-data-sources-and-apis.md), in the same pull
-request as the code that contacts it (`CLAUDE.md` §1). A host the app
-contacts also appears in Settings → About → Data sources: `AppInfo` in
-`lib/core/app_info.dart` declares the app's sources, and
-`test/core/app_info_test.dart` fails when that list and the `app` rows
-above disagree.
+request as the code that contacts it (`CLAUDE.md` §1). The app names no
+host itself: Settings → About → Data sources opens this file at the
+`## Allowlist` heading (`AppInfo.dataSourcesUrl` in
+`lib/core/app_info.dart`), so that heading keeps its text, and
+`test/core/app_info_test.dart` fails when it does not.
