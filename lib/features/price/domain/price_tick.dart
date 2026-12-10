@@ -147,7 +147,7 @@ class PriceTick {
   /// Whether the pair is quoted in the dollar stablecoin rather than in
   /// dollars — the case where [quoteCurrency] reports `USD` for a market
   /// that is not one, and the screen says so (#229).
-  bool get quotesStablecoin => symbol.endsWith(_stablecoin);
+  bool get quotesStablecoin => _quoteOf(symbol) == _stablecoin;
 
   static const String _stablecoin = 'USDT';
 
@@ -157,11 +157,14 @@ class PriceTick {
   /// the pill sits in the header from the first frame — and the pair the
   /// app asks for is known at that point even though its price is not.
   static String quoteCurrencyOf(String symbol) {
-    final quote = symbol.startsWith(_base)
-        ? symbol.substring(_base.length)
-        : symbol;
+    final quote = _quoteOf(symbol);
     return quote == _stablecoin ? 'USD' : quote;
   }
+
+  /// The pair's tail as written, or the whole symbol for one that is not a
+  /// BTC pair.
+  static String _quoteOf(String symbol) =>
+      symbol.startsWith(_base) ? symbol.substring(_base.length) : symbol;
 
   /// When this price was observed, in UTC: the moment the Binance answer
   /// arrived, or the moment mempool.space says it took the price.

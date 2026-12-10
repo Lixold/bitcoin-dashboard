@@ -193,7 +193,7 @@ reads a `schema` it does not know shows the no-snapshot state.
     "staleAt": "2026-12-10T15:05:12Z",
     "title": "Price",
     "amount": "€94,210.00",
-    "sourceLine": "Binance · BTC/USDT",
+    "sourceLine": "Binance",
     "source": "binance",
     "observedAt": "2026-12-10T14:05:11Z",
     "staleLine": "Data from Dec 10, 14:05"
@@ -241,7 +241,7 @@ copy. The palette's colour per tone is what `AppColors.positiveFor`,
 | `<block>.title` | string | The widget's heading, localised. |
 | `<block>.staleLine` | string | The sentence the stale state shows (§4), localised and already formatted. |
 | `price.amount` | string | The price in the selected currency, formatted by `MoneyDisplay` in the app's locale. |
-| `price.sourceLine` | string | The line under the price on the price screen: the source and the pair, and for mempool.space how old its price was when read. |
+| `price.sourceLine` | string | The source the price screen names under its label, and for mempool.space how old its price was when read. The pair is not part of it: on the price screen it sits in the sentence under the amount (#229). |
 | `price.source` | `"binance"` \| `"mempool"` | `PriceSource` of the tick. |
 | `price.observedAt` | string, ISO 8601 UTC | `PriceTick.observedAt`. |
 | `market.rows`, `network.rows` | array of `{label, verdict, tone}` | A statement's category label and verdict word, localised, and its `StatementTone` by name. Market: both statements in screen order. Network: the two most severe (§2). |

@@ -134,6 +134,9 @@ void main() {
       expect(_tick('BTCUSDT').quotesStablecoin, isTrue);
       expect(_tick('BTCUSD').quotesStablecoin, isFalse);
       expect(_tick('BTCEUR').quotesStablecoin, isFalse);
+      // The tail is read as the quote currency is: a symbol that only ends
+      // in the letters is not a USDT pair unless they are its whole tail.
+      expect(_tick('BTCXUSDT').quotesStablecoin, isFalse);
     });
   });
 
