@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Facts about the build that the About section states.
 ///
 /// These are identifiers, not copy: they read the same in every locale, so
@@ -42,10 +44,7 @@ class AppInfo {
 
   static const String repository = 'github.com/Lixold/bitcoin-dashboard';
 
-  static const String newIssue =
-      'github.com/Lixold/bitcoin-dashboard/issues/new';
-
-  /// The addresses above in the absolute form the platform browser needs.
+  /// [repository] in the absolute form the platform browser needs.
   ///
   /// Derived from the string the row prints rather than written out a
   /// second time: a row that shows one address and opens another is a lie
@@ -54,7 +53,60 @@ class AppInfo {
   /// assembling a URL next to a tap handler is how the two drift apart.
   static Uri get repositoryUrl => _https(repository);
 
-  static Uri get newIssueUrl => _https(newIssue);
+  /// The issue form testers report a problem with, in
+  /// `.github/ISSUE_TEMPLATE/`.
+  static const String reportTemplate = 'app-report.yml';
+
+  /// The address the Report a problem row opens: [reportTemplate] with
+  /// the app version, [platform] and [language] already filled in.
+  ///
+  /// GitHub issue forms read a query parameter into the field whose `id`
+  /// it names, so the three keys below are a contract with the form —
+  /// `test/core/app_info_test.dart` fails when the form stops declaring
+  /// one of them. The tester sees every value in an editable field before
+  /// anything is sent, and nothing reaches GitHub unless they submit.
+  ///
+  /// Nothing beyond what the row could state itself goes into the URL: no
+  /// OS version, no device model, no identifier of any kind.
+  ///
+  /// Signed out, GitHub answers the address with its login page and
+  /// returns to the form afterwards — which is why the row says up front
+  /// that an account is needed.
+  static Uri reportUrl({required String platform, required String language}) =>
+      _https('$repository/issues/new').replace(
+        queryParameters: {
+          'template': reportTemplate,
+          'version': version,
+          'platform': platform,
+          'language': language,
+        },
+      );
+
+  /// The platform this build runs on, as the report form names it.
+  static String get currentPlatform =>
+      platformName(isWeb: kIsWeb, platform: defaultTargetPlatform);
+
+  /// The name the report form gets for [platform], or `Web` in a browser.
+  ///
+  /// Read from [kIsWeb] and [defaultTargetPlatform] rather than from
+  /// `dart:io`, which the web build cannot compile. In a browser
+  /// [defaultTargetPlatform] names the visitor's operating system, not
+  /// the build, so the web check comes first.
+  @visibleForTesting
+  static String platformName({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    if (isWeb) return 'Web';
+    return switch (platform) {
+      TargetPlatform.macOS => 'macOS',
+      TargetPlatform.windows => 'Windows',
+      TargetPlatform.linux => 'Linux',
+      TargetPlatform.iOS => 'iOS',
+      TargetPlatform.android => 'Android',
+      TargetPlatform.fuchsia => 'Fuchsia',
+    };
+  }
 
   /// Where [licence] can be read in full.
   ///

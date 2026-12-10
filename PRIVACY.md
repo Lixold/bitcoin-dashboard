@@ -70,6 +70,14 @@ A link the app hands to the platform browser is not a connection the
 app makes — the browser makes it, and reads nothing back into the app.
 Link targets therefore belong here, not in the allowlist.
 
+One of those links carries values: **Report a problem** opens a GitHub
+issue form with the app version, the platform (`macOS`, `Windows`,
+`Linux`, `iOS`, `Android` or `Web`) and the app language already in the
+URL, so the tester does not have to type them. Nothing else goes into it
+— no OS version, no device model, no identifier — and nothing reaches
+GitHub unless the tester signs in and submits the form, where every
+value can still be changed or cleared first.
+
 ---
 
 ## What never happens

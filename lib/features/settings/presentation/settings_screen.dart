@@ -225,6 +225,11 @@ class _LanguageAndRegionSection extends StatelessWidget {
 /// What the app is, where its data comes from, and where to report it
 /// when something is wrong.
 ///
+/// Reporting goes through a GitHub issue form that the app prefills with
+/// its version, platform and language (`AppInfo.reportUrl`). Sending it
+/// needs a GitHub account, and the row says so: a report without one
+/// would need a write path this app does not have (CLAUDE.md §1).
+///
 /// Three of the five rows leave the app. They hand their address to the
 /// platform browser and read nothing back: the app opens no connection of
 /// its own here, so a link target is not a host under CLAUDE.md §1 — see
@@ -245,6 +250,12 @@ class _AboutSection extends ConsumerWidget {
     // the web a hop through an `await` costs the click its gesture and
     // the tab is blocked without a word — `core/links/url_opener.dart`.
     final open = ref.watch(urlOpenerProvider);
+    // The form is filled in the language the app is showing, which is
+    // the one the tester read the problem in — not the device default.
+    final reportUrl = AppInfo.reportUrl(
+      platform: AppInfo.currentPlatform,
+      language: Localizations.localeOf(context).toLanguageTag(),
+    );
 
     return SettingsSection(
       title: l10n.settingsGroupAbout,
@@ -268,9 +279,11 @@ class _AboutSection extends ConsumerWidget {
         ),
         SettingsRow(
           label: l10n.settingsReportIssue,
-          description: AppInfo.newIssue,
+          // A sentence, not the address: signed out, GitHub turns the
+          // address into its login page, and the row says why first.
+          description: l10n.settingsReportIssueDescription,
           hint: l10n.settingsOpensInBrowser,
-          onTap: () => open(AppInfo.newIssueUrl),
+          onTap: () => open(reportUrl),
         ),
       ],
     );

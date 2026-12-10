@@ -223,6 +223,49 @@ void main() {
       );
     });
 
+    testWidgets('keeps a bare chevron beside a sentence that wraps', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 320,
+                child: SettingsRow(
+                  label: 'Report a problem',
+                  description:
+                      'Opens a form on GitHub. You need a free GitHub '
+                      'account to send it.',
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final description = find.textContaining('Opens a form');
+      final chevron = chevronOf(find.byType(SettingsRow));
+
+      // Wrapped: the sentence is wider than the row at its natural width.
+      expect(
+        tester.getSize(description).height,
+        greaterThan(tester.getSize(find.text('Report a problem')).height),
+      );
+      expect(
+        tester.getTopLeft(chevron).dx,
+        greaterThan(tester.getTopRight(description).dx),
+        reason: 'the chevron stays to the right of the text',
+      );
+      expect(
+        tester.getTopLeft(chevron).dy,
+        lessThan(tester.getBottomLeft(description).dy),
+        reason: 'not on a line of its own below the text',
+      );
+    });
+
     testWidgets('darkens under the finger, on the card and not behind it', (
       tester,
     ) async {
