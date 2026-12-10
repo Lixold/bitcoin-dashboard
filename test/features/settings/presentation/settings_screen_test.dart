@@ -243,12 +243,54 @@ void main() {
       expect(opened, [AppInfo.licenceUrl]);
     });
 
-    testWidgets('the report row opens the issue form', (tester) async {
+    testWidgets('the report row opens the form, filled in', (tester) async {
       final opened = await openSettings(tester);
 
       await tester.tap(find.text('Report a problem'));
 
-      expect(opened, [AppInfo.newIssueUrl]);
+      // The tag of the locale the screen is drawn in, region included
+      // where the app has one: the number format follows it, so a report
+      // about a figure needs it.
+      final shown = Localizations.localeOf(
+        tester.element(find.byType(SettingsScreen)),
+      );
+      expect(shown.languageCode, 'en');
+      expect(opened, [
+        AppInfo.reportUrl(
+          platform: AppInfo.currentPlatform,
+          language: shown.toLanguageTag(),
+        ),
+      ]);
+    });
+
+    testWidgets('the report form is filled in the language on screen', (
+      tester,
+    ) async {
+      final opened = await openSettings(tester);
+
+      await tester.tap(find.text('Language'));
+      await tester.pumpAndSettle();
+      await _tapAndSettle(tester, find.text('German'));
+      await tester.tap(find.text('Fehler melden'));
+
+      expect(opened.single.queryParameters['language'], 'de');
+    });
+
+    testWidgets('the report row says an account is needed', (tester) async {
+      await openSettings(tester);
+
+      expect(
+        find.text(
+          'Opens a form on GitHub. '
+          'You need a free GitHub account to send it.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('issues/new'),
+        findsNothing,
+        reason: 'the row states what happens, not the raw address',
+      );
     });
 
     testWidgets('the rows that state a fact stay facts', (tester) async {

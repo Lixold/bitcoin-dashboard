@@ -196,6 +196,7 @@
   "settingsDataSources": "Datenquellen",
   "settingsSourceCode": "Quellcode",
   "settingsReportIssue": "Fehler melden",
+  "settingsReportIssueDescription": "Öffnet ein Formular auf GitHub. Zum Absenden brauchen Sie ein kostenloses GitHub-Konto.",
 
   "settingsOpensInBrowser": "Öffnet sich im Browser",
 

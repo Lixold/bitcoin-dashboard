@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bitcoin_dashboard/core/app_info.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The About section states two facts the repository also states
@@ -11,6 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// second kind of drift to guard: a row that prints one address and hands
 /// another to the browser. The tests below hold the printed string and
 /// the launched [Uri] together.
+///
+/// Since #227 the report row opens a prefilled GitHub issue form, which
+/// adds a third: a URL that fills a field the form no longer declares.
 void main() {
   test('the stated version is the version in pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
@@ -92,7 +96,7 @@ void main() {
   group('every address the About group opens', () {
     final urls = <String, Uri>{
       'repository': AppInfo.repositoryUrl,
-      'new issue': AppInfo.newIssueUrl,
+      'report form': AppInfo.reportUrl(platform: 'Web', language: 'en'),
       'licence': AppInfo.licenceUrl,
     };
 
@@ -105,8 +109,9 @@ void main() {
     });
 
     test('is the address its row prints', () {
+      // The report row prints a sentence rather than an address since
+      // #227, so the repository row is the only one left to hold to it.
       expect(AppInfo.repositoryUrl.toString(), endsWith(AppInfo.repository));
-      expect(AppInfo.newIssueUrl.toString(), endsWith(AppInfo.newIssue));
     });
   });
 
@@ -120,5 +125,105 @@ void main() {
       startsWith('https://${AppInfo.repository}/'),
       reason: 'the licence of this repository, not a copy somewhere else',
     );
+  });
+
+  group('the report link', () {
+    test('opens the app form of this repository', () {
+      final url = AppInfo.reportUrl(platform: 'Web', language: 'en');
+
+      expect(url.scheme, 'https');
+      expect(url.host, 'github.com');
+      expect(url.path, '/Lixold/bitcoin-dashboard/issues/new');
+      expect(url.queryParameters['template'], 'app-report.yml');
+      expect(
+        url.toString(),
+        startsWith('https://${AppInfo.repository}/issues/new?'),
+        reason: 'the form of the repository the Source code row names',
+      );
+    });
+
+    test('carries the stated version and what it is given, nothing else', () {
+      final url = AppInfo.reportUrl(platform: 'macOS', language: 'de');
+
+      expect(url.queryParameters, {
+        'template': 'app-report.yml',
+        'version': AppInfo.version,
+        'platform': 'macOS',
+        'language': 'de',
+      });
+    });
+
+    test('encodes what it passes through', () {
+      final url = AppInfo.reportUrl(platform: 'A & B', language: 'de-CH');
+
+      expect(url.query, contains('platform=A+%26+B'));
+      expect(url.query, contains('language=de-CH'));
+      expect(url.queryParameters['platform'], 'A & B');
+    });
+  });
+
+  group('the platform the report names', () {
+    test('is Web in a browser, whatever system the browser runs on', () {
+      for (final platform in TargetPlatform.values) {
+        expect(
+          AppInfo.platformName(isWeb: true, platform: platform),
+          'Web',
+          reason: '$platform',
+        );
+      }
+    });
+
+    test('names each native platform', () {
+      const expected = {
+        TargetPlatform.macOS: 'macOS',
+        TargetPlatform.windows: 'Windows',
+        TargetPlatform.linux: 'Linux',
+        TargetPlatform.iOS: 'iOS',
+        TargetPlatform.android: 'Android',
+        TargetPlatform.fuchsia: 'Fuchsia',
+      };
+      expected.forEach((platform, name) {
+        expect(
+          AppInfo.platformName(isWeb: false, platform: platform),
+          name,
+          reason: '$platform',
+        );
+      });
+    });
+  });
+
+  test('the report form declares an input for every value the link fills', () {
+    // Not parsed as YAML (`package:yaml` is only a transitive
+    // dependency): the form is read for the `type` and `id` of each body
+    // item. This relies on the file's two-space body layout; a re-indent
+    // fails the test rather than passing it.
+    final form = File(
+      '.github/ISSUE_TEMPLATE/${AppInfo.reportTemplate}',
+    ).readAsStringSync();
+    final inputs = <String>{};
+    for (final item in form.split(RegExp(r'^  - type: ', multiLine: true))) {
+      final type = RegExp(r'^(\w+)').firstMatch(item)?.group(1);
+      final id = RegExp(
+        r'^    id: (\w+)\s*$',
+        multiLine: true,
+      ).firstMatch(item)?.group(1);
+      if (type == 'input' && id != null) inputs.add(id);
+    }
+
+    final filled = AppInfo.reportUrl(
+      platform: 'Web',
+      language: 'en',
+    ).queryParameters.keys.where((key) => key != 'template');
+
+    expect(filled, isNotEmpty);
+    for (final id in filled) {
+      expect(
+        inputs,
+        contains(id),
+        reason:
+            'the link fills `$id`, but ${AppInfo.reportTemplate} declares '
+            'no input with that id — the tester would see the field empty',
+      );
+    }
   });
 }

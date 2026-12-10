@@ -168,8 +168,8 @@ class SettingsRow extends StatelessWidget {
         ],
       ),
       // A row that opens something and states no value — the About links
-      // carry their address in the description line, so the chevron is
-      // the whole right-hand side.
+      // carry their address or a sentence in the description line, so the
+      // chevron is the whole right-hand side.
       _ => chevron,
     };
 
@@ -183,18 +183,40 @@ class SettingsRow extends StatelessWidget {
     // languages after them need no threshold of their own. A pixel
     // constant here would be a guess about text it has never seen — and
     // it would read like a layout breakpoint, which this is not.
-    final Widget body = end == null
-        ? Align(alignment: Alignment.centerLeft, child: text)
-        : Center(
-            child: OverflowBar(
-              alignment: MainAxisAlignment.spaceBetween,
-              overflowAlignment: OverflowBarAlignment.start,
-              spacing: AppSpacing.s4,
-              overflowSpacing: AppSpacing.s3,
-              children: [text, end],
-            ),
-          );
+    //
+    // A bare chevron is the exception and never stacks. It is a glyph of
+    // [chevronSize], not a control with a width of its own, and a sentence
+    // in the description is wider than a phone row at its natural width:
+    // stacked, the chevron would sit on a line of its own, pointing at
+    // nothing. The text wraps beside it instead.
+    final bool bareChevron =
+        chevron != null && trailing == null && value == null;
+    final Widget body = switch (end) {
+      null => Align(alignment: Alignment.centerLeft, child: text),
+      final Widget glyph when bareChevron => Row(
+        children: [
+          Expanded(child: text),
+          const SizedBox(width: AppSpacing.s4),
+          glyph,
+        ],
+      ),
+      final Widget control => Center(
+        child: OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.start,
+          spacing: AppSpacing.s4,
+          overflowSpacing: AppSpacing.s3,
+          children: [text, control],
+        ),
+      ),
+    };
 
+    return _tappable(scheme, body);
+  }
+
+  /// [body] inside the row's padding and minimum height, and — when the
+  /// row opens something — its tap target, hint and pressed state.
+  Widget _tappable(ColorScheme scheme, Widget body) {
     final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s4,

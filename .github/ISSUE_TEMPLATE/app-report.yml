@@ -1,0 +1,55 @@
+name: Report a problem in the app
+description: Something in the app looks wrong or does not work
+labels: ["bug", "inbox"]
+# The app opens this form from Settings → About → Report a problem and
+# fills `version`, `platform` and `language` through the URL
+# (`AppInfo.reportUrl` in `lib/core/app_info.dart`). Those three `id`s are
+# part of the contract with the app: renaming one leaves the field empty
+# for every tester, and `test/core/app_info_test.dart` fails first.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Everything you write here is **public**: please leave out names, e-mail addresses, wallet addresses and any other personal data.
+
+        Screenshots help a lot. You can drop or paste them straight into any of the text fields below.
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it? (steps)
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Screen
+      options:
+        - Price
+        - Market
+        - Network
+        - News
+        - Settings
+        - Other
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Filled in by the app. Change it if it is wrong.
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Filled in by the app. Change it if it is wrong.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Filled in by the app. Change it if it is wrong.

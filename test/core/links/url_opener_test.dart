@@ -149,7 +149,10 @@ void main() {
 
   test('the About links pass the check', () {
     expect(isAllowedLinkUrl(AppInfo.repositoryUrl), isTrue);
-    expect(isAllowedLinkUrl(AppInfo.newIssueUrl), isTrue);
+    expect(
+      isAllowedLinkUrl(AppInfo.reportUrl(platform: 'Web', language: 'en')),
+      isTrue,
+    );
     expect(isAllowedLinkUrl(AppInfo.licenceUrl), isTrue);
   });
 }

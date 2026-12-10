@@ -421,6 +421,10 @@
   "settingsDataSources": "Data sources",
   "settingsSourceCode": "Source code",
   "settingsReportIssue": "Report a problem",
+  "settingsReportIssueDescription": "Opens a form on GitHub. You need a free GitHub account to send it.",
+  "@settingsReportIssueDescription": {
+    "description": "Description line under Report a problem in Settings → About. The row opens a prefilled GitHub issue form; GitHub asks a signed-out reader to log in first, so the row says so before the tap."
+  },
 
   "settingsOpensInBrowser": "Opens in your browser",
   "@settingsOpensInBrowser": {
