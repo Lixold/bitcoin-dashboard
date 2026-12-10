@@ -9,6 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// Claude Design signs a C2PA manifest into every file it saves, so a
 /// pulled glyph arrives with roughly 14 KB of base64 that renders nothing,
 /// ships in the bundle on all five platforms, and changes on every export.
+///
+/// A glyph set as SVG text asks for a font the app does not bundle, so it
+/// renders through the platform's fallback or as a missing-glyph box
+/// (#223): every character in a bundled SVG is an outline.
+///
 /// The boundary this enforces is stated once, in CLAUDE.md §9.
 
 /// What the failure has to tell the next session, because guessing here
@@ -22,6 +27,21 @@ const String _howToFix =
 
 final RegExp _c2paNamespace = RegExp(r'xmlns:c2pa\b');
 final RegExp _metadataElement = RegExp(r'<metadata[\s>/]');
+
+/// Why a bundled glyph may not set type, for the session that meets the
+/// failure (#223).
+const String _whyNoText =
+    'An SVG text element asks for a font, and the app bundles none for its '
+    'glyphs: flutter_svg resolves the characters through whatever fallback '
+    'the platform has, which on web arrives after the first frame and on '
+    'some Windows or Linux installs never has the character at all, so the '
+    'glyph renders as an empty space or a missing-glyph box. Outline the '
+    'text in the design system and pull the path (CLAUDE.md §9); do not '
+    'bundle a font for it.';
+
+/// Every SVG element that sets type: `<text>` and the two that only live
+/// inside one, so a glyph cannot slip through as a lone `<tspan>`.
+final RegExp _textElement = RegExp(r'<(text|tspan|textPath)[\s>/]');
 
 void main() {
   test('no bundled asset carries generator metadata', () {
@@ -52,5 +72,39 @@ void main() {
     }
 
     expect(offenders, isEmpty, reason: _howToFix);
+  });
+
+  test('no bundled SVG sets a glyph as font text', () {
+    final assets = Directory('assets');
+    expect(
+      assets.existsSync(),
+      isTrue,
+      reason: 'assets/ not found — `flutter test` runs from the package root',
+    );
+
+    final svgs =
+        assets
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((file) => file.path.toLowerCase().endsWith('.svg'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    // The logos are the files this guards; a scan that reaches none of them
+    // passes for the wrong reason.
+    expect(
+      svgs.map((file) => file.path.replaceAll(r'\', '/')),
+      contains(startsWith('assets/logos/')),
+      reason: 'the scan found no SVG under assets/logos/',
+    );
+
+    final offenders = <String>[
+      for (final file in svgs)
+        // latin1, as above, so an SVG that is not UTF-8 is still scanned.
+        if (_textElement.firstMatch(latin1.decode(file.readAsBytesSync()))
+            case final match?)
+          '${file.path} carries <${match.group(1)}>',
+    ];
+
+    expect(offenders, isEmpty, reason: _whyNoText);
   });
 }
