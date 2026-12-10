@@ -97,15 +97,19 @@ and dark, with loading, data and error. Design only this slice, not the whole sc
 spec.
 
 The run writes only to the slice's design, never to the design system (`CLAUDE.md` §9,
-"One direction"). What the design system does not cover is handled by what is missing:
+"One direction"). How a gap in the design system is handled depends on what is missing:
 
 - **A component** — a composition of tokens, glyphs and components the design system
   already holds. Draw it in the slice's design first, then implement it from there, and
   list "add <component> to the design system" under **Follow-ups** in the PR: adding it
   there is the maintainer's, in the artifact itself.
-- **A token, a glyph or a logo** — a colour, a size, a mark the design system does not
-  hold. The app executes the design system's tokens and glyphs and invents none, so this
-  is a stop condition: the design system has to hold it first.
+  A new role-named constant in `lib/core/theme/` that reuses a value the design system
+  already holds — an `AppSizes` entry for the new component, say — is part of the
+  component, not a new token.
+- **A token, a glyph, an icon or a logo** — a value the design system's scales do not
+  contain (a colour, a type style, a spacing or size step), or a mark it does not hold.
+  The app executes the design system's tokens, glyphs, icons and logos and invents none,
+  so this is a stop condition: the design system has to hold it first.
 
 Then post the design link as a comment on the issue and remove `needs-design` (connector,
 or):
@@ -121,7 +125,8 @@ body. Stop at the design only when:
 - the issue leaves **thresholds** to the run — a threshold is a product statement. Measure
   live values, propose the boundaries with the measurements and the tone per band, post
   design and measurements, and wait;
-- the slice needs a token, a glyph or a logo the design system does not hold (above); or
+- the slice needs a token, a glyph, an icon or a logo the design system does not hold
+  (above); or
 - the issue's stop criteria ask for a design checkpoint, or an abort criterion of the
   issue triggers (for example: the reading sits in the same band at every measurement).
 
@@ -290,8 +295,8 @@ what you recommend, in one message; ask the one question that unblocks, not seve
 - the slice grows beyond one screen area or one data source — finish the first issue, open
   the second
 - the change needs something that is the maintainer's to give: a new outbound host
-  (ADR-0002), a secret, a Worker deploy, a repository setting, a merge, or a token, glyph
-  or logo the design system does not hold (Step 2)
+  (ADR-0002), a secret, a Worker deploy, a repository setting, a merge, or a token, glyph,
+  icon or logo the design system does not hold (Step 2)
 
 Anything else is not a stop condition. Position of a statement on its screen, display
 precision, which insight category a sentence belongs to, the name of a provider: decide,
