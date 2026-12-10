@@ -206,6 +206,16 @@ class AppTypography {
     fontFeatures: figureFeatures,
   );
 
+  /// What the reader types into a text field — the design system's
+  /// `InputField`: mono, so a typed code lines up with the codes listed
+  /// under it, and 16 px, the size below which mobile browsers zoom into a
+  /// focused field.
+  static const TextStyle monoInput = TextStyle(
+    fontFamilyFallback: monoStack,
+    fontWeight: FontWeight.w400,
+    fontSize: 16,
+  );
+
   static const TextStyle monoCaption = TextStyle(
     fontFamilyFallback: monoStack,
     fontWeight: FontWeight.w500,

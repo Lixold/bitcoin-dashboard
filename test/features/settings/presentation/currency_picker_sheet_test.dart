@@ -172,4 +172,257 @@ void main() {
 
     expect(find.textContaining('Währungsliste'), findsOneWidget);
   });
+
+  group('search', () {
+    Finder field() => find.descendant(
+      of: find.byType(CurrencyPickerSheet),
+      matching: find.byType(TextField),
+    );
+
+    testWidgets('names each currency in the language on screen', (
+      tester,
+    ) async {
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+      expect(find.text('Australian dollar'), findsOneWidget);
+    });
+
+    testWidgets('names are localised', (tester) async {
+      await _openSheet(
+        tester,
+        locale: const Locale('de'),
+        overrides: [_ratesAre(_published())],
+      );
+
+      expect(find.text('Australischer Dollar'), findsOneWidget);
+      expect(find.text('Code oder Name suchen'), findsOneWidget);
+    });
+
+    testWidgets('the field does not take focus when the sheet opens', (
+      tester,
+    ) async {
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      // On a phone the keyboard would cover half the list on every open.
+      expect(tester.widget<TextField>(field()).autofocus, isFalse);
+      expect(
+        tester.testTextInput.isVisible,
+        isFalse,
+        reason: 'no keyboard until the reader taps the field',
+      );
+    });
+
+    testWidgets('typing part of a name narrows the list to it', (tester) async {
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      await tester.enterText(field(), 'fran');
+      await tester.pump();
+
+      expect(find.text('Swiss franc'), findsOneWidget);
+      expect(find.text('AUD'), findsNothing);
+      expect(find.text('Australian dollar'), findsNothing);
+    });
+
+    testWidgets('typing a code finds it, whatever its case', (tester) async {
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      await tester.enterText(field(), 'jpy');
+      await tester.pump();
+
+      expect(find.text('JPY'), findsOneWidget);
+      expect(find.text('Japanese yen'), findsOneWidget);
+      expect(find.text('AUD'), findsNothing);
+    });
+
+    testWidgets('several matches keep the order the producer lists them in', (
+      tester,
+    ) async {
+      await _openSheet(
+        tester,
+        locale: const Locale('de'),
+        overrides: [_ratesAre(_published())],
+      );
+
+      await tester.enterText(field(), 'krone');
+      await tester.pump();
+
+      final shown = [
+        for (final code in ['CZK', 'DKK', 'ISK', 'NOK', 'SEK'])
+          tester.getTopLeft(find.text(code)).dy,
+      ];
+      expect(shown, orderedEquals([...shown]..sort()));
+      expect(find.text('EUR'), findsNothing);
+    });
+
+    testWidgets('says so when nothing matches, instead of an empty list', (
+      tester,
+    ) async {
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      await tester.enterText(field(), 'xyz');
+      await tester.pump();
+
+      expect(find.text('No currency matches “xyz”.'), findsOneWidget);
+      expect(find.byType(ListView), findsNothing);
+    });
+
+    testWidgets('the no-match line is localised', (tester) async {
+      await _openSheet(
+        tester,
+        locale: const Locale('de'),
+        overrides: [_ratesAre(_published())],
+      );
+
+      await tester.enterText(field(), 'xyz');
+      await tester.pump();
+
+      expect(find.text('Keine Währung passt zu „xyz“.'), findsOneWidget);
+    });
+
+    testWidgets('clearing the field brings the whole list back', (
+      tester,
+    ) async {
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      await tester.enterText(field(), 'xyz');
+      await tester.pump();
+      await tester.enterText(field(), '');
+      await tester.pump();
+
+      expect(find.text('AUD'), findsOneWidget);
+      expect(find.textContaining('No currency matches'), findsNothing);
+    });
+
+    testWidgets('Enter chooses the one currency left and closes', (
+      tester,
+    ) async {
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      await tester.enterText(field(), 'fran');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CurrencyPickerSheet), findsNothing);
+      expect(_stored(), 'CHF');
+    });
+
+    testWidgets('Enter does not guess between several matches', (tester) async {
+      await _choose('EUR');
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      await tester.enterText(field(), 'dollar');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CurrencyPickerSheet), findsOneWidget);
+      expect(_stored(), 'EUR');
+    });
+
+    testWidgets('a code the app has no name for is listed and found', (
+      tester,
+    ) async {
+      // The producer may publish a code before a release names it.
+      final json = loadJsonFixture('fx-rates.json');
+      final meta = json['_meta'] as Map<String, dynamic>;
+      final usd = json['USD'] as Map<String, dynamic>;
+      final withGold = <String, dynamic>{
+        ...json,
+        '_meta': <String, dynamic>{
+          ...meta,
+          'currencies': [...meta['currencies'] as List<dynamic>, 'XAU'],
+        },
+        'USD': <String, dynamic>{...usd, 'XAU': 0.0003},
+      };
+      final rates = FxRates.fromJson(withGold);
+      expect(rates.currencies, contains('XAU'));
+
+      await _openSheet(tester, overrides: [_ratesAre(rates)]);
+      await tester.enterText(field(), 'xau');
+      await tester.pump();
+
+      // The code, and the symbol intl falls back to — the code again. The
+      // name between them is left empty rather than invented.
+      expect(find.text('XAU'), findsNWidgets(2));
+      expect(find.text('AUD'), findsNothing);
+    });
+
+    testWidgets('the field stays but is disabled while the list loads', (
+      tester,
+    ) async {
+      await _openSheet(
+        tester,
+        overrides: [fxRatesProvider.overrideWith(asyncLoading())],
+      );
+
+      expect(tester.widget<TextField>(field()).enabled, isFalse);
+      expect(find.byType(LoadingSkeleton), findsWidgets);
+    });
+
+    testWidgets('the sheet stays as tall as what it holds while loading', (
+      tester,
+    ) async {
+      const screen = Size(390, 844);
+      useView(tester, screen);
+      await _openSheet(
+        tester,
+        overrides: [fxRatesProvider.overrideWith(asyncLoading())],
+      );
+
+      // Five skeleton rows under the field, not a sheet pulled up to the
+      // top of the screen.
+      expect(
+        tester.getSize(find.byType(CurrencyPickerSheet)).height,
+        lessThan(screen.height / 2),
+      );
+    });
+
+    testWidgets('the field is disabled when there is no list to search', (
+      tester,
+    ) async {
+      await _openSheet(
+        tester,
+        overrides: [
+          fxRatesProvider.overrideWith(asyncError(Exception('offline'))),
+        ],
+      );
+
+      expect(tester.widget<TextField>(field()).enabled, isFalse);
+      expect(
+        find.textContaining('currency list could not be loaded'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the sheet rides above the keyboard and the list fits the '
+        'space left', (tester) async {
+      const screen = Size(390, 844);
+      const keyboard = 300.0;
+      useView(tester, screen);
+      await _openSheet(tester, overrides: [_ratesAre(_published())]);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      final list = tester.getRect(
+        find.descendant(
+          of: find.byType(CurrencyPickerSheet),
+          matching: find.byType(ListView),
+        ),
+      );
+      expect(
+        list.bottom,
+        lessThanOrEqualTo(screen.height - keyboard),
+        reason: 'the list sits above the keyboard, not under it',
+      );
+      expect(
+        list.height,
+        lessThanOrEqualTo(
+          (screen.height - keyboard) * CurrencyPickerSheet.maxHeightFactor,
+        ),
+      );
+      expect(tester.getRect(field()).top, greaterThanOrEqualTo(0));
+    });
+  });
 }

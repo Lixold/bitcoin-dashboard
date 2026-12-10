@@ -15,6 +15,10 @@ class AppSpacing {
   static const double cardRadius = 12;
   static const double pillRadius = 32;
 
+  /// The corner of a text field — the design system's `--r-input`. Inputs
+  /// and small tiles sit between a chip and a card.
+  static const double inputRadius = 8;
+
   /// The gap between a status pill's glyph and its text. It sits off the
   /// 4 px steps above, so it is named after its role rather than added as
   /// a step of the scale.
