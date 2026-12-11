@@ -95,9 +95,10 @@ class LogPriceAxis {
   /// reader's [locale].
   ///
   /// **An amount, never an exponent.** Below one unit it is the full
-  /// amount (`$0.10`), from one unit on the short form `intl` writes for
-  /// the locale (`$1.00`, `$1K`, `$100K`; German `1000 $`, `1 Mio. $`) —
-  /// the formatters every other amount in the app goes through.
+  /// amount (`$0.10`), from one unit on the axis form of
+  /// [formatMoneyAxis]: the short form where the locale abbreviates
+  /// (`$1.00`, `$1K`, `$100K`; German `1 Mio. $`), the grouped whole
+  /// amount where it does not (German `1.000 $`, `100.000 $`, #256).
   static String tickLabel(
     int decade, {
     required String locale,
@@ -106,6 +107,6 @@ class LogPriceAxis {
     final amount = fromLog(decade.toDouble());
     return amount < 1
         ? formatMoney(locale, amount, currency)
-        : formatMoneyCompact(locale, amount, currency);
+        : formatMoneyAxis(locale, amount, currency);
   }
 }
