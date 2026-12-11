@@ -659,6 +659,6 @@
   "marketDominanceEvidenceMarketCap": "Marktkapitalisierung",
   "marketDominanceLoadingLabel": "Wird geladen…",
   "marketDominanceErrorTitle": "Marktanteil nicht erreichbar",
-  "marketDominanceErrorBody": "Die veröffentlichten Marktdaten waren nicht erreichbar. Der Sentiment-Index und der 200-Wochen-Durchschnitt darüber stammen aus anderen Dokumenten und sind nicht betroffen.",
+  "marketDominanceErrorBody": "Die veröffentlichten Marktdaten waren nicht erreichbar. Der Sentiment-Index darüber ist nicht betroffen, der 200-Wochen-Durchschnitt wird aus einem eigenen Dokument gelesen.",
   "marketDominanceRetry": "Erneut versuchen"
 }

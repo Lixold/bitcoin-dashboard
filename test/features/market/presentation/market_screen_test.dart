@@ -494,8 +494,8 @@ void _dominanceTests() {
       expect(find.text('Market share unavailable'), findsOneWidget);
       expect(
         find.textContaining(
-          'The sentiment index and the 200-week average above are read '
-          'from other documents and are not affected.',
+          'The sentiment index above is not affected, and the 200-week '
+          'average is read from its own document.',
         ),
         findsOneWidget,
       );
@@ -593,7 +593,7 @@ void _dominanceTests() {
 
       expect(find.text('Marktanteil nicht erreichbar'), findsOneWidget);
       expect(
-        find.textContaining('Der Sentiment-Index und der 200-Wochen-'),
+        find.textContaining('Der Sentiment-Index darüber ist nicht betroffen'),
         findsOneWidget,
       );
       expect(find.text('ERNEUT VERSUCHEN'), findsOneWidget);

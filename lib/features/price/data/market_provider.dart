@@ -10,8 +10,9 @@ import 'market_cache.dart';
 /// Path of the document under [CdnClient.host].
 const String marketPath = 'data/market.json';
 
-/// The published market snapshot behind the all-time-high and
-/// market-share statements.
+/// The published market snapshot behind the price screen's all-time-high
+/// and trading-volume statements, and the market screen's market-share
+/// statement (#226).
 ///
 /// Reads `market.json` through [CdnClient], cached on device by
 /// [MarketCache]. Three outcomes, in order of preference:
