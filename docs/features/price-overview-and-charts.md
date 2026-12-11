@@ -87,6 +87,16 @@ still loading there is no amount and no sentence.
     labelled in the short form (`$65K`) where that writes every gridline's
     exact amount and tells them apart, otherwise as the whole amount
     (`45.750 €`).
+  - **Axis amounts are grouped like every other figure** (issue #256). From
+    1,000 on, a label takes the short form only where the locale actually
+    abbreviates; otherwise it is the grouped whole amount. English abbreviates
+    from a thousand (`$56K`), German only from a million, so a German axis
+    reads `56.000 €` and `100.000 €` below a million and `1 Mio. €` from it —
+    never `56000 €`. This holds on both axes. A linear axis keeps one form all
+    the way up: one that crosses a million in German is written whole
+    (`950.000 kr`, `1.000.000 kr`) rather than half in each form. The log axis
+    spans several orders of magnitude by design and keeps its per-gridline
+    form (`100.000 €`, `1 Mio. €`).
   - **Waiting for the rates.** Because every range draws amounts, every range
     shows its loading state while the exchange rates are still loading. Without
     a `currency` in the file the gridlines are drawn unlabelled; the figure, a

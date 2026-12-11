@@ -57,6 +57,35 @@ void main() {
     });
   });
 
+  group('the axis form', () {
+    test('abbreviates where the locale abbreviates', () {
+      expect(formatMoneyAxis('en', 56000, 'USD'), r'$56K');
+      expect(formatMoneyAxis('en', 47500, 'USD'), r'$47.5K');
+      expect(formatMoneyAxis('de', 1000000, 'EUR'), '1${nbsp}Mio.$nbsp€');
+      expect(formatMoneyAxis('de', 1250000, 'EUR'), '1,25${nbsp}Mio.$nbsp€');
+    });
+
+    test('groups the whole amount where the locale does not abbreviate', () {
+      // intl's German short form is `56000 €` below a million (#256).
+      expect(formatMoneyAxis('de', 56000, 'EUR'), '56.000$nbsp€');
+      expect(formatMoneyAxis('de', 1000, 'USD'), '1.000$nbsp\$');
+      expect(formatMoneyAxis('de', 100000, 'EUR'), '100.000$nbsp€');
+    });
+
+    test('both sides of 1,000 in both locales', () {
+      expect(formatMoneyAxis('en', 999, 'USD'), r'$999');
+      expect(formatMoneyAxis('en', 1000, 'USD'), r'$1K');
+      expect(formatMoneyAxis('de', 999, 'USD'), '999$nbsp\$');
+      expect(formatMoneyAxis('de', 1000, 'USD'), '1.000$nbsp\$');
+    });
+
+    test('below a thousand it keeps the short form', () {
+      expect(formatMoneyAxis('en', 1, 'USD'), r'$1.00');
+      expect(formatMoneyAxis('en', 100, 'USD'), r'$100');
+      expect(formatMoneyAxis('de', 100, 'EUR'), '100$nbsp€');
+    });
+  });
+
   group('the short form is a false friend', () {
     test('10^12 is a trillion in English and a Billion in German', () {
       // The bug this test exists to prevent: a hand-written suffix table
