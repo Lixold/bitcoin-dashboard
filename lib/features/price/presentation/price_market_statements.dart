@@ -7,25 +7,24 @@ import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/ath_distance.dart';
-import '../domain/market_dominance.dart';
 import '../domain/market_snapshot.dart';
 import '../domain/price_tick.dart';
 import '../domain/trading_volume.dart';
 import 'ath_statement.dart';
-import 'dominance_statement.dart';
 import 'price_statement_parts.dart';
 import 'volume_statement.dart';
 
-/// The three statements `market.json` carries, in the order the designs put
-/// them: the distance to the high, the share of the market, and the
-/// trading volume against its mean (#182).
+/// The two statements the price screen reads from `market.json`, in the
+/// order the designs put them: the distance to the high, and the trading
+/// volume against its mean (#182). The third figure of that document,
+/// Bitcoin's share of the market, is stated on the Market screen (#226).
 ///
-/// **A missing field drops one statement, not the section.** `ath`,
-/// `btcDominance` and the volume pair are read independently: without the
-/// high the distance falls away and the others stay whole, and so on.
+/// **A missing field drops one statement, not the section.** `ath` and
+/// the volume pair are read independently: without the high the distance
+/// falls away and the volume stays whole, and the other way round.
 /// Without `volume30d` — a payload from before #93, or a run whose
 /// upstream request failed — the volume statement is absent rather than
-/// a bare 24-hour figure. With none of them there is nothing to say and
+/// a bare 24-hour figure. With neither there is nothing to say and
 /// nothing is drawn — no dash, no empty frame, no substitute line.
 class PriceMarketStatements extends ConsumerWidget {
   const PriceMarketStatements({
@@ -50,7 +49,6 @@ class PriceMarketStatements extends ConsumerWidget {
       high: snapshot.ath,
       price: tickAsync.value?.price,
     );
-    final dominance = MarketDominance.from(snapshot.btcDominance);
     final volume = TradingVolume.from(
       today: snapshot.volume24h,
       mean: snapshot.volumeMean,
@@ -61,13 +59,6 @@ class PriceMarketStatements extends ConsumerWidget {
       if (distance != null)
         AthStatement(
           distance: distance,
-          snapshot: snapshot,
-          freshness: freshness,
-          now: now,
-        ),
-      if (dominance != null)
-        DominanceStatement(
-          dominance: dominance,
           snapshot: snapshot,
           freshness: freshness,
           now: now,
@@ -99,7 +90,7 @@ class PriceMarketStatements extends ConsumerWidget {
 
 /// The CDN could not be reached and nothing was cached.
 ///
-/// All three statements fall away together — they rest on one document — and
+/// Both statements fall away together — they rest on one document — and
 /// the copy names what still works, so a section that fails does not read
 /// as the app failing.
 class PriceMarketError extends StatelessWidget {

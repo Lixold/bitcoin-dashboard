@@ -6,6 +6,8 @@ requirements are F02.1 to F02.7 in the
 [functional requirements](../product/functional-requirements.md#thesis-2--is-bitcoin-currently-cheap-or-overheated).
 The Fear & Greed Index (F02.2) shares the section and is described in
 [news and sentiment](news-and-sentiment.md).
+Bitcoin's share of the crypto market (F07.5, thesis 7) is the section's third
+statement and is described at the end of this note.
 
 ## Distance to the 200-week average (F02.3)
 
@@ -52,3 +54,38 @@ is.
 
 **States.** Loading, error with a retry, too little history, stale, and the
 data state.
+
+## Bitcoin's share of the crypto market (F07.5)
+
+The third statement in the section, below the 200-week average: how much of
+the total crypto market capitalisation Bitcoin holds, the level that share
+reads as, and the two bars that show it against the rest of the market. It
+shipped on the Price screen (#30) and moved here, unchanged, in #226.
+
+**Source.** `btcDominance` and `marketCap` in `data/market.json`, from
+`cron-history` ([ADR-0005](../adr/0005-static-json-api-via-cdn.md)), read
+through the same provider as the Price screen's distance to the all-time high
+and trading volume. The rest of the market is derived as `100 − share`.
+
+**Levels** (`lib/features/market/domain/market_dominance.dart`). Lower bounds
+are inclusive and in percent: exactly 45.0 % is already "Leading", exactly
+55.0 % already "Dominant".
+
+| Level | From | Tone |
+|---|---|---|
+| Share declining | 0 % | warning |
+| Leading | 45 % | neutral |
+| Dominant | 55 % | positive |
+
+**Figures.** The share with one decimal; the market capitalisation as evidence
+under the bars, in the short form and in the display currency, converted
+through `fx-rates.json`. The market capitalisation is evidence, never a
+statement of its own: without a share neither is drawn.
+
+**Freshness.** The category line names the time of `fetchedAt` and its age.
+Past 45 minutes the live dot goes and a line says how old the data is; past
+24 hours that line gains the alert glyph. The figures stay in both stages.
+
+**States.** Loading, error with a retry, stale, and the data state. A payload
+without `btcDominance` draws nothing. Pulling to refresh reads the market
+payload again along with the other two statements.

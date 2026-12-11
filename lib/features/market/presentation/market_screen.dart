@@ -3,22 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_header.dart';
+import '../../price/data/market_provider.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../../settings/presentation/currency_picker_sheet.dart';
 import '../data/average_provider.dart';
 import '../data/sentiment_provider.dart';
 import 'average_statement.dart';
+import 'dominance_statement.dart';
 import 'sentiment_section_states.dart';
 import 'sentiment_statement.dart';
 
-/// Market section — two statements: how the mood stands and how it sits in
-/// its own month (#47), and how far the price sits from its 200-week
-/// average (#35).
+/// Market section — three statements: how the mood stands and how it sits
+/// in its own month (#47), how far the price sits from its 200-week
+/// average (#35), and how much of the crypto market Bitcoin holds (#30,
+/// moved here from the price screen in #226).
 ///
-/// The other market figures (dominance, market capitalisation) already
-/// ship inside the price screen from #30 and are deliberately not
-/// repeated here. The composite market status (F02.1) is phase 4 and is
-/// not stubbed.
+/// Three documents from three places feed them, and each statement shows
+/// its own loading and error state: one of them failing says nothing
+/// about the others. The composite market status (F02.1) is phase 4 and
+/// is not stubbed.
 class MarketScreen extends ConsumerWidget {
   const MarketScreen({super.key});
 
@@ -32,7 +35,8 @@ class MarketScreen extends ConsumerWidget {
         onRefresh: () async {
           ref
             ..invalidate(sentimentProvider)
-            ..invalidate(longTermAverageProvider);
+            ..invalidate(longTermAverageProvider)
+            ..invalidate(marketProvider);
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -55,8 +59,9 @@ class MarketScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // The pill names the unit the 200-week statement's
-                      // two amounts are in, and opens the sheet that
-                      // changes it — as on the price screen.
+                      // two amounts and the market capitalisation are in,
+                      // and opens the sheet that changes it — as on the
+                      // price screen.
                       AppHeader(
                         currency: money.currency,
                         onCurrencyTap: () => CurrencyPickerSheet.show(context),
@@ -71,6 +76,8 @@ class MarketScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.s7),
                       const AverageSection(),
+                      const SizedBox(height: AppSpacing.s7),
+                      const DominanceSection(),
                     ],
                   ),
                 ),

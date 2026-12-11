@@ -23,7 +23,9 @@ import 'price_trend_section.dart';
 ///   * **Market movement** — which way the price has gone over the range
 ///     the reader picked, with the curve underneath as its evidence
 ///   * **Two statements** — how far below the all-time high the price
-///     stands, and how much of the crypto market Bitcoin holds
+///     stands, and how today's trading volume compares with its mean.
+///     Bitcoin's share of the crypto market is stated on the Market
+///     screen (#226)
 ///
 /// Four sources, and they fail independently. The live price comes from
 /// [priceLiveProvider] over a socket, the movement from
@@ -34,9 +36,9 @@ import 'price_trend_section.dart';
 /// the others.
 ///
 /// **Only the amounts follow the reader's currency.** The distance to the
-/// high, the market share and the change over a range are ratios: they are
-/// the same number in every currency, and putting a symbol on them would
-/// be a label the figure does not carry.
+/// high and the change over a range are ratios: they are the same number
+/// in every currency, and putting a symbol on them would be a label the
+/// figure does not carry.
 class PriceScreen extends ConsumerWidget {
   const PriceScreen({super.key});
 

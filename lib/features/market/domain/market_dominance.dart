@@ -13,16 +13,16 @@ enum DominanceVerdict {
 
   /// The one-word verdict.
   String label(AppL10n l10n) => switch (this) {
-    DominanceVerdict.high => l10n.priceDominanceVerdictHigh,
-    DominanceVerdict.stable => l10n.priceDominanceVerdictStable,
-    DominanceVerdict.low => l10n.priceDominanceVerdictLow,
+    DominanceVerdict.high => l10n.marketDominanceVerdictHigh,
+    DominanceVerdict.stable => l10n.marketDominanceVerdictStable,
+    DominanceVerdict.low => l10n.marketDominanceVerdictLow,
   };
 
   /// The badge beside the verdict.
   String badge(AppL10n l10n) => switch (this) {
-    DominanceVerdict.high => l10n.priceDominanceBadgeHigh,
-    DominanceVerdict.stable => l10n.priceDominanceBadgeStable,
-    DominanceVerdict.low => l10n.priceDominanceBadgeLow,
+    DominanceVerdict.high => l10n.marketDominanceBadgeHigh,
+    DominanceVerdict.stable => l10n.marketDominanceBadgeStable,
+    DominanceVerdict.low => l10n.marketDominanceBadgeLow,
   };
 }
 
