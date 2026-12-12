@@ -649,10 +649,10 @@
 
   "marketDominanceCategory": "Bitcoins Anteil am Kryptomarkt",
   "marketDominanceVerdictHigh": "Dominant",
-  "marketDominanceVerdictStable": "Führend",
-  "marketDominanceVerdictLow": "Anteil rückläufig",
+  "marketDominanceVerdictModerate": "Führend",
+  "marketDominanceVerdictLow": "Herausgefordert",
   "marketDominanceBadgeHigh": "Anteil hoch",
-  "marketDominanceBadgeStable": "Anteil stabil",
+  "marketDominanceBadgeModerate": "Anteil mittel",
   "marketDominanceBadgeLow": "Anteil niedrig",
   "marketDominanceEvidenceBitcoin": "Bitcoin",
   "marketDominanceEvidenceRest": "Rest",

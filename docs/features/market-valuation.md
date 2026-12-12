@@ -69,13 +69,15 @@ and trading volume. The rest of the market is derived as `100 − share`.
 
 **Levels** (`lib/features/market/domain/market_dominance.dart`). Lower bounds
 are inclusive and in percent: exactly 45.0 % is already "Leading", exactly
-55.0 % already "Dominant".
+55.0 % already "Dominant". Verdict and badge name a level, never a
+direction: the payload carries one share, so the statement cannot know
+whether it is rising or falling (#263).
 
-| Level | From | Tone |
-|---|---|---|
-| Share declining | 0 % | warning |
-| Leading | 45 % | neutral |
-| Dominant | 55 % | positive |
+| Verdict | Badge | From | Tone |
+|---|---|---|---|
+| Challenged | Share low | 0 % | warning |
+| Leading | Share moderate | 45 % | neutral |
+| Dominant | Share high | 55 % | positive |
 
 **Figures.** The share with one decimal; the market capitalisation as evidence
 under the bars, in the short form and in the display currency, converted
