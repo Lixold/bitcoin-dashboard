@@ -16,7 +16,6 @@
   "priceRetry": "Erneut versuchen",
 
   "priceAthCategory": "Abstand zum Allzeithoch",
-  "priceDominanceCategory": "Bitcoins Anteil am Kryptomarkt",
   "priceMarketAsOf": "Stand {timestamp}",
   "priceMarketAgeJustNow": "gerade eben",
   "priceMarketAgeMinutes": "vor {minutes} Min.",
@@ -44,15 +43,6 @@
   "priceAthEvidenceDate": "Datum",
   "priceAthEvidenceDateValue": "{date} · vor {days} Tagen",
 
-  "priceDominanceVerdictHigh": "Dominant",
-  "priceDominanceVerdictStable": "Führend",
-  "priceDominanceVerdictLow": "Anteil rückläufig",
-  "priceDominanceBadgeHigh": "Anteil hoch",
-  "priceDominanceBadgeStable": "Anteil stabil",
-  "priceDominanceBadgeLow": "Anteil niedrig",
-  "priceDominanceEvidenceBitcoin": "Bitcoin",
-  "priceDominanceEvidenceRest": "Rest",
-  "priceDominanceEvidenceMarketCap": "Marktkapitalisierung",
   "priceVolumeCategory": "Handelsvolumen",
   "priceVolumeVerdictQuiet": "Ruhiger Handel",
   "priceVolumeVerdictUsual": "Üblicher Handel",
@@ -655,5 +645,20 @@
   "marketAverageAgeDays": "{days, plural, =1{vor 1 Tag} other{vor {days} Tagen}}",
   "marketAverageErrorTitle": "Durchschnitt nicht erreichbar",
   "marketAverageErrorBody": "Der veröffentlichte Kursverlauf war nicht erreichbar. Der Sentiment-Index darüber und der Live-Kurs sind nicht betroffen.",
-  "marketAverageRetry": "Erneut versuchen"
+  "marketAverageRetry": "Erneut versuchen",
+
+  "marketDominanceCategory": "Bitcoins Anteil am Kryptomarkt",
+  "marketDominanceVerdictHigh": "Dominant",
+  "marketDominanceVerdictStable": "Führend",
+  "marketDominanceVerdictLow": "Anteil rückläufig",
+  "marketDominanceBadgeHigh": "Anteil hoch",
+  "marketDominanceBadgeStable": "Anteil stabil",
+  "marketDominanceBadgeLow": "Anteil niedrig",
+  "marketDominanceEvidenceBitcoin": "Bitcoin",
+  "marketDominanceEvidenceRest": "Rest",
+  "marketDominanceEvidenceMarketCap": "Marktkapitalisierung",
+  "marketDominanceLoadingLabel": "Wird geladen…",
+  "marketDominanceErrorTitle": "Marktanteil nicht erreichbar",
+  "marketDominanceErrorBody": "Die veröffentlichten Marktdaten waren nicht erreichbar. Der Sentiment-Index darüber ist nicht betroffen, der 200-Wochen-Durchschnitt wird aus einem eigenen Dokument gelesen.",
+  "marketDominanceRetry": "Erneut versuchen"
 }

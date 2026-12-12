@@ -18,8 +18,8 @@ import '../domain/market_snapshot.dart';
 /// hiccup, a full day means nobody is writing. **The figures stay in both
 /// stages** — this says how old they are, it does not withdraw them.
 ///
-/// It takes the stamp and the age rather than a payload: three documents
-/// on this screen report an age and they are not the same type.
+/// It takes the stamp and the age rather than a payload: the documents
+/// that report an age through it are not all the same type.
 class PriceStaleNotice extends StatelessWidget {
   const PriceStaleNotice({
     super.key,

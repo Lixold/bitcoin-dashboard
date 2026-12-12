@@ -5,17 +5,109 @@ import '../../../core/format/percent_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/time/clock.dart';
 import '../../../core/widgets/evidence_row.dart';
+import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/progress_meter.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../price/data/market_provider.dart';
+import '../../price/domain/market_snapshot.dart';
+import '../../price/presentation/price_statement_parts.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../domain/market_dominance.dart';
-import '../domain/market_snapshot.dart';
-import 'price_statement_parts.dart';
+import 'market_error_block.dart';
 
-/// How much of the crypto market Bitcoin holds.
+/// How much of the crypto market Bitcoin holds, on the Market screen
+/// (#30, moved here from the price screen in #226).
+///
+/// Four shapes: loading, error, the reading — with a line on its age when
+/// it is stale — and nothing at all when the payload carries no share.
+/// The share comes from `market.json` through [marketProvider], the same
+/// document the price screen reads its distance to the high and its
+/// trading volume from; this section is that provider's second consumer.
+class DominanceSection extends ConsumerWidget {
+  const DominanceSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final snapshotAsync = ref.watch(marketProvider);
+    // Read here rather than inside the `data` branch, so neither watch is
+    // conditional. The age is a comparison against now, and a test has to
+    // be able to say which now it means.
+    final now = ref.watch(clockProvider)();
+
+    return snapshotAsync.when(
+      loading: () => const DominanceLoading(),
+      error: (_, _) {
+        final l10n = AppL10n.of(context);
+        return MarketErrorBlock(
+          category: l10n.marketDominanceCategory,
+          title: l10n.marketDominanceErrorTitle,
+          body: l10n.marketDominanceErrorBody,
+          retryLabel: l10n.marketDominanceRetry,
+          onRetry: () => ref.invalidate(marketProvider),
+        );
+      },
+      data: (snapshot) {
+        final dominance = MarketDominance.from(snapshot.btcDominance);
+        // No share, no statement: no dash, no empty frame, no substitute
+        // line.
+        if (dominance == null) return const SizedBox.shrink();
+        return DominanceStatement(
+          dominance: dominance,
+          snapshot: snapshot,
+          freshness: snapshot.freshnessAt(now),
+          now: now,
+        );
+      },
+    );
+  }
+}
+
+/// The statement's shape while the market snapshot is on its way: an
+/// eyebrow, a verdict, a figure, and the two bars. No verdict word, no
+/// number, never a zero.
+class DominanceLoading extends StatelessWidget {
+  const DominanceLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    return Statement(
+      category: StatementCategory(
+        label: l10n.marketDominanceCategory,
+        trailing: [l10n.marketDominanceLoadingLabel],
+      ),
+      figures: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The verdict's place, so the screen does not jump when the
+          // word arrives.
+          LoadingSkeleton(width: 240, height: 34),
+          SizedBox(height: AppSpacing.s5),
+          LoadingSkeleton(width: 140, height: 44),
+        ],
+      ),
+      evidence: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: Statement.evidenceMaxWidth),
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LoadingSkeleton(height: 10),
+            SizedBox(height: AppSpacing.s3),
+            LoadingSkeleton(height: 10),
+            SizedBox(height: AppSpacing.s5),
+            LoadingSkeleton(width: 180, height: 10),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The reading itself, for a share the payload carries.
 class DominanceStatement extends StatelessWidget {
   const DominanceStatement({
     super.key,
@@ -38,7 +130,7 @@ class DominanceStatement extends StatelessWidget {
 
     return Statement(
       category: StatementCategory(
-        label: l10n.priceDominanceCategory,
+        label: l10n.marketDominanceCategory,
         isLive: freshness == PayloadFreshness.fresh,
         trailing: [
           l10n.priceMarketAsOf(priceStamp(locale, snapshot.fetchedAt)),
@@ -100,14 +192,14 @@ class _DominanceEvidence extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _ShareRow(
-            label: l10n.priceDominanceEvidenceBitcoin,
+            label: l10n.marketDominanceEvidenceBitcoin,
             percent: dominance.share,
             fill: tone.colorFor(theme.brightness),
             locale: locale,
           ),
           const SizedBox(height: AppSpacing.s3),
           _ShareRow(
-            label: l10n.priceDominanceEvidenceRest,
+            label: l10n.marketDominanceEvidenceRest,
             percent: dominance.rest,
             fill: neutral,
             locale: locale,
@@ -115,7 +207,7 @@ class _DominanceEvidence extends ConsumerWidget {
           if (marketCap != null && currency != null && !money.isPending) ...[
             const SizedBox(height: AppSpacing.s5),
             EvidenceRow(
-              label: l10n.priceDominanceEvidenceMarketCap,
+              label: l10n.marketDominanceEvidenceMarketCap,
               // Short form: twelve digits are not read, they are
               // squinted at. `intl` owns the suffix, which differs by
               // more than the word between English and German.

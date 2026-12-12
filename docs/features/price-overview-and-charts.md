@@ -31,7 +31,7 @@ notes below.
 | Live price | Binance public API, called by the app; mempool.space `/api/v1/prices` when Binance fails | Every 60 seconds ([ADR-0002](../adr/0002-data-sources-and-apis.md)) |
 | History | `data/history-{range}.json`, from `cron-history` | Ranges 1D, 1W, 1M, 3M, 1Y; a series of timestamps and prices ([ADR-0005](../adr/0005-static-json-api-via-cdn.md)) |
 | Long-range history | `data/history-ALL.json`, seeded once, appended daily by `cron-history` | The `ALL` range: one weekly close since 2010-07-19 ([ADR-0009](../adr/0009-long-range-price-history.md)) |
-| Market snapshot | `data/market.json`, from `cron-history` | Market cap, volume, supply, all-time high and low, Bitcoin dominance |
+| Market snapshot | `data/market.json`, from `cron-history` | Market cap, volume, supply, all-time high and low. The same file's Bitcoin dominance is stated in the Market section ([market valuation](market-valuation.md#bitcoins-share-of-the-crypto-market-f075)) |
 | Currency | `data/fx-rates.json`, from `cron-fx-rates` | About 30 currencies, converted on the device |
 
 The cache lifetimes are in ADR-0005. The price is polled every 60 seconds, and

@@ -10,8 +10,8 @@ import '../../../core/widgets/statement.dart';
 /// One Market statement's failure: its subject, what could not be reached,
 /// what still works, and a retry the reader chooses.
 ///
-/// Two documents feed this section from two hosts and either can fail on
-/// its own, so the block takes its copy rather than naming a source. Both
+/// Three documents feed this section, from two hosts, and each can fail on
+/// its own, so the block takes its copy rather than naming a source. Two
 /// failing at once shows two of these, which is the truth.
 class MarketErrorBlock extends StatelessWidget {
   const MarketErrorBlock({

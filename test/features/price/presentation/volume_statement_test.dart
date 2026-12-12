@@ -5,6 +5,7 @@ import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
 import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
+import 'package:bitcoin_dashboard/features/price/presentation/ath_statement.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/volume_statement.dart';
 import 'package:flutter/material.dart';
@@ -96,16 +97,18 @@ void main() {
       expect(find.text('30 full days'), findsOneWidget);
     });
 
-    testWidgets('sits under the share, as the third market statement', (
+    testWidgets('sits under the distance, as the second market statement', (
       tester,
     ) async {
+      // The share of the market used to sit between the two; it is stated
+      // on the Market screen since #226.
       useView(tester, TestView.tallPhone);
       await _pump(tester);
       await tester.pumpAndSettle();
 
-      final share = tester.getTopLeft(find.text('Dominant')).dy;
+      final distance = tester.getTopLeft(find.byType(AthStatement)).dy;
       final volume = tester.getTopLeft(find.text('Usual trading')).dy;
-      expect(volume, greaterThan(share));
+      expect(volume, greaterThan(distance));
     });
 
     testWidgets('carries its explanation, and no insight pill', (tester) async {
@@ -208,8 +211,8 @@ void main() {
       expect(find.byType(VolumeStatement), findsNothing);
       expect(find.text('TRADING VOLUME'), findsNothing);
       expect(find.text(r'$38.6B'), findsNothing);
-      // The other two statements stay whole.
-      expect(find.text('Dominant'), findsOneWidget);
+      // The distance to the high stays whole.
+      expect(find.byType(AthStatement), findsOneWidget);
     });
 
     testWidgets('without the 24-hour volume the statement is not there', (

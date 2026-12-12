@@ -11,6 +11,7 @@ import 'package:bitcoin_dashboard/core/widgets/progress_meter.dart';
 import 'package:bitcoin_dashboard/core/widgets/segmented_control.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement_figure.dart';
+import 'package:bitcoin_dashboard/features/market/presentation/dominance_statement.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
@@ -25,6 +26,7 @@ import 'package:bitcoin_dashboard/features/price/presentation/price_hero.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_statement_parts.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_trend_chart.dart';
+import 'package:bitcoin_dashboard/features/price/presentation/volume_statement.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
 import 'package:bitcoin_dashboard/l10n/generated/app_localizations.dart';
@@ -424,19 +426,24 @@ void _marketTests() {
       expect(find.text('100 % — ALL-TIME HIGH'), findsOneWidget);
     });
 
-    testWidgets('states the share and shows what the rest holds', (
+    testWidgets('does not state the share of the market any more', (
       tester,
     ) async {
+      // The payload carries the share, and the Market screen states it
+      // (#226). Here it is neither the statement nor its evidence.
       useView(tester, TestView.tallPhone);
       await _pumpMarket(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('Dominant'), findsOneWidget);
-      expect(find.text('58.4'), findsOneWidget);
-      expect(find.text('58.4 %'), findsOneWidget);
-      expect(find.text('41.6 %'), findsOneWidget);
-      expect(find.text('MARKET CAPITALISATION'), findsOneWidget);
-      expect(find.text(r'$1.58T'), findsOneWidget);
+      expect(find.byType(DominanceStatement), findsNothing);
+      expect(
+        find.text("Bitcoin's share of the crypto market".toUpperCase()),
+        findsNothing,
+      );
+      expect(find.text('Dominant'), findsNothing);
+      expect(find.text('58.4'), findsNothing);
+      expect(find.text('MARKET CAPITALISATION'), findsNothing);
+      expect(find.text(r'$1.58T'), findsNothing);
     });
 
     testWidgets('a fresh payload carries the live dot and no age hint', (
@@ -450,15 +457,14 @@ void _marketTests() {
       expect(find.byType(LiveDot), findsWidgets);
     });
 
-    testWidgets('the distance carries its explanation, the share does not', (
-      tester,
-    ) async {
+    testWidgets('the distance carries its explanation', (tester) async {
       useView(tester, TestView.tallPhone);
       await _pumpMarket(tester);
       await tester.pumpAndSettle();
 
-      // The design gives one trigger, to the statement where "all-time
-      // high" needs saying.
+      // The design gives the distance a trigger, where "all-time high"
+      // needs saying. This capture carries no volume, so it is the only
+      // one on the screen.
       expect(find.byType(InfoTrigger), findsOneWidget);
       // No sheet behind it: the explanation is the tooltip, so the glyph
       // is an "i" rather than a "?" that promises a page.
@@ -475,7 +481,6 @@ void _marketTests() {
 
       expect(find.textContaining('NO UPDATE SINCE'), findsWidgets);
       expect(find.text('23.5'), findsOneWidget, reason: 'figures stay');
-      expect(find.text('58.4'), findsOneWidget, reason: 'figures stay');
     });
 
     testWidgets('inside the threshold it carries no age hint', (tester) async {
@@ -518,7 +523,7 @@ void _marketTests() {
   });
 
   group('empty', () {
-    testWidgets('a missing high drops that statement and keeps the share', (
+    testWidgets('a missing high drops that statement and keeps the volume', (
       tester,
     ) async {
       useView(tester, TestView.tallPhone);
@@ -527,8 +532,8 @@ void _marketTests() {
         snapshot: MarketSnapshot.fromJson(const {
           'fetchedAt': '2026-09-09T18:30:59+00:00',
           'currency': 'usd',
-          'btcDominance': 58.38,
-          'marketCap': 1578083556466,
+          'volume24h': 38602982005,
+          'volume30d': {'mean': 31492307904, 'days': 30},
         }),
       );
       await tester.pumpAndSettle();
@@ -537,28 +542,8 @@ void _marketTests() {
         find.text('Distance to all-time high'.toUpperCase()),
         findsNothing,
       );
-      expect(find.text('Dominant'), findsOneWidget);
+      expect(find.byType(VolumeStatement), findsOneWidget);
       // No dash, no empty frame, no substitute line.
-      expect(find.text('—'), findsNothing);
-    });
-
-    testWidgets('a missing share drops that statement and keeps the high', (
-      tester,
-    ) async {
-      useView(tester, TestView.tallPhone);
-      await _pumpMarket(
-        tester,
-        snapshot: MarketSnapshot.fromJson(const {
-          'fetchedAt': '2026-09-09T18:30:59+00:00',
-          'currency': 'usd',
-          'ath': 126080,
-          'athDate': '2025-10-06T10:57:42.000Z',
-        }),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Below the high'), findsOneWidget);
-      expect(find.text('Dominant'), findsNothing);
       expect(find.text('—'), findsNothing);
     });
 
@@ -611,13 +596,20 @@ void _marketTests() {
       tester,
     ) async {
       // The distance is the live price measured against the published
-      // high, so it needs both. The share needs neither and stays.
+      // high, so it needs both. The volume needs neither and stays.
       useView(tester, TestView.tallPhone);
-      await _pumpMarket(tester, withPrice: false);
+      await _pumpMarket(
+        tester,
+        snapshot: MarketSnapshot.fromJson(
+          loadJsonFixture('market-volume.json'),
+        ),
+        now: DateTime.utc(2026, 11, 23, 20, 19),
+        withPrice: false,
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Below the high'), findsNothing);
-      expect(find.text('Dominant'), findsOneWidget);
+      expect(find.byType(VolumeStatement), findsOneWidget);
     });
   });
 
@@ -694,7 +686,7 @@ void _marketTests() {
       // Both of the two that rest on `market.json` — the movement
       // statement reads its own document and is not part of this failure.
       expect(find.text('Below the high'), findsNothing);
-      expect(find.text('Dominant'), findsNothing);
+      expect(find.byType(VolumeStatement), findsNothing);
       expect(find.byType(ProgressMeter), findsNothing);
     });
   });
@@ -707,18 +699,6 @@ void _marketTests() {
 
       expect(find.text('Unter dem Hoch'), findsOneWidget);
       expect(find.text('23,5'), findsOneWidget);
-      expect(find.text('58,4'), findsOneWidget);
-      expect(find.text('MARKTKAPITALISIERUNG'), findsOneWidget);
-    });
-
-    testWidgets('the short form is a Billion in German, not a trillion', (
-      tester,
-    ) async {
-      useView(tester, TestView.tallPhone);
-      await _pumpMarket(tester, locale: const Locale('de'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Bio.'), findsOneWidget);
     });
 
     testWidgets('the amounts stay in the currency the data is quoted in', (
@@ -1434,7 +1414,7 @@ void _trendTests() {
       expect(find.byType(PriceTrendChart), findsNothing);
     });
 
-    testWidgets('a failing history leaves the two market statements alone', (
+    testWidgets('a failing history leaves the market statements alone', (
       tester,
     ) async {
       useView(tester, TestView.tallPhone);
@@ -1442,7 +1422,6 @@ void _trendTests() {
       await tester.pumpAndSettle();
 
       expect(find.text('Below the high'), findsOneWidget);
-      expect(find.text('Dominant'), findsOneWidget);
     });
   });
 
@@ -1626,11 +1605,11 @@ void _currencyTests() {
       await _pumpMoney(tester, _inEuros());
       await tester.pumpAndSettle();
 
-      // The hero, the record it is measured against and the market
-      // capitalisation: three figures, one unit, one rate.
+      // The hero and the record it is measured against: two figures, one
+      // unit, one rate. The market capitalisation follows the same rate
+      // on the Market screen (#226).
       expect(find.textContaining('€83,025.57'), findsOneWidget);
       expect(find.text('€108,539.94'), findsOneWidget);
-      expect(find.textContaining('€1.36T'), findsOneWidget);
       expect(
         find.textContaining(r'$'),
         findsNothing,
@@ -1643,10 +1622,9 @@ void _currencyTests() {
       await _pumpMoney(tester, _inEuros());
       await tester.pumpAndSettle();
 
-      // The distance to the high and the market share are ratios. Reading
-      // them in euros would be the same number with a wrong label on it.
+      // The distance to the high is a ratio. Reading it in euros would be
+      // the same number with a wrong label on it.
       expect(find.text('23.5'), findsOneWidget);
-      expect(find.text('58.4'), findsOneWidget);
     });
 
     testWidgets('the pill names the unit the figures are in', (tester) async {

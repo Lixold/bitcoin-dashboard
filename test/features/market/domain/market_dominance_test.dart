@@ -1,5 +1,5 @@
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
-import 'package:bitcoin_dashboard/features/price/domain/market_dominance.dart';
+import 'package:bitcoin_dashboard/features/market/domain/market_dominance.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

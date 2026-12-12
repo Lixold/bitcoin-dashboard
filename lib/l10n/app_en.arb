@@ -28,7 +28,6 @@
   "@priceAthCategory": {
     "description": "Statement eyebrow: how far the live price stands below the highest price ever recorded."
   },
-  "priceDominanceCategory": "Bitcoin's share of the crypto market",
   "priceMarketAsOf": "As of {timestamp}",
   "@priceMarketAsOf": {
     "placeholders": {
@@ -97,15 +96,6 @@
     }
   },
 
-  "priceDominanceVerdictHigh": "Dominant",
-  "priceDominanceVerdictStable": "Leading",
-  "priceDominanceVerdictLow": "Share declining",
-  "priceDominanceBadgeHigh": "Share high",
-  "priceDominanceBadgeStable": "Share stable",
-  "priceDominanceBadgeLow": "Share low",
-  "priceDominanceEvidenceBitcoin": "Bitcoin",
-  "priceDominanceEvidenceRest": "Rest",
-  "priceDominanceEvidenceMarketCap": "Market capitalisation",
   "priceVolumeCategory": "Trading volume",
   "priceVolumeVerdictQuiet": "Quiet trading",
   "@priceVolumeVerdictQuiet": {
@@ -1242,6 +1232,33 @@
   },
   "marketAverageRetry": "Retry",
   "@marketAverageRetry": {
+    "description": "Retry button of the error state."
+  },
+
+  "marketDominanceCategory": "Bitcoin's share of the crypto market",
+  "marketDominanceVerdictHigh": "Dominant",
+  "marketDominanceVerdictStable": "Leading",
+  "marketDominanceVerdictLow": "Share declining",
+  "marketDominanceBadgeHigh": "Share high",
+  "marketDominanceBadgeStable": "Share stable",
+  "marketDominanceBadgeLow": "Share low",
+  "marketDominanceEvidenceBitcoin": "Bitcoin",
+  "marketDominanceEvidenceRest": "Rest",
+  "marketDominanceEvidenceMarketCap": "Market capitalisation",
+  "marketDominanceLoadingLabel": "Loading…",
+  "@marketDominanceLoadingLabel": {
+    "description": "Qualifier under the eyebrow while the market snapshot is on its way."
+  },
+  "marketDominanceErrorTitle": "Market share unavailable",
+  "@marketDominanceErrorTitle": {
+    "description": "Title of the error state of the dominance statement on the Market screen."
+  },
+  "marketDominanceErrorBody": "The published market data could not be reached. The sentiment index above is not affected, and the 200-week average is read from its own document.",
+  "@marketDominanceErrorBody": {
+    "description": "Body of the error state: what failed and what still works."
+  },
+  "marketDominanceRetry": "Retry",
+  "@marketDominanceRetry": {
     "description": "Retry button of the error state."
   }
 }

@@ -53,10 +53,11 @@ shared test harness, and the declared threshold mechanism for statements
 
 **Slices, by section.**
 
-- *Price:* distance to the all-time high and market share; trend statement and
-  chart; currency switch and the sats line.
+- *Price:* distance to the all-time high and the trading volume against its
+  mean; trend statement and chart; currency switch and the sats line.
 - *Market:* the sentiment index in five bands with its 30-day history; the
-  distance to the 200-week average in five valuation bands.
+  distance to the 200-week average in five valuation bands; Bitcoin's share of
+  the crypto market.
 - *Network:* fees, mempool, hashrate and difficulty; mining-pool
   concentration; the number of reachable full nodes and the aggregated
   health.
