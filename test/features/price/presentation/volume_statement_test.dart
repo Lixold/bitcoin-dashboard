@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:bitcoin_dashboard/core/market/market_provider.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
-import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
-import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/ath_statement.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';

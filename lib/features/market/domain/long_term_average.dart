@@ -1,5 +1,5 @@
 import '../../../core/bands/band_scale.dart';
-import '../../price/domain/price_history.dart';
+import '../../../core/history/price_history.dart';
 import 'average_band.dart';
 
 /// How far the price sits above or below its 200-week average (F02.3,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/market/market_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_header.dart';
-import '../../price/data/market_provider.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../../settings/presentation/currency_picker_sheet.dart';
 import '../data/average_provider.dart';

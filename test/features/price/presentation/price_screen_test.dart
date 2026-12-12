@@ -1,7 +1,12 @@
 import 'dart:async';
 
+import 'package:bitcoin_dashboard/core/format/age_format.dart';
 import 'package:bitcoin_dashboard/core/format/money_format.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
+import 'package:bitcoin_dashboard/core/history/price_history.dart';
+import 'package:bitcoin_dashboard/core/history/price_range.dart';
+import 'package:bitcoin_dashboard/core/market/market_provider.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:bitcoin_dashboard/core/theme/app_colors.dart';
 import 'package:bitcoin_dashboard/core/theme/app_typography.dart';
 import 'package:bitcoin_dashboard/core/widgets/brand_icon.dart';
@@ -13,18 +18,13 @@ import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement_figure.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/dominance_statement.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
-import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
 import 'package:bitcoin_dashboard/features/price/domain/linear_price_axis.dart';
 import 'package:bitcoin_dashboard/features/price/domain/log_price_axis.dart';
-import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_hero.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_screen.dart';
-import 'package:bitcoin_dashboard/features/price/presentation/price_statement_parts.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/price_trend_chart.dart';
 import 'package:bitcoin_dashboard/features/price/presentation/volume_statement.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
@@ -142,7 +142,7 @@ Stream<PriceTick> Function(Ref) _emit(PriceTick tick) => (ref) {
 /// stamp in the reader's zone, then the source and, for mempool.space, the
 /// age.
 String _qualifiers(PriceTick tick, {String locale = 'en', String? age}) => [
-  priceStamp(locale, tick.observedAt),
+  formatStamp(locale, tick.observedAt),
   tick.source.displayName,
   ?age,
 ].join(' · ').toUpperCase();

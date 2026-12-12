@@ -1,10 +1,10 @@
+import 'package:bitcoin_dashboard/core/history/price_history.dart';
+import 'package:bitcoin_dashboard/core/history/price_range.dart';
 import 'package:bitcoin_dashboard/core/http/cdn_client.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:bitcoin_dashboard/core/time/clock.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_cache.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
-import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_range.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

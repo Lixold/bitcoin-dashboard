@@ -24,12 +24,12 @@ const Duration marketLongStaleAge = Duration(hours: 24);
 
 /// How current the payload is, as three named states.
 ///
-/// The screen asks for this at build time rather than being told once at
+/// A screen asks for this at build time rather than being told once at
 /// fetch time, so a screen left open crosses the threshold when the clock
 /// does.
 enum PayloadFreshness { fresh, stale, longStale }
 
-/// The part of `market.json` this slice reads.
+/// The part of `market.json` the app reads.
 ///
 /// **Every figure is nullable, and that is the contract, not caution.** A
 /// field the producer did not write is a state — the statement that rests
@@ -61,8 +61,8 @@ class MarketSnapshot {
     }
     // `null` when the producer could not compute a mean — a state, not a
     // broken payload (ADR-0005). Read defensively: a mean in a shape this
-    // model does not know costs the volume statement, not the ATH and the
-    // share beside it.
+    // model does not know costs the volume statement, not the statements
+    // that rest on the other figures.
     final rawVolume30d = json['volume30d'];
     final volume30d = rawVolume30d is Map<String, dynamic>
         ? rawVolume30d
@@ -72,7 +72,7 @@ class MarketSnapshot {
       // The producer writes an explicit `+00:00` offset, so the parse
       // already yields UTC. `toUtc()` makes that independent of the
       // serialisation: an offset the producer changes must not silently
-      // shift every age this screen reports.
+      // shift every age the app reports.
       fetchedAt: DateTime.parse(fetchedAt).toUtc(),
       currency: json['currency'] as String?,
       ath: _number(json['ath']),
