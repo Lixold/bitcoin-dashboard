@@ -204,7 +204,7 @@ gold; more or less than last year?*
 | F07.3 | Bitcoin against inflation (purchasing power of EUR/USD) | "1,000 € invested in Bitcoin in 2020 would be worth X € today; held in cash, Y € after inflation" | Medium |
 | F07.4 | Satoshi purchasing power: what an everyday product costs in sats | "1 coffee (3.50 €) = X sats today; in 2020 it was Y sats" | Low |
 | F07.5 | Bitcoin dominance in the crypto market: the current share, read as a level | "Bitcoin holds X % of the crypto market: a dominant share" or "… a leading share" or "… a declining share" | Medium |
-| F07.6 | Bitcoin dominance over time: the direction of the share | "Bitcoin's share rose from X % to Y % over the last year; rising dominance means capital flows back to BTC" | Medium |
+| F07.6 | Bitcoin dominance over time: the direction of the share | "Bitcoin's share rose from X % to Y % over the last year; a rising share means Bitcoin is gaining on the rest of the market" | Medium |
 
 ---
 

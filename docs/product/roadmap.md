@@ -57,7 +57,7 @@ shared test harness, and the declared threshold mechanism for statements
   mean; trend statement and chart; currency switch and the sats line.
 - *Market:* the sentiment index in five bands with its 30-day history; the
   distance to the 200-week average in five valuation bands; Bitcoin's share of
-  the crypto market.
+  the crypto market (F07.5).
 - *Network:* fees, mempool, hashrate and difficulty; mining-pool
   concentration; the number of reachable full nodes and the aggregated
   health.
@@ -67,7 +67,7 @@ Phase 3 ends with a first internal macOS test version.
 
 ## Phase 4 — Forecasts, comparisons, full build-out
 
-Covers theses 2, 3, 5, 6 and 7 and the remaining part of thesis 4.
+Covers theses 3, 5 and 6 and the remaining parts of theses 2, 4 and 7.
 
 **Data pipeline.** New Workers, each following
 [ADR-0003](../adr/0003-backend-cloudflare-workers-r2.md) and publishing under
@@ -85,9 +85,9 @@ the contract of [ADR-0005](../adr/0005-static-json-api-via-cdn.md):
 - A 30-day mean of the 24-hour volume in `cron-history`, and a source for
   price history beyond the 365 days the CoinGecko Demo API allows. The second
   becomes an ADR when it is decided.
-- A series of Bitcoin dominance for its direction over time. `market.json`
-  carries only the current share; how the series is built is decided with
-  the slice that states the direction.
+- A dated series of Bitcoin dominance, so that its direction over time can be
+  stated. `market.json` carries only the current share; how the series is
+  built is decided with the slice that states the direction.
 
 Candidate sources and the open questions about their terms are listed in
 [ADR-0002](../adr/0002-data-sources-and-apis.md).
