@@ -80,16 +80,24 @@ void main() {
   group('words', () {
     // The payload carries one share and no series, so a verdict or a badge
     // that names a direction claims something the statement cannot know
-    // (#263). These stems cover the words the labels used before.
+    // (#263). These stems cover the words the labels used before and the
+    // obvious synonyms in both languages.
     const directionStems = [
       'declin',
       'rising',
       'falling',
       'stable',
+      'grow',
+      'shrink',
+      'gain',
+      'los',
       'rückläufig',
       'steigend',
       'fallend',
       'stabil',
+      'wachs',
+      'sink',
+      'schrumpf',
     ];
 
     for (final code in ['en', 'de']) {

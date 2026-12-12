@@ -1246,7 +1246,7 @@
   },
   "marketDominanceVerdictLow": "Challenged",
   "@marketDominanceVerdictLow": {
-    "description": "Verdict for a share below 45 %: the rest of the market holds more than half of it. A level, never a direction."
+    "description": "Verdict for a share below 45 %: the rest of the market holds more than 55 % of it. A level, never a direction."
   },
   "marketDominanceBadgeHigh": "Share high",
   "@marketDominanceBadgeHigh": {
