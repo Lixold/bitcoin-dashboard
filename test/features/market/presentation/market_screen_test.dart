@@ -11,8 +11,8 @@ import 'package:bitcoin_dashboard/features/market/presentation/market_screen.dar
 import 'package:bitcoin_dashboard/features/market/presentation/sentiment_section_states.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/sentiment_sparkline.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/sentiment_statement.dart';
-import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
-import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
+import 'package:bitcoin_dashboard/core/market/market_provider.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

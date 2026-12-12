@@ -12,9 +12,10 @@ import '../../../core/widgets/progress_meter.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../price/data/market_provider.dart';
-import '../../price/domain/market_snapshot.dart';
-import '../../price/presentation/price_statement_parts.dart';
+import '../../../core/market/market_provider.dart';
+import '../../../core/market/market_snapshot.dart';
+import '../../../core/format/age_format.dart';
+import '../../../core/widgets/stale_notice.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../domain/market_dominance.dart';
 import 'market_error_block.dart';
@@ -133,13 +134,13 @@ class DominanceStatement extends StatelessWidget {
         label: l10n.marketDominanceCategory,
         isLive: freshness == PayloadFreshness.fresh,
         trailing: [
-          l10n.priceMarketAsOf(priceStamp(locale, snapshot.fetchedAt)),
-          priceAge(l10n, snapshot.ageAt(now)),
+          l10n.dataAsOf(formatStamp(locale, snapshot.fetchedAt)),
+          formatAge(l10n, snapshot.ageAt(now)),
         ],
       ),
       notice: freshness == PayloadFreshness.fresh
           ? null
-          : PriceStaleNotice(
+          : StaleNotice(
               fetchedAt: snapshot.fetchedAt,
               age: snapshot.ageAt(now),
               freshness: freshness,

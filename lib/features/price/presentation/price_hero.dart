@@ -8,12 +8,12 @@ import '../../../core/time/clock.dart';
 import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/notice_pill.dart';
 import '../../../core/widgets/statement.dart';
+import '../../../core/format/age_format.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../domain/price_origin.dart';
 import '../domain/price_tick.dart';
 import '../domain/sats_quote.dart';
-import 'price_statement_parts.dart';
 
 /// The price, in the reader's currency, with the sats line under it and
 /// one sentence that says which market it comes from and what was done
@@ -65,11 +65,11 @@ class PriceHero extends ConsumerWidget {
           isLive: tick != null,
           trailing: switch ((tick, tickAsync)) {
             (final PriceTick observed, _) => [
-              priceStamp(locale, observed.observedAt),
+              formatStamp(locale, observed.observedAt),
               observed.source.displayName,
               // The age is stated, not judged: no tone, no band (#134).
               if (observed.source.statesItsOwnTime)
-                priceAge(l10n, observed.ageAt(now)),
+                formatAge(l10n, observed.ageAt(now)),
             ],
             (_, AsyncError()) => [l10n.priceError],
             _ => [l10n.priceLoading],

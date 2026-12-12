@@ -13,9 +13,11 @@ import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../data/history_provider.dart';
-import '../domain/market_snapshot.dart';
-import '../domain/price_history.dart';
-import '../domain/price_range.dart';
+import '../../../core/market/market_snapshot.dart';
+import '../../../core/history/price_history.dart';
+import '../../../core/history/price_range.dart';
+import '../../../core/format/age_format.dart';
+import '../../../core/widgets/stale_notice.dart';
 import '../domain/price_trend.dart';
 import 'price_statement_parts.dart';
 import 'price_trend_chart.dart';
@@ -110,8 +112,8 @@ class _TrendStatement extends StatelessWidget {
         // so that "10 h ago" reads as on time rather than as late.
         isLive: freshness == PayloadFreshness.fresh && !range.isDaily,
         trailing: [
-          l10n.priceMarketAsOf(priceStamp(locale, history.fetchedAt)),
-          priceAge(l10n, history.ageAt(now)),
+          l10n.dataAsOf(formatStamp(locale, history.fetchedAt)),
+          formatAge(l10n, history.ageAt(now)),
           if (range.isDaily) l10n.priceTrendUpdatedDaily,
         ],
       ),
@@ -214,7 +216,7 @@ class _TrendStatement extends StatelessWidget {
           showAlert: true,
         ),
       if (freshness != PayloadFreshness.fresh)
-        PriceStaleNotice(
+        StaleNotice(
           fetchedAt: history.fetchedAt,
           age: history.ageAt(now),
           freshness: freshness,

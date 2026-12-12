@@ -10,8 +10,8 @@ import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/linear_price_axis.dart';
 import '../domain/log_price_axis.dart';
-import '../domain/price_history.dart';
-import '../domain/price_range.dart';
+import '../../../core/history/price_history.dart';
+import '../../../core/history/price_range.dart';
 
 /// How the curve should be read, which is the only thing that changes its
 /// drawing.

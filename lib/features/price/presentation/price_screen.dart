@@ -7,7 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../settings/presentation/currency_picker_sheet.dart';
 import '../data/history_provider.dart';
-import '../data/market_provider.dart';
+import '../../../core/market/market_provider.dart';
 import '../data/price_live_provider.dart';
 import 'price_hero.dart';
 import 'price_market_statements.dart';

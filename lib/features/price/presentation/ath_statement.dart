@@ -11,8 +11,9 @@ import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../domain/ath_distance.dart';
-import '../domain/market_snapshot.dart';
-import 'price_statement_parts.dart';
+import '../../../core/market/market_snapshot.dart';
+import '../../../core/format/age_format.dart';
+import '../../../core/widgets/stale_notice.dart';
 
 /// How far below its record the price stands.
 class AthStatement extends StatelessWidget {
@@ -40,13 +41,13 @@ class AthStatement extends StatelessWidget {
         label: l10n.priceAthCategory,
         isLive: freshness == PayloadFreshness.fresh,
         trailing: [
-          l10n.priceMarketAsOf(priceStamp(locale, snapshot.fetchedAt)),
-          priceAge(l10n, snapshot.ageAt(now)),
+          l10n.dataAsOf(formatStamp(locale, snapshot.fetchedAt)),
+          formatAge(l10n, snapshot.ageAt(now)),
         ],
       ),
       notice: freshness == PayloadFreshness.fresh
           ? null
-          : PriceStaleNotice(
+          : StaleNotice(
               fetchedAt: snapshot.fetchedAt,
               age: snapshot.ageAt(now),
               freshness: freshness,

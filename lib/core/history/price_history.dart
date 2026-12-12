@@ -1,4 +1,4 @@
-import 'market_snapshot.dart';
+import '../market/market_snapshot.dart';
 import 'price_range.dart';
 
 /// One published price, at the moment the producer recorded it.

@@ -7,7 +7,7 @@ import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/ath_distance.dart';
-import '../domain/market_snapshot.dart';
+import '../../../core/market/market_snapshot.dart';
 import '../domain/price_tick.dart';
 import '../domain/trading_volume.dart';
 import 'ath_statement.dart';

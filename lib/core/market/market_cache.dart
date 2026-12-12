@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/http/payload_cache.dart';
+import '../http/payload_cache.dart';
 
-export '../../../core/http/payload_cache.dart' show CachedPayload;
+export '../http/payload_cache.dart' show CachedPayload;
 
 /// On-device copy of the last `market.json` the app fetched.
 ///

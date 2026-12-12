@@ -42,7 +42,7 @@ export const DAY = 24 * HOUR;
  * Age at which a 15-minute payload counts as silent.
  *
  * The same 45 minutes the app uses as `marketStaleAge` in
- * `lib/features/price/domain/market_snapshot.dart` — three missed runs.
+ * `lib/core/market/market_snapshot.dart` — three missed runs.
  * One number for one cadence, written down in two languages rather than
  * two numbers for the same fact.
  */
@@ -188,7 +188,7 @@ export const HISTORY_RANGES = {
 // there is reported by `checkFreshness` as "not a timestamp", and a
 // second finding for the same value would only double the row.
 
-/** `lib/features/price/domain/market_snapshot.dart` — `MarketSnapshot.fromJson`. */
+/** `lib/core/market/market_snapshot.dart` — `MarketSnapshot.fromJson`. */
 export const MARKET_FIELDS = [
   { at: ["currency"], type: "string", nullable: true },
   { at: ["ath"], type: "number", nullable: true },
@@ -208,7 +208,7 @@ export const MARKET_FIELDS = [
 ];
 
 /**
- * `lib/features/price/domain/price_history.dart` — `PriceHistory.fromJson`.
+ * `lib/core/history/price_history.dart` — `PriceHistory.fromJson`.
  *
  * The model skips a pair whose element is not a number rather than
  * throwing, so a wrong element type does not crash the app — it silently

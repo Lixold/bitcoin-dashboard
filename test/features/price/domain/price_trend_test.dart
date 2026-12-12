@@ -1,5 +1,5 @@
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
+import 'package:bitcoin_dashboard/core/history/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_trend.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -28,37 +28,37 @@
   "@priceAthCategory": {
     "description": "Statement eyebrow: how far the live price stands below the highest price ever recorded."
   },
-  "priceMarketAsOf": "As of {timestamp}",
-  "@priceMarketAsOf": {
+  "dataAsOf": "As of {timestamp}",
+  "@dataAsOf": {
     "placeholders": {
       "timestamp": { "type": "String" }
     }
   },
-  "priceMarketAgeJustNow": "just now",
-  "@priceMarketAgeJustNow": {
+  "dataAgeJustNow": "just now",
+  "@dataAgeJustNow": {
     "description": "Age of a price or payload less than a minute old, in place of \"0 min ago\"."
   },
-  "priceMarketAgeMinutes": "{minutes} min ago",
-  "@priceMarketAgeMinutes": {
+  "dataAgeMinutes": "{minutes} min ago",
+  "@dataAgeMinutes": {
     "placeholders": {
       "minutes": { "type": "int" }
     }
   },
-  "priceMarketAgeHours": "{hours} h ago",
-  "@priceMarketAgeHours": {
+  "dataAgeHours": "{hours} h ago",
+  "@dataAgeHours": {
     "placeholders": {
       "hours": { "type": "int" }
     }
   },
-  "priceMarketAgeDays": "{days} d ago",
-  "@priceMarketAgeDays": {
+  "dataAgeDays": "{days} d ago",
+  "@dataAgeDays": {
     "placeholders": {
       "days": { "type": "int" }
     }
   },
   "priceMarketLoadingLabel": "Loading the market snapshot…",
-  "priceMarketStaleNotice": "Data {age} old · no update since {timestamp}",
-  "@priceMarketStaleNotice": {
+  "dataStaleNotice": "Data {age} old · no update since {timestamp}",
+  "@dataStaleNotice": {
     "description": "Age hint once the payload is past the 45-minute threshold. The figures stay on screen; this says how old they are.",
     "placeholders": {
       "age": { "type": "String" },

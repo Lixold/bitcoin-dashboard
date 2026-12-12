@@ -7,7 +7,7 @@ import 'package:bitcoin_dashboard/features/market/data/average_provider.dart';
 import 'package:bitcoin_dashboard/features/market/data/sentiment_provider.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/average_statement.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/market_screen.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
+import 'package:bitcoin_dashboard/core/history/price_history.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
 import 'package:flutter/material.dart';

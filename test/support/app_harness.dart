@@ -20,10 +20,10 @@ import 'package:bitcoin_dashboard/features/network/domain/mempool_snapshot.dart'
 import 'package:bitcoin_dashboard/features/network/domain/network_health_snapshot.dart';
 import 'package:bitcoin_dashboard/features/news/data/news_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
-import 'package:bitcoin_dashboard/features/price/data/market_provider.dart';
+import 'package:bitcoin_dashboard/core/market/market_provider.dart';
 import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
-import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
+import 'package:bitcoin_dashboard/core/history/price_history.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:bitcoin_dashboard/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';

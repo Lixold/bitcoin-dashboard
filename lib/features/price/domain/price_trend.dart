@@ -1,7 +1,7 @@
 import '../../../core/bands/band_scale.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import 'price_history.dart';
+import '../../../core/history/price_history.dart';
 
 /// Which way the price has moved over the selected range.
 ///
