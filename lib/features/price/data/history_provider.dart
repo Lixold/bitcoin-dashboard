@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/history/price_history.dart';
+import '../../../core/history/price_range.dart';
 import '../../../core/http/cache_first.dart';
-import '../../../core/http/retry.dart';
 import '../../../core/http/cdn_client.dart';
+import '../../../core/http/retry.dart';
 import '../../../core/time/clock.dart';
-import '../domain/price_history.dart';
-import '../domain/price_range.dart';
 import 'history_cache.dart';
 
 /// Which range the trend statement is currently talking about.

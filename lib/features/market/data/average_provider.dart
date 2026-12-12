@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/history/price_history.dart';
+import '../../../core/history/price_range.dart';
 import '../../../core/http/cache_first.dart';
 import '../../../core/http/cdn_client.dart';
 import '../../../core/http/retry.dart';
 import '../../../core/lifecycle/poll_gate.dart';
 import '../../../core/time/clock.dart';
-import '../../price/domain/price_history.dart';
-import '../../price/domain/price_range.dart';
 import '../domain/long_term_average.dart';
 import 'average_cache.dart';
 

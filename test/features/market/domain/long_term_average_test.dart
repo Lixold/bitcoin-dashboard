@@ -1,6 +1,6 @@
+import 'package:bitcoin_dashboard/core/history/price_history.dart';
 import 'package:bitcoin_dashboard/features/market/domain/average_band.dart';
 import 'package:bitcoin_dashboard/features/market/domain/long_term_average.dart';
-import 'package:bitcoin_dashboard/features/price/domain/price_history.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fixtures.dart';

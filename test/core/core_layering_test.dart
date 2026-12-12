@@ -27,4 +27,27 @@ void main() {
       expect(offenders, isEmpty);
     },
   );
+
+  // `market.json` and the price history are read by the price and the
+  // market feature alike, so both reach them through core (#259). The
+  // market feature reaching into the price feature for them again is the
+  // drift this guards against.
+  test('no file under lib/features/market/ imports the price feature', () {
+    final referenceToPrice = RegExp(
+      r'''^(?:import|export|part)\s+['"](?:package:bitcoin_dashboard/features/|(?:\.\./)+(?:features/)?)price/''',
+      multiLine: true,
+    );
+
+    final offenders = <String>[
+      for (final entity in Directory(
+        'lib/features/market',
+      ).listSync(recursive: true))
+        if (entity is File &&
+            entity.path.endsWith('.dart') &&
+            referenceToPrice.hasMatch(entity.readAsStringSync()))
+          entity.path,
+    ];
+
+    expect(offenders, isEmpty);
+  });
 }

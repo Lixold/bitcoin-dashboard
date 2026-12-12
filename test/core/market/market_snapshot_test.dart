@@ -1,7 +1,7 @@
-import 'package:bitcoin_dashboard/features/price/domain/market_snapshot.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/harness.dart';
+import '../../support/harness.dart';
 
 /// The moment every age in this file is measured from.
 final DateTime _now = DateTime.utc(2026, 9, 9, 19);

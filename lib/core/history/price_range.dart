@@ -1,4 +1,4 @@
-import 'market_snapshot.dart';
+import '../market/market_snapshot.dart';
 
 /// How a range's curve is scaled vertically.
 enum PriceScale {

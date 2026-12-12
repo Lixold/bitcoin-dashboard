@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/http/cache_first.dart';
-import '../../../core/http/retry.dart';
-import '../../../core/http/cdn_client.dart';
-import '../../../core/time/clock.dart';
-import '../domain/market_snapshot.dart';
+import '../http/cache_first.dart';
+import '../http/cdn_client.dart';
+import '../http/retry.dart';
+import '../time/clock.dart';
 import 'market_cache.dart';
+import 'market_snapshot.dart';
 
 /// Path of the document under [CdnClient.host].
 const String marketPath = 'data/market.json';
