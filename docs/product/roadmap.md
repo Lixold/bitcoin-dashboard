@@ -39,7 +39,7 @@ screen with a live price.
 
 ## Phase 3 — MVP features
 
-Covers theses 1, 4 and 8 and part of thesis 2.
+Covers theses 1, 4 and 8 and parts of theses 2 and 7.
 
 **Data pipeline.** Workers for news (EN, DE), FX rates and network statistics,
 shared pipeline code in `workers/_shared/`, CI hardening, and the CDN watchdog
@@ -85,6 +85,9 @@ the contract of [ADR-0005](../adr/0005-static-json-api-via-cdn.md):
 - A 30-day mean of the 24-hour volume in `cron-history`, and a source for
   price history beyond the 365 days the CoinGecko Demo API allows. The second
   becomes an ADR when it is decided.
+- A series of Bitcoin dominance for its direction over time. `market.json`
+  carries only the current share; how the series is built is decided with
+  the slice that states the direction.
 
 Candidate sources and the open questions about their terms are listed in
 [ADR-0002](../adr/0002-data-sources-and-apis.md).
@@ -99,7 +102,7 @@ Candidate sources and the open questions about their terms are listed in
 - *Large holders* (thesis 6): ETF flows first, the rest after source
   evaluation.
 - *Relative value* (thesis 7): Bitcoin against gold, shares and inflation, and
-  Bitcoin dominance.
+  the direction of Bitcoin dominance over time (F07.6).
 - *GitHub activity* of Bitcoin Core (F04.7).
 - News in the remaining languages of the first four rollout waves, and UI
   translations for the first ten languages
