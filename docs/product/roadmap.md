@@ -39,7 +39,7 @@ screen with a live price.
 
 ## Phase 3 — MVP features
 
-Covers theses 1, 4 and 8 and part of thesis 2.
+Covers theses 1, 4 and 8 and parts of theses 2 and 7.
 
 **Data pipeline.** Workers for news (EN, DE), FX rates and network statistics,
 shared pipeline code in `workers/_shared/`, CI hardening, and the CDN watchdog
@@ -57,7 +57,7 @@ shared test harness, and the declared threshold mechanism for statements
   mean; trend statement and chart; currency switch and the sats line.
 - *Market:* the sentiment index in five bands with its 30-day history; the
   distance to the 200-week average in five valuation bands; Bitcoin's share of
-  the crypto market.
+  the crypto market (F07.5).
 - *Network:* fees, mempool, hashrate and difficulty; mining-pool
   concentration; the number of reachable full nodes and the aggregated
   health.
@@ -67,7 +67,7 @@ Phase 3 ends with a first internal macOS test version.
 
 ## Phase 4 — Forecasts, comparisons, full build-out
 
-Covers theses 2, 3, 5, 6 and 7 and the remaining part of thesis 4.
+Covers theses 3, 5 and 6 and the remaining parts of theses 2, 4 and 7.
 
 **Data pipeline.** New Workers, each following
 [ADR-0003](../adr/0003-backend-cloudflare-workers-r2.md) and publishing under
@@ -85,6 +85,9 @@ the contract of [ADR-0005](../adr/0005-static-json-api-via-cdn.md):
 - A 30-day mean of the 24-hour volume in `cron-history`, and a source for
   price history beyond the 365 days the CoinGecko Demo API allows. The second
   becomes an ADR when it is decided.
+- A dated series of Bitcoin dominance, so that its direction over time can be
+  stated. `market.json` carries only the current share; how the series is
+  built is decided with the slice that states the direction.
 
 Candidate sources and the open questions about their terms are listed in
 [ADR-0002](../adr/0002-data-sources-and-apis.md).
@@ -99,7 +102,7 @@ Candidate sources and the open questions about their terms are listed in
 - *Large holders* (thesis 6): ETF flows first, the rest after source
   evaluation.
 - *Relative value* (thesis 7): Bitcoin against gold, shares and inflation, and
-  Bitcoin dominance.
+  the direction of Bitcoin dominance over time (F07.6).
 - *GitHub activity* of Bitcoin Core (F04.7).
 - News in the remaining languages of the first four rollout waves, and UI
   translations for the first ten languages
