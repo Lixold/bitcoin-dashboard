@@ -89,3 +89,7 @@ Past 45 minutes the live dot goes and a line says how old the data is; past
 **States.** Loading, error with a retry, stale, and the data state. A payload
 without `btcDominance` draws nothing. Pulling to refresh reads the market
 payload again along with the other two statements.
+
+**Not here.** The statement reads the current share, not its direction: the
+payload carries one value, no series. Dominance over time (F07.6) is planned
+under *Relative value* in phase 4 of the [roadmap](../product/roadmap.md).
