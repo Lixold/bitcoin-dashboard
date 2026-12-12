@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format/age_format.dart';
 import '../../../core/format/percent_format.dart';
+import '../../../core/market/market_provider.dart';
+import '../../../core/market/market_snapshot.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -9,13 +12,10 @@ import '../../../core/time/clock.dart';
 import '../../../core/widgets/evidence_row.dart';
 import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/progress_meter.dart';
+import '../../../core/widgets/stale_notice.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../core/market/market_provider.dart';
-import '../../../core/market/market_snapshot.dart';
-import '../../../core/format/age_format.dart';
-import '../../../core/widgets/stale_notice.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../domain/market_dominance.dart';
 import 'market_error_block.dart';

@@ -1,8 +1,8 @@
 import 'package:bitcoin_dashboard/core/http/cdn_client.dart';
-import 'package:bitcoin_dashboard/core/time/clock.dart';
 import 'package:bitcoin_dashboard/core/market/market_cache.dart';
 import 'package:bitcoin_dashboard/core/market/market_provider.dart';
 import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
+import 'package:bitcoin_dashboard/core/time/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

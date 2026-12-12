@@ -1,7 +1,7 @@
 import 'dart:math' show ln10, log;
 
-import 'package:bitcoin_dashboard/features/price/domain/log_price_axis.dart';
 import 'package:bitcoin_dashboard/core/history/price_history.dart';
+import 'package:bitcoin_dashboard/features/price/domain/log_price_axis.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fixtures.dart';

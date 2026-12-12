@@ -1,5 +1,6 @@
 import 'package:bitcoin_dashboard/core/format/money_format.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
+import 'package:bitcoin_dashboard/core/history/price_history.dart';
 import 'package:bitcoin_dashboard/core/widgets/brand_icon.dart';
 import 'package:bitcoin_dashboard/core/widgets/loading_skeleton.dart';
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
@@ -7,7 +8,6 @@ import 'package:bitcoin_dashboard/features/market/data/average_provider.dart';
 import 'package:bitcoin_dashboard/features/market/data/sentiment_provider.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/average_statement.dart';
 import 'package:bitcoin_dashboard/features/market/presentation/market_screen.dart';
-import 'package:bitcoin_dashboard/core/history/price_history.dart';
 import 'package:bitcoin_dashboard/features/settings/data/money_display_provider.dart';
 import 'package:bitcoin_dashboard/features/settings/presentation/currency_picker_sheet.dart';
 import 'package:flutter/material.dart';

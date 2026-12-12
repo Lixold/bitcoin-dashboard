@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/format/age_format.dart';
 import '../../../core/format/percent_format.dart';
+import '../../../core/market/market_snapshot.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/evidence_row.dart';
 import '../../../core/widgets/progress_meter.dart';
+import '../../../core/widgets/stale_notice.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../core/widgets/statement_figure.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/data/money_display_provider.dart';
 import '../domain/ath_distance.dart';
-import '../../../core/market/market_snapshot.dart';
-import '../../../core/format/age_format.dart';
-import '../../../core/widgets/stale_notice.dart';
 
 /// How far below its record the price stands.
 class AthStatement extends StatelessWidget {

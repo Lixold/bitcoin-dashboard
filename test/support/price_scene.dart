@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:bitcoin_dashboard/core/fx/fx_provider.dart';
 import 'package:bitcoin_dashboard/core/fx/fx_rates.dart';
-import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
-import 'package:bitcoin_dashboard/core/market/market_provider.dart';
-import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
-import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:bitcoin_dashboard/core/history/price_history.dart';
+import 'package:bitcoin_dashboard/core/market/market_provider.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
+import 'package:bitcoin_dashboard/features/price/data/history_provider.dart';
+import 'package:bitcoin_dashboard/features/price/data/price_live_provider.dart';
 import 'package:bitcoin_dashboard/features/price/domain/price_tick.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

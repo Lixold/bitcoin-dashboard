@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/market/market_snapshot.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/widgets/loading_skeleton.dart';
 import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/ath_distance.dart';
-import '../../../core/market/market_snapshot.dart';
 import '../domain/price_tick.dart';
 import '../domain/trading_volume.dart';
 import 'ath_statement.dart';

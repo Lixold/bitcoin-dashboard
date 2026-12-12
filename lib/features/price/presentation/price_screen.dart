@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../settings/data/money_display_provider.dart';
 import '../../../core/fx/fx_provider.dart';
+import '../../../core/market/market_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_header.dart';
+import '../../settings/data/money_display_provider.dart';
 import '../../settings/presentation/currency_picker_sheet.dart';
 import '../data/history_provider.dart';
-import '../../../core/market/market_provider.dart';
 import '../data/price_live_provider.dart';
 import 'price_hero.dart';
 import 'price_market_statements.dart';

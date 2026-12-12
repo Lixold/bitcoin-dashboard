@@ -1,5 +1,5 @@
-import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:bitcoin_dashboard/core/history/price_range.dart';
+import 'package:bitcoin_dashboard/core/market/market_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

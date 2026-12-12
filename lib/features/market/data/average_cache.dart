@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/http/payload_cache.dart';
 import '../../../core/history/price_range.dart';
+import '../../../core/http/payload_cache.dart';
 
 export '../../../core/http/payload_cache.dart' show CachedPayload;
 

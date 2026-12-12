@@ -34,7 +34,7 @@ void main() {
   // drift this guards against.
   test('no file under lib/features/market/ imports the price feature', () {
     final referenceToPrice = RegExp(
-      r'''^(?:import|export|part)\s+['"](?:package:bitcoin_dashboard/features/|(?:\.\./)+)price/''',
+      r'''^(?:import|export|part)\s+['"](?:package:bitcoin_dashboard/features/|(?:\.\./)+(?:features/)?)price/''',
       multiLine: true,
     );
 

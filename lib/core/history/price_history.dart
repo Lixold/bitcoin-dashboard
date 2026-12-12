@@ -17,7 +17,7 @@ class PricePoint {
   final double price;
 }
 
-/// The part of `history-{range}.json` the trend statement reads.
+/// The part of `history-{range}.json` the app reads.
 ///
 /// The document publishes `range`, `currency`, `fetchedAt`, `timestamps`
 /// and `prices`. `range` is not parsed — the caller asked for a range and
@@ -103,7 +103,7 @@ class PriceHistory {
   ///
   /// **Absent is a state, not a guess.** Wherever an amount would need it,
   /// the amount is left out rather than shown under an assumed symbol —
-  /// the rule the market statements below already follow.
+  /// the rule the statements on `market.json` already follow.
   final String? currency;
 
   /// How current this payload is at [now], held to [range]'s cadence.

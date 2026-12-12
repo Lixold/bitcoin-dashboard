@@ -7,9 +7,11 @@ import 'notice_pill.dart';
 
 /// The age hint, in its two stages.
 ///
-/// Past 45 minutes the line turns amber and the live dot is already gone.
-/// Past 24 hours it gains the alert glyph: three quarters of an hour is a
-/// hiccup, a full day means nobody is writing. **The figures stay in both
+/// At [PayloadFreshness.stale] the line turns amber and the live dot is
+/// already gone. At [PayloadFreshness.longStale] it gains the alert glyph:
+/// a few missed runs are a hiccup, a much longer silence means nobody is
+/// writing. Where each stage starts is the payload's to say, by its
+/// producer's cadence, not this widget's. **The figures stay in both
 /// stages** — this says how old they are, it does not withdraw them.
 ///
 /// It takes the stamp and the age rather than a payload: the documents

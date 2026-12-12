@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/format/money_format.dart';
+import '../../../core/history/price_history.dart';
+import '../../../core/history/price_range.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -10,8 +12,6 @@ import '../../../core/widgets/statement.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/linear_price_axis.dart';
 import '../domain/log_price_axis.dart';
-import '../../../core/history/price_history.dart';
-import '../../../core/history/price_range.dart';
 
 /// How the curve should be read, which is the only thing that changes its
 /// drawing.
