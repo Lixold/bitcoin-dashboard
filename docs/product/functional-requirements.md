@@ -18,8 +18,8 @@ The app has six sections; the eight theses are spread across them
 
 | Section | id | Theses |
 |---|---|---|
-| Price | `price` | 1, 7 (relative value) |
-| Market | `market` | 2, 6 (large holders) |
+| Price | `price` | 1, 7 (relative value: F07.1–F07.4) |
+| Market | `market` | 2, 6 (large holders), 7 (market share: F07.5, F07.6) |
 | Forecast | `forecast` | 3 |
 | Network | `network` | 4 |
 | Miner | `miner` | 5 |

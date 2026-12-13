@@ -102,7 +102,9 @@ Candidate sources and the open questions about their terms are listed in
 - *Large holders* (thesis 6): ETF flows first, the rest after source
   evaluation.
 - *Relative value* (thesis 7): Bitcoin against gold, shares and inflation, and
-  the direction of Bitcoin dominance over time (F07.6).
+  the direction of Bitcoin dominance over time (F07.6), in the Market section
+  next to the current share
+  ([ADR-0007](../adr/0007-information-architecture-and-navigation.md)).
 - *GitHub activity* of Bitcoin Core (F04.7).
 - News in the remaining languages of the first four rollout waves, and UI
   translations for the first ten languages
