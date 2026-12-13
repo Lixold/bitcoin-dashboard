@@ -357,6 +357,32 @@ void _dominanceTests() {
       expect(_inDominance(find.text(r'$1.58T')), findsOneWidget);
     });
 
+    for (final (share, verdict, badge) in [
+      (50.0, 'Leading', 'SHARE MODERATE'),
+      (40.0, 'Challenged', 'SHARE LOW'),
+    ]) {
+      testWidgets('a share of $share % reads as "$verdict"', (tester) async {
+        await _pumpDominance(
+          tester,
+          market: marketProvider.overrideWith(
+            asyncData(
+              MarketSnapshot.fromJson({
+                'fetchedAt': '2026-09-09T18:30:59+00:00',
+                'currency': 'usd',
+                'marketCap': 1578083556466,
+                'ath': 126080,
+                'btcDominance': share,
+              }),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_inDominance(find.text(verdict)), findsOneWidget);
+        expect(_inDominance(find.text(badge)), findsOneWidget);
+      });
+    }
+
     testWidgets('is the third statement, after the mood and the average', (
       tester,
     ) async {

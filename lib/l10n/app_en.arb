@@ -1237,11 +1237,29 @@
 
   "marketDominanceCategory": "Bitcoin's share of the crypto market",
   "marketDominanceVerdictHigh": "Dominant",
-  "marketDominanceVerdictStable": "Leading",
-  "marketDominanceVerdictLow": "Share declining",
+  "@marketDominanceVerdictHigh": {
+    "description": "Verdict for a share of 55 % or more. Names the level of the one current share; the statement has no series, so never a direction (rising, falling, stable)."
+  },
+  "marketDominanceVerdictModerate": "Leading",
+  "@marketDominanceVerdictModerate": {
+    "description": "Verdict for a share from 45 % to below 55 %. A level, never a direction."
+  },
+  "marketDominanceVerdictLow": "Challenged",
+  "@marketDominanceVerdictLow": {
+    "description": "Verdict for a share below 45 %: the rest of the market holds more than 55 % of it. A level, never a direction."
+  },
   "marketDominanceBadgeHigh": "Share high",
-  "marketDominanceBadgeStable": "Share stable",
+  "@marketDominanceBadgeHigh": {
+    "description": "Badge beside the verdict for a share of 55 % or more. A level, never a direction."
+  },
+  "marketDominanceBadgeModerate": "Share moderate",
+  "@marketDominanceBadgeModerate": {
+    "description": "Badge beside the verdict for a share from 45 % to below 55 %. A level, never a direction."
+  },
   "marketDominanceBadgeLow": "Share low",
+  "@marketDominanceBadgeLow": {
+    "description": "Badge beside the verdict for a share below 45 %. A level, never a direction."
+  },
   "marketDominanceEvidenceBitcoin": "Bitcoin",
   "marketDominanceEvidenceRest": "Rest",
   "marketDominanceEvidenceMarketCap": "Market capitalisation",

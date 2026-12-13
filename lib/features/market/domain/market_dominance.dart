@@ -4,24 +4,28 @@ import '../../../l10n/generated/app_localizations.dart';
 
 /// How Bitcoin's share of the crypto market reads.
 ///
+/// Every key names a level of the one share the payload carries, never a
+/// direction: without a series the statement cannot know whether the share
+/// is rising or falling (#263).
+///
 /// The key resolves its own words through `AppL10n`, so no screen maps it
 /// to ARB getters (CLAUDE.md §5).
 enum DominanceVerdict {
   high,
-  stable,
+  moderate,
   low;
 
   /// The one-word verdict.
   String label(AppL10n l10n) => switch (this) {
     DominanceVerdict.high => l10n.marketDominanceVerdictHigh,
-    DominanceVerdict.stable => l10n.marketDominanceVerdictStable,
+    DominanceVerdict.moderate => l10n.marketDominanceVerdictModerate,
     DominanceVerdict.low => l10n.marketDominanceVerdictLow,
   };
 
   /// The badge beside the verdict.
   String badge(AppL10n l10n) => switch (this) {
     DominanceVerdict.high => l10n.marketDominanceBadgeHigh,
-    DominanceVerdict.stable => l10n.marketDominanceBadgeStable,
+    DominanceVerdict.moderate => l10n.marketDominanceBadgeModerate,
     DominanceVerdict.low => l10n.marketDominanceBadgeLow,
   };
 }
@@ -30,13 +34,13 @@ enum DominanceVerdict {
 /// #30 (#99 moved it onto the #52 mechanism).
 ///
 /// **Both bounds belong to the level above them**, as in
-/// `athDistanceScale`: exactly 45.0 % is already stable, exactly 55.0 % is
+/// `athDistanceScale`: exactly 45.0 % is already moderate, exactly 55.0 % is
 /// already high.
 const BandScale<DominanceVerdict> dominanceScale =
     BandScale<DominanceVerdict>(<Band<DominanceVerdict>>[
       Band(DominanceVerdict.low, from: 0, tone: StatementTone.warning),
       Band(
-        DominanceVerdict.stable,
+        DominanceVerdict.moderate,
         from: MarketDominance.lowThreshold,
         tone: StatementTone.neutral,
       ),

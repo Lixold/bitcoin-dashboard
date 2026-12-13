@@ -1,5 +1,7 @@
 import 'package:bitcoin_dashboard/core/widgets/statement.dart';
 import 'package:bitcoin_dashboard/features/market/domain/market_dominance.dart';
+import 'package:bitcoin_dashboard/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -9,14 +11,14 @@ void main() {
     });
 
     test('a hair under the high threshold is still leading', () {
-      expect(MarketDominance.verdictFor(54.99), DominanceVerdict.stable);
+      expect(MarketDominance.verdictFor(54.99), DominanceVerdict.moderate);
     });
 
     test('exactly at the low threshold is still leading', () {
-      expect(MarketDominance.verdictFor(45), DominanceVerdict.stable);
+      expect(MarketDominance.verdictFor(45), DominanceVerdict.moderate);
     });
 
-    test('a hair under the low threshold is a declining share', () {
+    test('a hair under the low threshold is a low share', () {
       expect(MarketDominance.verdictFor(44.99), DominanceVerdict.low);
     });
   });
@@ -73,5 +75,42 @@ void main() {
       final dominance = MarketDominance.from(57.2)!;
       expect(dominance.band, same(dominanceScale.bands.last));
     });
+  });
+
+  group('words', () {
+    // The payload carries one share and no series, so a verdict or a badge
+    // that names a direction claims something the statement cannot know
+    // (#263). These stems cover the words the labels used before and the
+    // obvious synonyms in both languages.
+    const directionStems = [
+      'declin',
+      'rising',
+      'falling',
+      'stable',
+      'grow',
+      'shrink',
+      'gain',
+      'los',
+      'rückläufig',
+      'steigend',
+      'fallend',
+      'stabil',
+      'wachs',
+      'sink',
+      'schrumpf',
+    ];
+
+    for (final code in ['en', 'de']) {
+      test('every level is named as a level in $code', () {
+        final l10n = lookupAppL10n(Locale(code));
+        for (final verdict in DominanceVerdict.values) {
+          for (final word in [verdict.label(l10n), verdict.badge(l10n)]) {
+            for (final stem in directionStems) {
+              expect(word.toLowerCase(), isNot(contains(stem)), reason: word);
+            }
+          }
+        }
+      });
+    }
   });
 }
