@@ -1,14 +1,15 @@
 # ADR-0007 — Information architecture: six sections, adaptive navigation, where preferences live
 
 - **Date:** 2026-09-01
-- **Updated:** 2026-11-13 — v2: records the navigation as built
+- **Updated:** 2026-12-13 — v3: places thesis 7 across Price and Market
 - **Status:** Accepted
 - **Decider:** Lixold
 - **Related:** [ADR-0004](0004-state-management-riverpod.md); CLAUDE.md §5 and
   §10; [functional requirements](../product/functional-requirements.md)
 
 This ADR records decisions taken on 2026-09-01 and built in September 2026
-(issues #63, #64, #65, #88). It describes the code as it stands.
+(issues #63, #64, #65, #88). It describes the code as it stands; v3
+(2026-12-13, #264) also fixes where the unbuilt parts of thesis 7 will sit.
 
 ## Version history
 
@@ -16,6 +17,7 @@ This ADR records decisions taken on 2026-09-01 and built in September 2026
 |---|---|---|
 | v1 | 2026-09-01 | Six sections, adaptive navigation, settings behind the header gear, contextual preferences |
 | v2 | 2026-11-13 | Records the shipped breakpoints (768 / 1024) and the rule that a section appears with its first slice |
+| v3 | 2026-12-13 | Splits thesis 7: the comparisons (F07.1–F07.4) stay in Price, Bitcoin's market share (F07.5, F07.6) sits in Market (#264) |
 
 ## Context
 
@@ -33,12 +35,19 @@ say (CLAUDE.md §5). Preferences exist in two kinds: some apply everywhere
 
 | Section | id / route | Theses |
 |---|---|---|
-| Price | `price` / `/price` | 1 (price), 7 (relative value) |
-| Market | `market` / `/market` | 2 (valuation), 6 (large holders) |
+| Price | `price` / `/price` | 1 (price), 7 (comparisons: F07.1–F07.4) |
+| Market | `market` / `/market` | 2 (valuation), 6 (large holders), 7 (market share: F07.5, F07.6) |
 | Forecast | `forecast` / `/forecast` | 3 |
 | Network | `network` / `/network` | 4 |
 | Miner | `miner` / `/miner` | 5 |
 | News | `news` / `/news` | 8 |
+
+Thesis 7 is split by what a requirement reads (v3). F07.1 to F07.4 set
+Bitcoin's price against an outside measure — gold, shares, inflation, an
+everyday product — and sit beside the price. F07.5 and F07.6 concern Bitcoin's
+share of the crypto market, a reading of the market rather than of the price:
+F07.5 moved to Market in #226, and F07.6, the direction of the same share,
+is planned next to it there rather than on a second screen.
 
 The `NavSection` enum (`lib/features/navigation/domain/nav_section.dart`) is
 the single place that knows id, icon asset, label key and route location, so

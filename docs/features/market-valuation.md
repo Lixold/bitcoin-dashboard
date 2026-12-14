@@ -94,4 +94,6 @@ payload again along with the other two statements.
 
 **Not here.** The statement reads the current share, not its direction: the
 payload carries one value, no series. Dominance over time (F07.6) is planned
-under *Relative value* in phase 4 of the [roadmap](../product/roadmap.md).
+under *Relative value* in phase 4 of the [roadmap](../product/roadmap.md), in
+this section next to this statement
+([ADR-0007](../adr/0007-information-architecture-and-navigation.md)).
