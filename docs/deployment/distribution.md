@@ -7,14 +7,15 @@ the [roadmap](../product/roadmap.md).
 
 | Platform | Channel | Format | Notes |
 |---|---|---|---|
-| macOS | Mac App Store | App Store package | Paid Apple Developer Program; notarisation required |
-| macOS | GitHub Releases | DMG | Direct download, free |
-| Windows | Microsoft Store | MSIX package | Free |
-| Windows | GitHub Releases | Installer or portable EXE | Free |
-| iOS | App Store | App Store package | Paid Apple Developer Program; TestFlight for beta |
-| Android | Google Play | AAB | One-time registration fee |
-| Android | GitHub Releases | APK | Sideloading |
-| Linux | GitHub Releases | AppImage or Flatpak | No store needed |
+| Android | Google Play | AAB | Test tracks first; one-time registration fee |
+| iOS | App Store | IPA | TestFlight first; paid Apple Developer Program |
+| macOS | GitHub Releases | zip | Free; signing needs the Apple Developer Program (#190) |
+| Windows | GitHub Releases | Decided in #191 | Free |
+| Linux | GitHub Releases | Decided in #191 | Free |
+
+There is no Android APK on GitHub Releases. The Mac App Store and the Microsoft
+Store are deferred. The store process is
+[ADR-0010](../adr/0010-store-release-process.md).
 
 Web is a development and preview target and is not distributed
 ([CLAUDE.md §2](../../CLAUDE.md)).
@@ -23,8 +24,7 @@ Web is a development and preview target and is not distributed
 
 - One Apple Developer Program membership covers macOS and iOS. Google Play is a
   one-time fee.
-- A free start is possible: publish first through GitHub Releases, which needs
-  no store account.
+- GitHub Releases need no store account; Google Play and the App Store do.
 
 ## Application id
 
@@ -99,11 +99,11 @@ notes taken from the generated [`CHANGELOG.md`](../../CHANGELOG.md). The
 version scheme and the steps are in the README under
 [Releases](../../README.md#releases).
 
-The macOS artifact is a zipped `.app`, not yet the DMG in the table above, and
-it is neither signed nor notarised. No macOS test version is planned before the
-mobile ones: the first test versions go out on Android, through a Google Play
-test track, then on iOS, through TestFlight. Those two, the desktop artifacts
-for Windows and Linux, and macOS signing and notarisation are open work.
+The macOS artifact is a zipped `.app`, neither signed nor notarised. No macOS
+test version is planned before the mobile ones: the first test versions go out
+on Android, through a Google Play test track, then on iOS, through TestFlight.
+Those two, the desktop artifacts for Windows and Linux, and macOS signing and
+notarisation are open work.
 A new action in a workflow also needs a change in the repository's action
 allow-list, which a pull request cannot make ([CLAUDE.md §6](../../CLAUDE.md)).
 
