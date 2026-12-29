@@ -110,14 +110,14 @@ Candidate sources and the open questions about their terms are listed in
 - News in the remaining languages of the first four rollout waves, and UI
   translations for the first ten languages
   ([internationalisation](../features/internationalisation.md)).
-- Builds for Windows, iOS and Android, and a public beta through GitHub
-  Releases ([distribution](../deployment/distribution.md)).
+- A public beta: Android and iOS through the test channels of the stores, the
+  desktop builds through GitHub Releases
+  ([distribution](../deployment/distribution.md)).
 
 ## Phase 5 — Launch
 
-Store submissions (Mac App Store and App Store, Microsoft Store, Google Play),
-GitHub Releases including the Linux package, and a landing page at
-`bitcoin-dashboard.app`.
+Store submissions (App Store and Google Play), GitHub Releases for the desktop
+platforms, and a landing page at `bitcoin-dashboard.app`.
 
 ## Phase 6 — Operations and community
 
