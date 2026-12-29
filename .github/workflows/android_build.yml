@@ -1,0 +1,138 @@
+name: Android Build
+
+# Builds the signed Android App Bundle for a test track of Google Play and
+# keeps it as an artifact of the run. Started by hand; the maintainer
+# downloads the bundle and uploads it in the Play Console. Nothing here
+# talks to Google Play, tags, or creates a GitHub release.
+#
+# The upload key lives in the `production` environment
+# (docs/deployment/distribution.md, "Android signing"): a run waits for the
+# maintainer's approval and is refused on any ref but `main` and `v*` tags.
+#
+# Only actions the CI workflow already uses, so the repository's action
+# allow-list needs no change (CLAUDE.md §6).
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.41.9'
+  FLUTTER_CHANNEL: 'stable'
+
+jobs:
+  bundle:
+    name: Build (android, signed)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # No later step needs git access, and this job holds the upload key.
+          persist-credentials: false
+
+      # Before the build, so a missing secret fails in seconds and by name.
+      - name: Check the signing secrets
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD \
+            ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::The production environment has no secret $name."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # key.properties is a Java properties file, where a backslash starts an
+      # escape: one inside a password has to be doubled.
+      - name: Write the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          umask 077
+          keystore="$RUNNER_TEMP/upload-keystore.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          {
+            printf 'storeFile=%s\n' "$keystore"
+            printf 'storePassword=%s\n' "${STORE_PASSWORD//\\/\\\\}"
+            printf 'keyAlias=%s\n' "${KEY_ALIAS//\\/\\\\}"
+            printf 'keyPassword=%s\n' "${KEY_PASSWORD//\\/\\\\}"
+          } > android/key.properties
+
+      # The version and the build number (versionCode) come from pubspec.yaml.
+      - name: Build
+        run: flutter build appbundle --release
+
+      - name: Remove the upload key
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.p12"
+
+      # jarsigner exits 0 for an unsigned file too, so its verdict is read.
+      - name: Check the signature, name and checksum
+        id: package
+        run: |
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          verdict="$(jarsigner -verify "$bundle")"
+          if ! grep -q '^jar verified' <<< "$verdict"; then
+            echo "::error::The bundle is not signed."
+            exit 1
+          fi
+          version="$(sed -n 's/^version:[[:space:]]*\([0-9.]*+[0-9]*\).*/\1/p' pubspec.yaml)"
+          if [[ -z "$version" ]]; then
+            echo "::error::pubspec.yaml carries no version."
+            exit 1
+          fi
+          dist="$RUNNER_TEMP/dist"
+          artifact="bitcoin-dashboard-${version/+/-build}-android.aab"
+          mkdir -p "$dist"
+          cp "$bundle" "$dist/$artifact"
+          (cd "$dist" && sha256sum "$artifact" > "$artifact.sha256")
+          echo "dist=$dist" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Signed Android bundle $version"
+            echo
+            echo "Google Play accepts each build number once. Raise it in \`pubspec.yaml\` before the next upload."
+            echo
+            echo '```'
+            cat "$dist/$artifact.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-bundle
+          path: ${{ steps.package.outputs.dist }}
+          if-no-files-found: error
+          retention-days: 7
