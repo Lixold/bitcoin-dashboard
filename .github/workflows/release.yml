@@ -22,6 +22,7 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  pull_request: # TEMPORARY: proves the dry run on this pull request, removed before merge
 
 # One run per tag. A second push of the same tag waits instead of racing
 # the first for the same draft. A dry run never queues with a release.
