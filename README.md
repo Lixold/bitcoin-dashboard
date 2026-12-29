@@ -272,6 +272,17 @@ If the workflow stops at the check, delete the tag
 (`git push origin :refs/tags/vX.Y.Z`), fix the release pull request, and tag
 again.
 
+### Dry run
+
+The same workflow can be started by hand, to find a defect in it before a
+release depends on it: **Actions → Release → Run workflow**, on `main`. A dry
+run builds and packages the macOS app and writes the notes under the version
+in `pubspec.yaml`, then leaves `bitcoin-dashboard-X.Y.Z-macos.zip`, its
+`.sha256` and `notes.md` as the `release-macos` artifact of the run for seven
+days. It needs no tag and does not compare `CHANGELOG.md` with the tags, and it
+cannot create, change or publish a GitHub release: the job that does runs only
+on a pushed tag, so a dry run does not exercise that last step.
+
 ### Unsigned macOS builds
 
 The macOS builds are **not signed with an Apple Developer ID and not
