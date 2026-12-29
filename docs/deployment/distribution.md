@@ -100,11 +100,12 @@ version scheme and the steps are in the README under
 [Releases](../../README.md#releases).
 
 The macOS artifact is a zipped `.app`, not yet the DMG in the table above, and
-it is neither signed nor notarised: the first builds are internal. Signing,
-notarisation and the artifacts for the other platforms are open work, added
-to the same workflow. A new action in a workflow also needs a change in the
-repository's action allow-list, which a pull request cannot make
-([CLAUDE.md §6](../../CLAUDE.md)).
+it is neither signed nor notarised. No macOS test version is planned before the
+mobile ones: the first test versions go out on Android, through a Google Play
+test track, then on iOS, through TestFlight. Those two, the desktop artifacts
+for Windows and Linux, and macOS signing and notarisation are open work.
+A new action in a workflow also needs a change in the repository's action
+allow-list, which a pull request cannot make ([CLAUDE.md §6](../../CLAUDE.md)).
 
 The Cloudflare Workers are not part of the app release; they are deployed by
 hand through the `Deploy Cloudflare Workers` workflow
