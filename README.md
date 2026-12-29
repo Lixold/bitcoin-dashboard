@@ -225,7 +225,7 @@ written `MAJOR.MINOR.PATCH+BUILD`. A release is tagged `vMAJOR.MINOR.PATCH`.
 | `MAJOR` | breaks something a user already has: settings or cached data that are not carried over, a minimum OS version raised, a section removed |
 | `MINOR` | adds something a user can see — a `feat` or `slice` commit since the last release |
 | `PATCH` | only fixes, speeds up or reverts what was there — `fix`, `perf` and `revert` commits |
-| `BUILD` | always — by one per release, never reset. It is the build number macOS, iOS and Android require to rise with every upload. A convention: no tool checks it yet |
+| `BUILD` | always — with every release and every store upload, never reset. It is the build number macOS, iOS and Android require to rise with every upload. A convention: no tool checks it yet |
 
 While `MAJOR` is `0` the app is in initial development: a breaking change
 raises `MINOR`, and every release is marked as a pre-release. `1.0.0` is the
