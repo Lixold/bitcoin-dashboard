@@ -81,8 +81,25 @@ uploads with it once Google has applied the reset.
   | `ANDROID_UPLOAD_KEY_ALIAS` | `upload` |
   | `ANDROID_UPLOAD_KEY_PASSWORD` | the key password, the same as the store password |
 
-  The Android release job that reads them is open work (#191), added to the
-  release workflow like the other platforms.
+  The passwords are plain ASCII: Gradle reads the file as Latin-1. The job that
+  reads the secrets is described in the next section. The automatic upload to
+  Google Play is open work (#202).
+
+### Building a signed bundle
+
+[`android_build.yml`](../../.github/workflows/android_build.yml) builds the
+signed bundle for a Google Play test track. It needs the four secrets above.
+
+1. Actions tab: *Android Build* → *Run workflow* → branch `main`.
+2. Approve the pending deployment (*Review deployments*).
+3. Download the `android-bundle` artifact from the run's page and unzip it. It
+   holds the `.aab` and its `.sha256`, and is kept for seven days. The
+   repository is public, so anyone signed in to GitHub can download it too; it
+   contains no secret.
+4. Upload the `.aab` in the Play Console, under *Testing → Internal testing*.
+
+Google Play accepts each build number once: raise the number after the `+` in
+`version:` in [`pubspec.yaml`](../../pubspec.yaml) before the next upload.
 
 ## Build and release automation
 
