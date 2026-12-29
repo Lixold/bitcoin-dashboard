@@ -1,24 +1,32 @@
 name: Release
 
 # Builds the macOS artifact for a release tag and drafts the GitHub release
-# with it (#50, ADR-0008). Triggered only by pushing a `vMAJOR.MINOR.PATCH`
-# tag; the maintainer tags, reads the draft and publishes it. Nothing here
-# signs, notarises or publishes: the release stays a draft until a person
-# publishes it.
+# with it (#50, ADR-0008). Pushing a `vMAJOR.MINOR.PATCH` tag is a release;
+# the maintainer tags, reads the draft and publishes it. Nothing here signs,
+# notarises or publishes: the release stays a draft until a person publishes
+# it.
 #
-# Only actions the CI workflow already uses: actions/checkout and
-# actions/setup-node and subosito/flutter-action. Creating the release is a
-# plain `gh` call, which the hosted runner image ships, so the release path
-# needs no change to the repository's action allow-list (CLAUDE.md §6).
+# Starting the workflow by hand is a dry run (#189): the same build, packaging
+# and notes, left as artifacts of the run. The `build` job holds a read-only
+# token and the `draft` job, the only one that may write, runs on a pushed tag
+# alone, so a dry run cannot touch a GitHub release. A job that signs or
+# uploads to a store needs the same `if:` as `draft`.
+#
+# Only actions the CI workflow already uses: actions/checkout,
+# actions/setup-node, actions/upload-artifact and subosito/flutter-action.
+# Fetching the artifact and creating the release are plain `gh` calls, which
+# the hosted runner image ships, so the release path needs no change to the
+# repository's action allow-list (CLAUDE.md §6).
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 # One run per tag. A second push of the same tag waits instead of racing
-# the first for the same draft.
+# the first for the same draft. A dry run never queues with a release.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -29,12 +37,12 @@ env:
   FLUTTER_CHANNEL: 'stable'
 
 jobs:
-  macos:
-    name: Release (macos)
+  build:
+    name: Build (macos)
     runs-on: macos-latest
-    permissions:
-      # Creating the draft release and uploading its assets.
-      contents: write
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      artifact: ${{ steps.package.outputs.artifact }}
     steps:
       # The full history and every tag: the changelog check regenerates
       # each release from the commits between its tags.
@@ -53,8 +61,10 @@ jobs:
       # Before the build, so a wrong tag fails in seconds: the tag must
       # match pubspec.yaml, and CHANGELOG.md must be exactly what the tags
       # generate — a hand edit, or a commit merged after the release pull
-      # request, stops the release here.
+      # request, stops the release here. A dry run has no tag, and between
+      # releases the changelog is behind `main` by design, so it skips this.
       - name: Check the tag against pubspec.yaml and CHANGELOG.md
+        if: github.event_name == 'push'
         run: |
           node tools/release/notes.js --tag="$GITHUB_REF_NAME"
           node tools/release/changelog.js --check
@@ -72,8 +82,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # The version and build number come from pubspec.yaml, which the
-      # check above has matched against the tag.
+      # The version and build number come from pubspec.yaml, which on a
+      # release the check above has matched against the tag.
       - name: Build
         run: flutter build macos --release
 
@@ -82,7 +92,11 @@ jobs:
       - name: Package and checksum
         id: package
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+[[:space:]]*$/\1/p' pubspec.yaml)"
+          if [[ -z "$version" ]]; then
+            echo "::error::No MAJOR.MINOR.PATCH+BUILD version in pubspec.yaml."
+            exit 1
+          fi
           artifact="bitcoin-dashboard-${version}-macos.zip"
           dist="$RUNNER_TEMP/dist"
           mkdir -p "$dist"
@@ -99,23 +113,49 @@ jobs:
 
       - name: Write release notes
         env:
+          VERSION: ${{ steps.package.outputs.version }}
           ARTIFACT: ${{ steps.package.outputs.artifact }}
           SHA256: ${{ steps.package.outputs.sha256 }}
           DIST: ${{ steps.package.outputs.dist }}
         run: |
-          node tools/release/notes.js --tag="$GITHUB_REF_NAME" \
+          node tools/release/notes.js --tag="v$VERSION" \
             --artifact="$ARTIFACT" --sha256="$SHA256" > "$DIST/notes.md"
           cat "$DIST/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # What a dry run is for, and how a release hands its files to `draft`.
+      - name: Upload the package
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-macos
+          path: ${{ steps.package.outputs.dist }}
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    name: Draft the release
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      # Reading this run's artifact.
+      actions: read
+      # Creating the draft release and uploading its assets.
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the package
+        run: gh run download "$GITHUB_RUN_ID" --name release-macos --dir "$RUNNER_TEMP/dist"
 
       # A draft, marked pre-release while the major version is 0. A re-run
       # for the same tag refreshes the draft's notes and assets; a release
       # that was already published is never touched.
       - name: Draft the GitHub release
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.package.outputs.version }}
-          ARTIFACT: ${{ steps.package.outputs.artifact }}
-          DIST: ${{ steps.package.outputs.dist }}
+          VERSION: ${{ needs.build.outputs.version }}
+          ARTIFACT: ${{ needs.build.outputs.artifact }}
+          DIST: ${{ runner.temp }}/dist
         run: |
           prerelease=()
           if [[ "$VERSION" == 0.* ]]; then prerelease=(--prerelease); fi

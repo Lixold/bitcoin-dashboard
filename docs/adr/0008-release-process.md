@@ -80,6 +80,11 @@ scope.
   creates a **draft** release with both files and notes from
   `tools/release/notes.js`: the changelog section, how to open an unsigned
   build, and the checksum.
+- **Dry run.** Started by hand (`workflow_dispatch`), the same workflow builds,
+  packages and writes the notes without a tag, and leaves the files as run
+  artifacts (#189). Building and drafting are separate jobs: the build holds a
+  read-only token, and the draft job, the only one that may write, runs on a
+  pushed tag alone.
 - **People.** The maintainer bumps, tags and publishes. The workflow never
   publishes a release and never changes one that is published.
 
