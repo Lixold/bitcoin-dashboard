@@ -209,8 +209,9 @@ Currency conversion is performed **client-side**:
 
 Releases are cut from `main` by the maintainer and published on GitHub
 Releases. The first test versions go to invited testers on Android, then on
-iOS, through the test channels of the stores; that path is not built yet. The
-release workflow below builds macOS only
+iOS, through the test channels of the stores: the *Android Build* workflow builds
+the signed bundle, iOS is not built yet. The release workflow below builds
+macOS only
 ([distribution](docs/deployment/distribution.md),
 [ADR-0008](docs/adr/0008-release-process.md)).
 

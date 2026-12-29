@@ -155,7 +155,7 @@ bitcoin-dashboard/
 │   ├── features/               # One note per module
 │   ├── research/               # Source and language research
 │   └── deployment/             # Distribution
-├── .github/workflows/          # ci.yml, deploy_workers.yml, release.yml
+├── .github/workflows/          # ci.yml, deploy_workers.yml, release.yml, android_build.yml
 └── android/ ios/ macos/ windows/ linux/ web/   # Platform projects
 ```
 
