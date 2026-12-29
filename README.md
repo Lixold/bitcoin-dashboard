@@ -208,8 +208,10 @@ Currency conversion is performed **client-side**:
 ## Releases
 
 Releases are cut from `main` by the maintainer and published on GitHub
-Releases. macOS is built first; the other targets follow once this path is
-proven ([distribution](docs/deployment/distribution.md),
+Releases. The first test versions go to invited testers on Android, then on
+iOS, through the test channels of the stores; that path is not built yet. The
+release workflow below builds macOS only
+([distribution](docs/deployment/distribution.md),
 [ADR-0008](docs/adr/0008-release-process.md)).
 
 ### Version scheme

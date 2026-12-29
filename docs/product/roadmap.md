@@ -63,7 +63,8 @@ shared test harness, and the declared threshold mechanism for statements
   health.
 - *News:* the EN and DE list from `news-{lang}.json`.
 
-Phase 3 ends with a first internal macOS test version.
+Phase 3 ends with a first test version for invited testers: on Android first,
+through a Google Play test track, then on iOS, through TestFlight.
 
 ## Phase 4 — Forecasts, comparisons, full build-out
 
