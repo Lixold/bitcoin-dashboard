@@ -22,6 +22,10 @@
 // network-health.json on R2 then remains as fallback. What isolation must
 // not do is let half a picture read as a clean bill of health; that is
 // what `unknown` is for.
+//
+// The cron fires every three hours, but the snapshot stays a daily one: the
+// 01:00 UTC run takes it, and the later runs only act while that day's
+// snapshot is missing or lacks a half (see `runIfDue`).
 
 import {
   getJson,
@@ -75,15 +79,17 @@ const TOP_POOLS = 10;
 
 const NETWORK_CACHE_CONTROL = "public, max-age=86400";
 
-// Waits between attempts per source — three attempts in all. The Worker
-// runs once a day, so a source that fails on its only attempt publishes
-// its half of the payload as missing for 24 h: that is what the watchdog
-// reported in #106 for both sources, each time recovering on the next
-// day's run without any change. A transient failure therefore gets a
-// retry inside the run. Worst case per source is three 10 s timeouts plus
-// these waits, about 3 min; the sources run one after the other, so a run
-// can take about 6 min of the 15 min a cron invocation may take. The two
-// minutes before the last attempt give a rate limit time to lift.
+const NETWORK_HEALTH_KEY = "data/network-health.json";
+
+// Waits between attempts per source — three attempts in all. A source that
+// fails on its only attempt leaves its half of the payload missing until
+// the next run: that is what the watchdog reported in #106. A failure of a
+// few minutes is therefore retried inside the run; one that lasts longer is
+// left to the catch-up runs (`runIfDue`, #277). Worst case per source is
+// three 10 s timeouts plus these waits, about 3 min; the sources run one
+// after the other, so a run can take about 6 min of the 15 min a cron
+// invocation may take. The two minutes before the last attempt give a rate
+// limit time to lift.
 export const SOURCE_RETRY_DELAYS_MS = [30_000, 120_000];
 
 // === Helpers ==============================================================
@@ -251,10 +257,63 @@ export function aggregateHealth(nodesPctChange, maxPoolPct) {
 // === Entry point ==========================================================
 
 /**
- * One run: fetch both sources, aggregate, upload. Exported for tests,
- * which pass a `sleep` that does not wait.
+ * How many of the payload's two halves — node count, mining pools — carry a
+ * reading. An unknown 24 h trend does not make the node half missing: the
+ * upstream answered, and asking again would not bring the reference back.
  */
-export async function runAll(env, { sleep } = {}) {
+export function readingCount(payload) {
+  const hasNodes = payload?.fullNodes?.count != null;
+  const hasPools =
+    Array.isArray(payload?.miningPools) && payload.miningPools.length > 0;
+  return Number(hasNodes) + Number(hasPools);
+}
+
+/**
+ * How many halves the stored snapshot holds for the UTC day of `now`; 0 when
+ * it is from another day, missing or not JSON. A failing R2 read throws:
+ * without knowing what is stored, a run could replace a whole snapshot with
+ * half of one.
+ */
+async function storedReadingCount(env, now) {
+  const object = await env.BUCKET.get(NETWORK_HEALTH_KEY);
+  if (!object) return 0;
+  const body = await object.text();
+  let stored;
+  try {
+    stored = JSON.parse(body);
+  } catch (err) {
+    console.warn(`Stored network-health.json is not JSON (${err.message})`);
+    return 0;
+  }
+  if (stored?._meta?.date !== now.toISOString().slice(0, 10)) return 0;
+  return readingCount(stored);
+}
+
+/**
+ * The cron entry point. Takes the day's snapshot, or does nothing when the
+ * day already has a complete one.
+ *
+ * The retries inside a run span about three minutes per source. On
+ * 2027-01-01 both upstreams were down for longer than that, and the next
+ * attempt was 24 h away (#277). The later runs of the day close that gap
+ * without a second snapshot on a healthy day.
+ */
+export async function runIfDue(env, { now, sleep } = {}) {
+  const stored = await storedReadingCount(env, now ?? new Date());
+  if (stored === 2) {
+    console.log("network-health.json is complete for today — nothing to do");
+    return;
+  }
+  await runAll(env, { now, sleep, stored });
+}
+
+/**
+ * One run: fetch both sources, aggregate, upload. `stored` is the number of
+ * halves today's published snapshot already holds; a result that does not
+ * hold more is not uploaded, so a catch-up run never trades one half for the
+ * other. Exported for tests, which pass a `sleep` that does not wait.
+ */
+export async function runAll(env, { now, sleep, stored = 0 } = {}) {
   // Independent try/catch per source — same isolation pattern as the
   // Python original. A 5xx burst on one upstream must not blank out the
   // dashboard's other dimension. Each source retries on its own, so one
@@ -307,11 +366,13 @@ export async function runAll(env, { sleep } = {}) {
     maxPoolPct,
   );
 
-  const now = new Date();
+  // Without an injected clock, stamped when the sources have answered rather
+  // than when the run began: the retries can put minutes between the two.
+  const fetchedAt = now ?? new Date();
   const payload = {
     _meta: {
-      fetchedAt: isoUtcSeconds(now),
-      date: now.toISOString().slice(0, 10),
+      fetchedAt: isoUtcSeconds(fetchedAt),
+      date: fetchedAt.toISOString().slice(0, 10),
       sources: ["BTCNodes.io", "Mempool.space"],
     },
     fullNodes: fullNodesPayload,
@@ -320,7 +381,14 @@ export async function runAll(env, { sleep } = {}) {
     aggregatedHealth: health,
   };
 
-  await putJson(env, "data/network-health.json", payload, NETWORK_CACHE_CONTROL);
+  if (readingCount(payload) <= stored) {
+    console.warn(
+      "network-health.json not uploaded: no more complete than today's stored copy",
+    );
+    return;
+  }
+
+  await putJson(env, NETWORK_HEALTH_KEY, payload, NETWORK_CACHE_CONTROL);
 
   console.log(
     `Uploaded network-health.json: nodes=${fullNodes ? "ok" : "missing"} ` +
@@ -330,6 +398,6 @@ export async function runAll(env, { sleep } = {}) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runAll(env));
+    ctx.waitUntil(runIfDue(env));
   },
 };

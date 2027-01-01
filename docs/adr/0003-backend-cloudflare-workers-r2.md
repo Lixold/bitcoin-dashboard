@@ -1,8 +1,8 @@
 # ADR-0003 — Backend: Cloudflare Workers + R2 + CDN
 
 - **Date:** 2026-05-06
-- **Updated:** 2026-12-08 — v7: `history-ALL.json`, seeded once and appended by `cron-history`
-- **Status:** Accepted (v7; Workers deployed 2026-05-10)
+- **Updated:** 2027-01-01 — v8: catch-up runs for `cron-network-stats`
+- **Status:** Accepted (v8; Workers deployed 2026-05-10)
 - **Decider:** Lixold
 - **Supersedes:** v1–v3 (GitHub Actions cron jobs)
 - **Related:** [ADR-0002](0002-data-sources-and-apis.md), [ADR-0005](0005-static-json-api-via-cdn.md)
@@ -18,6 +18,7 @@
 | v5 | 2026-11-13 | Text brought in line with what is deployed: Python scripts removed, shared helpers in `workers/_shared/`, `fast-xml-parser` for RSS, the cron schedules as configured, BTC Nodes as the node source, the `Cache-Control` values the Workers write, Worker settings (no public URLs, observability), the manual deploy workflow on Node 24 and Wrangler 4, and the CDN watchdog |
 | v6 | 2026-11-22 | Cache-Control policy: the edge does not cache the JSON payloads (verified), and what has to change before a cache rule may |
 | v7 | 2026-12-08 | `data/history-ALL.json`: seeded once by `tools/history-seed/`, appended daily by `cron-history` inside its existing trigger; the one object R2 holds that a Worker does not create ([ADR-0009](0009-long-range-price-history.md)) |
+| v8 | 2027-01-01 | `cron-network-stats` fires every three hours from 01:00 UTC; the runs after the first act only while the day's snapshot is missing or incomplete (#277) |
 
 ## Context
 
@@ -49,7 +50,7 @@ Two data categories, two retrieval paths:
 | `cron-news-en` | `*/15 * * * *` | `data/news-en.json` | — |
 | `cron-news-de` | `*/15 * * * *` | `data/news-de.json` | — |
 | `cron-fx-rates` | `15 16 * * *` | `data/fx-rates.json` | — |
-| `cron-network-stats` | `0 1 * * *` | `data/network-health.json` | — |
+| `cron-network-stats` | `0 1,4,7,10,13,16,19,22 * * *` | `data/network-health.json` | — |
 
 The schedules above are the ones in each Worker's `wrangler.toml`. The v4
 text planned off-beat minutes (7, 22, 37, 52); the deployed Workers use
@@ -65,6 +66,17 @@ therefore retries each of its two sources inside the run, three attempts
 cannot cost the other an attempt, though they can start it up to about
 3 min later. A full run stays within about 6 min of the 15 min a cron
 invocation may take. The single request stays unretried in `getJson`.
+
+Retries inside a run cover minutes, not hours. On 2027-01-01 both sources
+failed all three attempts (HTTP 525 from BTC Nodes, timeouts from
+mempool.space), nothing was written, and the next attempt was a day away
+(#277). `cron-network-stats` therefore fires every three hours from 01:00 to
+22:00 UTC. It reads the stored file first and asks no upstream when that file
+is from the current UTC day and holds both the node count and the pools, so a
+healthy day still has one snapshot, taken at 01:00. A catch-up run uploads
+only what is more complete than the copy of the same day. All runs share one
+cron expression, because the free tier limits the number of triggers, not how
+often one fires.
 
 ### Architecture
 
@@ -83,7 +95,7 @@ alternative.me                ▼
                           ├─ cron-news-en        every 15 min
                           ├─ cron-news-de        every 15 min
                           ├─ cron-fx-rates       daily
-                          └─ cron-network-stats  daily
+                          └─ cron-network-stats  daily, with catch-up runs
                               │
                           Public APIs (CoinGecko, ECB, RSS, BTC Nodes, mempool)
 ```
