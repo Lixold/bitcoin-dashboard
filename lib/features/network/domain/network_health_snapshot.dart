@@ -3,10 +3,11 @@ import 'node_count.dart';
 
 /// Age at which a `network-health.json` payload counts as stale.
 ///
-/// `cron-network-stats` writes once a day at 01:00 UTC, so 26 hours is
-/// one certainly-missed run plus two hours of slack for a late job — long
-/// enough that a punctual producer never trips it, short enough that a
-/// silently dead worker shows up within a day.
+/// `cron-network-stats` takes one snapshot a day at 01:00 UTC, so 26 hours
+/// is one certainly-missed snapshot plus two hours of slack for a late job —
+/// long enough that a punctual producer never trips it, short enough that a
+/// silently dead worker shows up within a day. A snapshot caught up by a
+/// later run of the day (#277) counts as stale until that run has written.
 ///
 /// **Stale is a state of the data, not a failure of the fetch.** Values
 /// past this age stay on screen with an age hint; they are never replaced

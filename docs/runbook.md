@@ -68,17 +68,18 @@ same table, with its reasoning, is in
 | `cron-news-en` | `*/15 * * * *` | `news-en.json` | next quarter hour |
 | `cron-news-de` | `*/15 * * * *` | `news-de.json` | next quarter hour |
 | `cron-fx-rates` | `15 16 * * *` | `fx-rates.json` | next 16:15 UTC |
-| `cron-network-stats` | `0 1 * * *` | `network-health.json` | next 01:00 UTC |
+| `cron-network-stats` | `0 1,4,7,10,13,16,19,22 * * *` | `network-health.json`, once a day; the runs after 01:00 act only while the day's file is missing or incomplete | next 01:00 UTC, or the next run if today's file is missing or incomplete |
 
 A deploy finishing at 18:16 UTC is not visible on the CDN before the 18:30
 run has finished writing — a few seconds to a minute after 18:30. For the
 two daily Workers a deploy can take up to a day to show: a change to
-`cron-network-stats` deployed at 01:05 UTC is first visible the next night.
+`cron-network-stats` deployed at 01:05 UTC is first visible the next night,
+unless that day's file is missing or incomplete.
 
 The Workers expose only a `scheduled` handler and have no public URL
 (`workers_dev = false`), so there is no request that runs one early. Plan a
 daily-Worker deploy so the wait is acceptable, and verify it after the next
-tick, not right after the workflow turns green.
+run that writes, not right after the workflow turns green.
 
 ## 3. Verifying a payload after a deploy
 
@@ -152,7 +153,7 @@ one refusal never blanks the others.
 |---|---|---|---|
 | `cron-news-en`, `cron-news-de` | one RSS feed | logged at **warn** (`[en] <feed> FAIL: … HTTP 429`), not error; no retry | written without that feed; the feed is missing from `_meta.validatedFeeds` |
 | `cron-history` | one range, or the market snapshot | logged at **error** (`Task <i> failed`); no retry | the failed file is not written, the last good copy stays on R2 |
-| `cron-network-stats` | one upstream (BTC Nodes, mempool.space) | retried twice, 30 s and 120 s later; then logged at error | written with that half empty (`fullNodes.count: null` or `miningPools: []`); both failing keeps the previous file |
+| `cron-network-stats` | one upstream (BTC Nodes, mempool.space) | retried twice, 30 s and 120 s later; then logged at error | written with that half empty (`fullNodes.count: null` or `miningPools: []`); both failing keeps the previous file. The next run, three hours later, tries again until the day's file is complete |
 | `cron-fx-rates` | the whole run (one source) | the run fails | the previous file stays on R2 |
 
 The news Workers downgrade 429 to a warning because a publisher limiting a
@@ -230,8 +231,10 @@ decides where to look:
   `_meta.date`** → the ECB has not published (weekend, TARGET holiday);
   the Worker is fine. The watchdog allows for this separately.
 
-A `fetchedAt` that does not move is always a Worker that did not write —
-either it failed or every one of its sources failed. A `fetchedAt` that
+A `fetchedAt` that does not move is a Worker that did not write — either it
+failed or every one of its sources failed. The exception is
+`network-health.json`: it moves once a day, and a later run that leaves
+today's file alone is healthy (the log table below names its lines). A `fetchedAt` that
 moves with thin content is usually the Worker reporting an upstream
 problem — though a Worker bug, such as a filter that drops too much, looks
 the same; the logs tell them apart.
@@ -252,7 +255,9 @@ Worker → *Observability*. Every invocation is sampled (`head_sampling_rate
 | `[<lang>] All <n> feeds failed` | nothing written this tick |
 | `<source>: attempt <i>/3 failed (…) — retrying in <s> s` | `cron-network-stats` retrying |
 | `Uploaded network-health.json: nodes=<ok\|missing> pools=<n> health=<label>` | `cron-network-stats` finished; `missing` or `pools=0` names the failed source |
-| `Both upstreams failed — previous network-health.json on R2 remains` | nothing written today |
+| `network-health.json is complete for today — nothing to do` | `cron-network-stats` healthy — the normal line on the seven runs after 01:00 UTC |
+| `network-health.json not uploaded: no more complete than today's stored copy` | a catch-up run found a source still down; today's file stays as it is |
+| `Both upstreams failed — previous network-health.json on R2 remains` | nothing written by this run; the next one is three hours later, the last of the day at 22:00 UTC |
 | `FX rates uploaded successfully (date=…)` | `cron-fx-rates` healthy |
 | `GET <url> timed out after 10000 ms` | upstream accepted the connection and did not answer |
 | Exceeded CPU / error 1102 | the free-tier CPU limit killed the invocation (ADR-0003, risks) |

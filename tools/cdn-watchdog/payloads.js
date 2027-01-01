@@ -53,7 +53,9 @@ export const FAST_MAX_AGE = 45 * MINUTE;
  *
  * The same 26 hours the app uses as `stalePayloadAge` in
  * `lib/features/network/domain/network_health_snapshot.dart` — one
- * certainly-missed run plus two hours of slack.
+ * certainly-missed run plus two hours of slack. `cron-network-stats` catches
+ * a missed 01:00 snapshot up from 04:00 UTC on, so an issue opened in between
+ * can recover the same day.
  */
 export const DAILY_MAX_AGE = 26 * HOUR;
 
